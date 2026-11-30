@@ -158,7 +158,8 @@ function checkIndex(){
         if (typeof l.ready !== "boolean") r.error(`${at}.ready`, "لازم يبقى true أو false");
         if (listed.has(l.id)) r.error(`${at}.id`, `الدرس «${l.id}» متكرر في الفهرس`);
         listed.add(l.id);
-        if (l.ready && !existsSync(join(LESSONS, `${l.id}.json`))) r.error(at, `معلّم ready والملف lessons/${l.id}.json مش موجود`);
+        if (l.url != null && !l.url.startsWith("https://")) r.error(`${at}.url`, "لازم يبقى رابط يبدأ بـ https://");
+        if (l.ready && !l.url && !existsSync(join(LESSONS, `${l.id}.json`))) r.error(at, `معلّم ready والملف lessons/${l.id}.json مش موجود`);
       });
     });
   });
