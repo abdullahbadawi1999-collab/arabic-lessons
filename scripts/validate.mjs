@@ -154,7 +154,7 @@ function checkIndex(){
       if (!Array.isArray(u.lessons)) return r.error(`years[${yi}].units[${ui}].lessons`, "لازم يبقى قايمة");
       u.lessons.forEach((l, li) => {
         const at = `years[${yi}].units[${ui}].lessons[${li}]`;
-        for (const k of ["id", "title", "desc"]) if (typeof l[k] !== "string" || !l[k]) r.error(`${at}.${k}`, "ناقص أو فاضي");
+        for (const k of ["id", "title", "desc"]) if (typeof l[k] !== "string" || (!l[k] && !(k === "desc" && l.url))) r.error(`${at}.${k}`, "ناقص أو فاضي");
         if (typeof l.ready !== "boolean") r.error(`${at}.ready`, "لازم يبقى true أو false");
         if (listed.has(l.id)) r.error(`${at}.id`, `الدرس «${l.id}» متكرر في الفهرس`);
         listed.add(l.id);
