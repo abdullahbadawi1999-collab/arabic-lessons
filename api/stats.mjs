@@ -14,12 +14,12 @@ function lessonMeta(id){
     let L = null;
     try { if (/^[a-z0-9-]+$/.test(id || "")) L = JSON.parse(readFileSync(join(process.cwd(), "lessons", id + ".json"), "utf8")); } catch {}
     // درس مواطن الجمال مفيهوش مجموعات: كل بيت بيتسجّل زي مجموعة (group / groupdone) بالـ id بتاعه
-    const groups = L?.drill?.groups || (L?.verses || []).map(v => ({ id: v.id, verse: true })), exams = L?.exams || [];
+    const groups = L?.drill?.groups || (L?.groups || []).flatMap(g => (g.verses || []).map((v, vi) => ({ id: v.id, verse: `${g.title} · البيت ${ORD[vi] || vi + 1}` }))), exams = L?.exams || [];
     const gi = g => { const i = groups.findIndex(x => x.id === g); return i < 0 ? 99 : i; };
     const xi = x => { const i = exams.findIndex(e => e.id === x); return i < 0 ? 99 : i; };
     metaCache.set(id, {
       groupIndex: gi, examIndex: xi, hasDiscover: !!L?.discover,
-      groupName: g => { const i = gi(g); return i >= 99 ? g : groups[i].verse ? `البيت ${ORD[i] || i + 1}` : `أسئلة الجزء ${ORD[i] || i + 1} (${groups[i].level})`; },
+      groupName: g => { const i = gi(g); return i >= 99 ? g : groups[i].verse ? groups[i].verse : `أسئلة الجزء ${ORD[i] || i + 1} (${groups[i].level})`; },
       examName: x => { const i = xi(x); return i < 99 ? exams[i].title : x; },
     });
   }

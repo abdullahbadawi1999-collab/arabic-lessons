@@ -149,11 +149,19 @@ function checkJamal(L, file, r){
   if (L.id !== want) r.error("id", `الـ id «${L.id}» لازم يبقى زي اسم الملف «${want}»`);
   for (const k of ["title", "grade", "unit"]) if (typeof L[k] !== "string" || !L[k].trim()) r.error(k, "ناقص أو فاضي");
   if (L.video != null && !String(L.video).startsWith("https://")) r.error("video", "لازم يبقى رابط يبدأ بـ https://");
-  if (!Array.isArray(L.verses) || !L.verses.length) { r.error("verses", "لازم يبقى فيه بيت واحد على الأقل"); return; }
-  const ids = new Set();
-  let steps = 0;
-  L.verses.forEach((v, vi) => {
-    const at = `verses[${vi}]`;
+  if (!Array.isArray(L.groups) || !L.groups.length) { r.error("groups", "لازم يبقى فيه مجموعة واحدة على الأقل"); return; }
+  const ids = new Set(), gids = new Set();
+  let steps = 0, nVerses = 0;
+  L.groups.forEach((g, gi) => {
+  const gat = `groups[${gi}]`;
+  if (typeof g.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(g.id)) r.error(`${gat}.id`, "ناقص أو شكله مش مسموح");
+  else if (gids.has(g.id)) r.error(`${gat}.id`, `«${g.id}» متكرر`);
+  else gids.add(g.id);
+  if (typeof g.title !== "string" || !g.title.trim()) r.error(`${gat}.title`, "ناقص");
+  if (!Array.isArray(g.verses) || !g.verses.length) return r.error(`${gat}.verses`, "لازم يبقى فيه بيت واحد على الأقل");
+  nVerses += g.verses.length;
+  g.verses.forEach((v, vi) => {
+    const at = `${gat}.verses[${vi}]`;
     if (typeof v.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(v.id)) r.error(`${at}.id`, "ناقص أو شكله مش مسموح");
     else if (ids.has(v.id)) r.error(`${at}.id`, `«${v.id}» متكرر`);
     else ids.add(v.id);
@@ -187,17 +195,18 @@ function checkJamal(L, file, r){
           noDuplicates(st.options, pat, r);
           // طلب المعلم: الإجابة الصح متبانش من طولها (يا كلهم طوال يا كلهم قصيرين)
           const right = st.options.find(o => o && o.ok === true), wrongs = st.options.filter(o => o && o.ok === false && typeof o.t === "string");
-          if (right && typeof right.t === "string" && wrongs.length >= 2 && plain(right.t).length > Math.max(...wrongs.map(o => plain(o.t).length)) + 5)
+          if (right && typeof right.t === "string" && wrongs.length >= 1 && plain(right.t).length > Math.max(...wrongs.map(o => plain(o.t).length)) + 5)
             r.warn(`${pat}.options`, `الإجابة الصح «${right.t}» أطول بوضوح من باقي الاختيارات، فبتبان من طولها`);
         });
       });
     });
   });
+  });
   walkStrings(L, "", (s, at) => {
     const n = re => (s.match(re) || []).length;
     if (n(/\[\[/g) !== n(/\]\]/g) || n(/\*\*/g) % 2) r.error(at, `ترميز مش مقفول: «${s}»`);
   });
-  r.note = `${L.verses.length} بيت، ${steps} خطوة`;
+  r.note = `${L.groups.length} مجموعة، ${nVerses} أبيات، ${steps} خطوة`;
 }
 
 /* ---------- الفهرس ---------- */
