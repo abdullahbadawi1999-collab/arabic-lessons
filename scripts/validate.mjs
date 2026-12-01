@@ -185,6 +185,10 @@ function checkJamal(L, file, r){
             if (o.ok === false && (typeof o.fb !== "string" || !o.fb.trim())) r.error(`${pat}.options[${oi}].fb`, "اختيار غلط ومفيش له سبب (fb)");
           });
           noDuplicates(st.options, pat, r);
+          // طلب المعلم: الإجابة الصح متبانش من طولها (يا كلهم طوال يا كلهم قصيرين)
+          const right = st.options.find(o => o && o.ok === true), wrongs = st.options.filter(o => o && o.ok === false && typeof o.t === "string");
+          if (right && typeof right.t === "string" && wrongs.length >= 2 && plain(right.t).length > Math.max(...wrongs.map(o => plain(o.t).length)) + 5)
+            r.warn(`${pat}.options`, `الإجابة الصح «${right.t}» أطول بوضوح من باقي الاختيارات، فبتبان من طولها`);
         });
       });
     });

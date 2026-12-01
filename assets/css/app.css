@@ -320,8 +320,9 @@ a.tile.video .num{font-size:16px}
 .bayt-help details{margin-top:4px}
 .bayt-help summary{cursor:pointer;color:var(--brand);font-weight:600}
 .jhow{margin:6px 4px 12px}
+#flow{padding-bottom:55vh}
 .jsec + .jsec,.jsum{margin-top:14px}
-.jsec,.jstep,.jans,.jgo,.jsum{scroll-margin-top:200px;scroll-margin-bottom:24px}
+
 .jsec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .jsec-h h2{font-size:19px}
 .jstep{margin-top:16px}

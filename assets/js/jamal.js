@@ -24,7 +24,13 @@ const SEC = {
   sentences: { title: "في علاقة بين الجمل؟", label: "العلاقة بين الجمل" },
 };
 const smooth = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-const show = (el, block) => el && el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: block || "nearest" });
+// بيطلّع العنصر تحت البيت الثابت على طول، عشان السؤال اللي بيتحل يفضل قريب من البيت
+function under(el){
+  if (!el) return;
+  const head = document.querySelector(".jhead");
+  const off = (head ? head.getBoundingClientRect().height : 0) + 10;
+  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? "smooth" : "auto" });
+}
 
 /* ---------- حفظ التقدم على الجهاز ---------- */
 const KEY = "lesson:" + L.id + ":v1";
@@ -128,8 +134,6 @@ function openStep(){
       <div class="opts ${cls}">${st.options.map((o, k) => `<button class="opt" data-jopt="${k}"><span class="n">${ar(k + 1)}</span><span class="t">${md(o.t)}</span></button>`).join("")}</div>
       <div class="jfb" aria-live="polite"></div>
     </div>`);
-  const el = app.querySelector(".jstep.cur");
-  if (S.si || S.ii || S.st) show(el);
 }
 function answer(k, btn){
   const box = btn.closest(".jstep");
@@ -142,6 +146,8 @@ function answer(k, btn){
     box.classList.remove("cur");
     fb.innerHTML = `<div class="fb good enter"><b class="h">${pick(PRAISE)}</b>${o.fb ? md(o.fb) : ""}</div>`;
     next();
+    // «صح» وتحتها على طول الخطوة اللي بعدها (أو الإجابة النموذجية)، والاتنين تحت البيت
+    under(fb.firstElementChild);
   } else {
     S.first = false;
     btn.classList.add("wrong"); btn.disabled = true;
@@ -164,14 +170,13 @@ function next(){
   S.doneSec++; setBar(); setMark(null);
   const last = S.si >= S.v.sections.length - 1;
   secBody().insertAdjacentHTML("beforeend", `<div class="actions jgo"><button class="btn" data-act="${last ? "jend" : "jnext"}" data-focus>${last ? "خلّصت البيت ← شوف مواطن الجمال كلها" : `السؤال ${nth(S.si + 1)} ←`}</button></div>`);
-  const b = secBody().querySelector(".jgo .btn");
-  b.focus({ preventScroll: true });
-  show(b);
+  secBody().querySelector(".jgo .btn").focus({ preventScroll: true });
 }
 function goNext(btn){
   btn.closest(".jgo").remove();
   S.si++;
   openSection();
+  under(document.getElementById("sec" + S.si));
 }
 function finish(btn){
   btn.closest(".jgo").remove();
@@ -195,7 +200,7 @@ function finish(btn){
     </div>`);
   const end = document.getElementById("jend");
   const f = end.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true });
-  show(end, "start");
+  under(end);
 }
 
 /* ---------- الأحداث ---------- */
