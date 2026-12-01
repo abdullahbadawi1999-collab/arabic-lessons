@@ -473,6 +473,6 @@ home();
   if (!id) { location.href = "./"; return; }
   fetch("lessons/" + id + ".json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(start)
+    .then(L => L.type === "jamal" && window.startJamal ? window.startJamal(L) : start(L)) // درس مواطن الجمال ليه صفحة مختلفة (jamal.js)
     .catch(() => { app.innerHTML = '<div class="card" style="margin-top:24px"><h2 class="title">الدرس ده مش موجود</h2><p class="body">ارجع لقايمة الدروس واختار درس تاني.</p><div class="actions"><a class="btn" href="./">→ العودة للرئيسية</a></div></div>'; });
 })();

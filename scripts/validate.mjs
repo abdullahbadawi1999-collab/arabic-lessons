@@ -142,6 +142,60 @@ function checkLesson(L, file, r){
   r.note = `${screens} شاشة، ${all.length - reserve - twins} سؤال، ${twins} مثال شبيه، ${reserve} احتياطي` + (L.exams ? `، ${L.exams.length} نموذج امتحان` : "");
 }
 
+/* ---------- درس مواطن الجمال (type: "jamal"، الصفحة في assets/js/jamal.js) ---------- */
+const JKEYS = ["style", "image", "words", "sentences"];
+function checkJamal(L, file, r){
+  const want = basename(file, ".json");
+  if (L.id !== want) r.error("id", `الـ id «${L.id}» لازم يبقى زي اسم الملف «${want}»`);
+  for (const k of ["title", "grade", "unit"]) if (typeof L[k] !== "string" || !L[k].trim()) r.error(k, "ناقص أو فاضي");
+  if (L.video != null && !String(L.video).startsWith("https://")) r.error("video", "لازم يبقى رابط يبدأ بـ https://");
+  if (!Array.isArray(L.verses) || !L.verses.length) { r.error("verses", "لازم يبقى فيه بيت واحد على الأقل"); return; }
+  const ids = new Set();
+  let steps = 0;
+  L.verses.forEach((v, vi) => {
+    const at = `verses[${vi}]`;
+    if (typeof v.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(v.id)) r.error(`${at}.id`, "ناقص أو شكله مش مسموح");
+    else if (ids.has(v.id)) r.error(`${at}.id`, `«${v.id}» متكرر`);
+    else ids.add(v.id);
+    if (typeof v.poet !== "string" || !v.poet.trim()) r.error(`${at}.poet`, "ناقص اسم الشاعر");
+    const lines = Array.isArray(v.lines) ? v.lines : [];
+    if (lines.length !== 2 || lines.some(l => typeof l !== "string" || !l.trim())) r.error(`${at}.lines`, "لازم شطرين (صدر وعجز)");
+    const inVerse = m => lines.some(l => typeof l === "string" && l.includes(m));
+    if (!Array.isArray(v.sections) || !v.sections.length) return r.error(`${at}.sections`, "لازم يبقى فيه سؤال واحد على الأقل");
+    v.sections.forEach((s, si) => {
+      const sat = `${at}.sections[${si}]`;
+      if (!JKEYS.includes(s.key)) r.error(`${sat}.key`, `لازم يبقى واحد من: ${JKEYS.join("، ")}`);
+      if (!Array.isArray(s.items) || !s.items.length) return r.error(`${sat}.items`, "فاضي");
+      s.items.forEach((it, ii) => {
+        const iat = `${sat}.items[${ii}]`;
+        if (!it.answer === !it.note) r.error(iat, "لازم answer (اللي يتكتب في الامتحان) أو note (لو مفيش حاجة تتكتب)، واحد بس منهم");
+        if (it.mark != null && !inVerse(it.mark)) r.error(`${iat}.mark`, `«${it.mark}» مش موجودة في البيت بالظبط`);
+        if (!Array.isArray(it.steps) || !it.steps.length) return r.error(`${iat}.steps`, "فاضي");
+        it.steps.forEach((st, k) => {
+          steps++;
+          const pat = `${iat}.steps[${k}]`;
+          if (typeof st.prompt !== "string" || !st.prompt.trim()) r.error(`${pat}.prompt`, "ناقص");
+          if (st.mark != null && !inVerse(st.mark)) r.error(`${pat}.mark`, `«${st.mark}» مش موجودة في البيت بالظبط`);
+          if (!Array.isArray(st.options) || st.options.length < 2 || st.options.length > 6) return r.error(`${pat}.options`, "لازم من ٢ لـ ٦ اختيارات");
+          const ok = st.options.filter(o => o && o.ok === true).length;
+          if (ok !== 1) r.error(`${pat}.options`, `لازم اختيار واحد بس صح (لقيت ${ok})`);
+          st.options.forEach((o, oi) => {
+            if (!o || typeof o.t !== "string" || !o.t.trim()) return r.error(`${pat}.options[${oi}].t`, "نص فاضي");
+            if (o.ok !== true && o.ok !== false) r.error(`${pat}.options[${oi}].ok`, "لازم true أو false");
+            if (o.ok === false && (typeof o.fb !== "string" || !o.fb.trim())) r.error(`${pat}.options[${oi}].fb`, "اختيار غلط ومفيش له سبب (fb)");
+          });
+          noDuplicates(st.options, pat, r);
+        });
+      });
+    });
+  });
+  walkStrings(L, "", (s, at) => {
+    const n = re => (s.match(re) || []).length;
+    if (n(/\[\[/g) !== n(/\]\]/g) || n(/\*\*/g) % 2) r.error(at, `ترميز مش مقفول: «${s}»`);
+  });
+  r.note = `${L.verses.length} بيت، ${steps} خطوة`;
+}
+
 /* ---------- الفهرس ---------- */
 function checkIndex(){
   const file = join(LESSONS, "index.json"), r = report(file), listed = new Set();
@@ -177,6 +231,7 @@ for (const file of files) {
   const L = readJson(file, r);
   if (!L) continue;
   if (!listed.has(basename(file, ".json"))) r.warn("", "الدرس مش موجود في lessons/index.json");
+  if (L.type === "jamal") { checkJamal(L, file, r); continue; }
   if (!checkSchema(L)) {
     for (const e of checkSchema.errors) if (e.keyword !== "if" && e.keyword !== "propertyNames") r.error(dotted(e.instancePath), schemaMessage(e));
     continue; // قواعد المحتوى محتاجة الشكل يبقى سليم الأول

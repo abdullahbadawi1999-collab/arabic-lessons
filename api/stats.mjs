@@ -13,12 +13,13 @@ function lessonMeta(id){
   if (!metaCache.has(id)) {
     let L = null;
     try { if (/^[a-z0-9-]+$/.test(id || "")) L = JSON.parse(readFileSync(join(process.cwd(), "lessons", id + ".json"), "utf8")); } catch {}
-    const groups = L?.drill?.groups || [], exams = L?.exams || [];
+    // درس مواطن الجمال مفيهوش مجموعات: كل بيت بيتسجّل زي مجموعة (group / groupdone) بالـ id بتاعه
+    const groups = L?.drill?.groups || (L?.verses || []).map(v => ({ id: v.id, verse: true })), exams = L?.exams || [];
     const gi = g => { const i = groups.findIndex(x => x.id === g); return i < 0 ? 99 : i; };
     const xi = x => { const i = exams.findIndex(e => e.id === x); return i < 0 ? 99 : i; };
     metaCache.set(id, {
-      groupIndex: gi, examIndex: xi,
-      groupName: g => { const i = gi(g); return i < 99 ? `أسئلة الجزء ${ORD[i] || i + 1} (${groups[i].level})` : g; },
+      groupIndex: gi, examIndex: xi, hasDiscover: !!L?.discover,
+      groupName: g => { const i = gi(g); return i >= 99 ? g : groups[i].verse ? `البيت ${ORD[i] || i + 1}` : `أسئلة الجزء ${ORD[i] || i + 1} (${groups[i].level})`; },
       examName: x => { const i = xi(x); return i < 99 ? exams[i].title : x; },
     });
   }
@@ -125,7 +126,7 @@ export default async function handler(req, res){
     examIds.sort((a, b) => meta.examIndex(a) - meta.examIndex(b));
     const lines = [];
     lines.push(`<li><b>فيديو الشرح:</b> ${video ? times(video.n, video.d) : "محدش فتحه"}</li>`);
-    lines.push(`<li><b>اكتشف القاعدة:</b> ${disc ? "بدأها " + times(disc.n, disc.d) : "محدش بدأها"}${discDone ? ` · خلّصها ${times(discDone.n, discDone.d)}` : ""}</li>`);
+    if (meta.hasDiscover) lines.push(`<li><b>اكتشف القاعدة:</b> ${disc ? "بدأها " + times(disc.n, disc.d) : "محدش بدأها"}${discDone ? ` · خلّصها ${times(discDone.n, discDone.d)}` : ""}</li>`);
     lines.push(`<li><b>التدريبات:</b> ${groupIds.length ? `<ul>${groupIds.map(g => {
       const st = get("group", g)[0], dn = get("groupdone", g)[0];
       return `<li>${esc(meta.groupName(g))}: ${st ? "بدأها " + times(st.n, st.d) : ""}${dn ? `${st ? " · " : ""}خلّصها ${times(dn.n, dn.d)} — الدرجات: ${scoreTxt(dn.scores)}` : ""}</li>`;
