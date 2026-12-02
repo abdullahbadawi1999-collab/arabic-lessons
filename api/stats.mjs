@@ -147,6 +147,8 @@ export default async function handler(req, res){
     GROUP BY 1, 2, 3, 4`;
   const bucket = key => costRows.filter(r => key === "all" || r[key]).reduce((a, r) => ({ n: a.n + Number(r.n), usd: a.usd + costUSD(r.model, Number(r.inp), Number(r.outp)) }), { n: 0, usd: 0 });
   const C = { today: bucket("today"), week: bucket("week"), month: bucket("month"), all: bucket("all") };
+  // أسئلة قبل ما نبدأ نسجّل التوكنز (١٤ نوفمبر): اتحسبت في عدد الأسئلة بس، تكلفتها مش معروفة
+  const [{ n: noCost }] = await sql`SELECT COUNT(*) AS n FROM tutor_log WHERE output_tokens IS NULL AND (device IS NULL OR device NOT LIKE 'claude-test%')`;
   const money = usd => usd < 1 ? `${AR((usd * 100).toFixed(1))} سنت` : `${AR(usd.toFixed(2))} دولار`;
   const egp = usd => `≈ ${AR((usd * EGP_PER_USD).toFixed(usd * EGP_PER_USD < 10 ? 1 : 0))} جنيه`;
   const costCard = (b, label) => `<div class="card"><b>${b.n ? money(b.usd) : "—"}</b><span>${label}${b.n ? ` · ${egp(b.usd)} · ${AR(b.n)} سؤال` : ""}</span></div>`;
@@ -190,8 +192,8 @@ export default async function handler(req, res){
     <h2>اسأل المعلم الآلي</h2>
     <div class="cards">${card(tot.tutor_all, "سؤال من الأول")}${card(tot.tutor_week, "سؤال في آخر ٧ أيام")}${card(tot.tutor_devices, "طالب استخدمه")}</div>
     <h2>تكلفة المعلم الآلي</h2>
-    <div class="cards">${costCard(C.today, "النهارده")}${costCard(C.week, "آخر ٧ أيام")}${costCard(C.month, "الشهر ده")}</div>
-    <p class="note">${C.all.n ? `متوسط السؤال الواحد: ${money(C.all.usd / C.all.n)} (${egp(C.all.usd / C.all.n)}). ` : ""}التكلفة محسوبة من عدد التوكنز اللي اتسجّل مع كل رد (شغال من ١٤ نوفمبر)، والجنيه تقريبي على أساس ${AR(EGP_PER_USD)} جنيه للدولار. المصروف الرسمي في صفحة Usage في حساب Anthropic.</p>
+    <div class="cards">${costCard(C.today, "النهارده")}${costCard(C.week, "آخر ٧ أيام")}${costCard(C.month, "الشهر ده")}${costCard(C.all, "الإجمالي من أول يوم")}</div>
+    <p class="note">${C.all.n ? `متوسط السؤال الواحد: ${money(C.all.usd / C.all.n)} (${egp(C.all.usd / C.all.n)}). ` : ""}التكلفة محسوبة من عدد التوكنز اللي اتسجّل مع كل رد (شغال من ١٤ نوفمبر)، والجنيه تقريبي على أساس ${AR(EGP_PER_USD)} جنيه للدولار. المصروف الرسمي في صفحة Usage في حساب Anthropic.${Number(noCost) ? ` وفيه ${AR(noCost)} سؤال قبل ١٤ نوفمبر متسجّلش معاهم عدد التوكنز، فمش داخلين في الإجمالي.` : ""}</p>
     ${places.length ? `<table style="margin-top:10px"><tr><th>المكان</th><th>عدد الأسئلة</th></tr>${places.map(p => `<tr><td>${esc(PLACES[p.detail] || p.detail || "—")}</td><td>${AR(p.n)}</td></tr>`).join("")}</table>` : ""}
     <h2>الدروس من الأول</h2>
     <table><tr><th>الدرس</th><th>طلاب فتحوه</th><th>مرات الفتح</th><th>فتحوا الفيديو</th><th>مجموعات اتحلت</th><th>نماذج امتحان</th><th>أسئلة للمعلم الآلي</th></tr>
