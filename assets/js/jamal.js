@@ -4,7 +4,7 @@
 // ولو صح بتظهر الخطوة اللي بعدها. وفي آخر كل سؤال بتظهر الإجابة زي ما تتكتب في الامتحان (القوالب الجاهزة).
 window.startJamal = function(L){
 "use strict";
-document.title = "درس " + L.title;
+document.title = "درس " + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
 const app = document.getElementById("app");

@@ -1,6 +1,6 @@
 function start(L){
 "use strict";
-document.title = "درس " + L.title;
+document.title = "درس " + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
 const app = document.getElementById("app");

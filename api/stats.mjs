@@ -30,7 +30,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const name = id => LESSONS[id] || (id === "home" ? "الصفحة الرئيسية" : id) || "—";
 
-const page = (body) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>إحصائيات المنصة</title>
+const page = (body) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>إحصائيات منصة بيان</title>
 <style>body{font-family:"Segoe UI",Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:20px 16px 40px;background:#F5F6FB;color:#161A33;line-height:1.7}
 h1{font-size:24px;margin:8px 0 4px}h2{font-size:17px;margin:26px 0 10px;color:#3A4FD6}.note{color:#5A6080;font-size:13.5px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.card{background:#fff;border:1px solid #E2E5F0;border-radius:14px;padding:12px 14px}
@@ -49,7 +49,7 @@ details.chat[open]>summary{border-bottom:1px solid #E2E5F0}details.chat>:not(sum
 details.chat .chat-meta{margin:0}details.chat .q{font-size:15.5px;font-weight:600}details.chat .q::before{content:"◂ ";color:#3A4FD6}details.chat[open] .q::before{content:"▾ "}
 .cost{font-size:12.5px;color:#5A6080;background:#F0F2FA;border-radius:8px;padding:4px 10px;margin-top:8px;display:inline-block}.tag{background:#E1F6EE;color:#0F7A58;border-radius:99px;padding:0 8px;font-weight:700}.msg.ctx{background:#FFF8E6}.ok{background:#E1F6EE;color:#0F7A58;border-radius:10px;padding:8px 12px;font-weight:700}</style></head><body>${body}</body></html>`;
 
-const form = (msg = "") => page(`<h1>إحصائيات المنصة</h1><form method="post"><label>كلمة السر</label><input type="password" name="key" autofocus>${msg ? `<p class="err">${msg}</p>` : ""}<button>دخول</button></form>`);
+const form = (msg = "") => page(`<h1>إحصائيات منصة بيان</h1><form method="post"><label>كلمة السر</label><input type="password" name="key" autofocus>${msg ? `<p class="err">${msg}</p>` : ""}<button>دخول</button></form>`);
 
 export default async function handler(req, res){
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -60,7 +60,7 @@ export default async function handler(req, res){
   const key = field("key");
   if (!KEY) return res.status(200).send(form("لسه محتاج تحط STATS_KEY في إعدادات Vercel."));
   if (key !== KEY) return res.status(200).send(form("كلمة السر غلط."));
-  if (!sql) return res.status(200).send(page(`<h1>إحصائيات المنصة</h1><p class="err">قاعدة البيانات لسه مش متوصلة. اربط Neon بالمشروع من Storage في Vercel.</p>`));
+  if (!sql) return res.status(200).send(page(`<h1>إحصائيات منصة بيان</h1><p class="err">قاعدة البيانات لسه مش متوصلة. اربط Neon بالمشروع من Storage في Vercel.</p>`));
   await ensureTable();
 
   // المعلم كتب (أو مسح) تصحيح على رد من ردود المعلم الآلي
@@ -180,7 +180,7 @@ export default async function handler(req, res){
   const card = (n, label) => `<div class="card"><b>${AR(n)}</b><span>${label}</span></div>`;
   const since = tot.since ? new Date(tot.since).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo" }) : "—";
   return res.status(200).send(page(`
-    <h1>إحصائيات المنصة</h1>${saved ? `<p class="ok">${esc(saved)}</p>` : ""}<form method="post" class="refresh">${hidden}${showAll ? `<input type="hidden" name="all" value="1">` : ""}<button>حدّث الصفحة</button><span class="note"> عشان تشوف آخر الرسايل، واللي الطلاب شافوه من التصحيحات.</span></form><p class="note">كل جهاز بيتعد مرة واحدة (من غير أسماء). العدّ شغال من ${esc(since)}.</p>
+    <h1>إحصائيات منصة بيان</h1>${saved ? `<p class="ok">${esc(saved)}</p>` : ""}<form method="post" class="refresh">${hidden}${showAll ? `<input type="hidden" name="all" value="1">` : ""}<button>حدّث الصفحة</button><span class="note"> عشان تشوف آخر الرسايل، واللي الطلاب شافوه من التصحيحات.</span></form><p class="note">كل جهاز بيتعد مرة واحدة (من غير أسماء). العدّ شغال من ${esc(since)}.</p>
     <h2>الطلاب اللي دخلوا</h2>
     <div class="cards">${card(tot.today, "النهارده")}${card(tot.week, "آخر ٧ أيام")}${card(tot.ever, "من الأول")}</div>
     <h2>الدروس النهارده بالتفصيل</h2>
