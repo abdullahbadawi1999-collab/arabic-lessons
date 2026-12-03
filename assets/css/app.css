@@ -278,7 +278,7 @@ a.lesson .go{color:var(--acc)}
 /* خانة فيديو شرح الدرس: رابط درايف بيفتح في تاب جديد */
 a.tile.video{--acc:var(--coral); --acc-soft:var(--rose-soft); color:inherit; text-decoration:none}
 a.tile.video .num{font-size:16px}
-a.tile.pdf{--acc:var(--lv-exam); --acc-soft:var(--brand-soft); color:inherit; text-decoration:none}
+a.tile{color:inherit;text-decoration:none}
 
 /* «قول ملاحظاتك» في آخر الصفحة الرئيسية */
 .fbk{margin-top:30px;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--mint);border-radius:var(--r);box-shadow:var(--shadow)}

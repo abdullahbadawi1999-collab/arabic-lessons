@@ -38,18 +38,21 @@ let P = { verses: {} };
 try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
 
-function topbar(title, sub){
+// back: «home» (صفحة الدرس) أو «drills» (قايمة الأبيات)
+function topbar(title, sub, back){
   return `<div class="top jtop">
-    <button class="icon-btn" data-act="home" aria-label="رجوع">→ الأبيات</button>
+    <button class="icon-btn" data-act="${back}" aria-label="رجوع">→ ${back === "drills" ? "الأبيات" : "الدرس"}</button>
     <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
   </div>`;
 }
 function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); const f = app.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true }); }
 
-/* ---------- صفحة الدرس: الأسئلة الأربعة + الأبيات (البيت الأول، الثاني…) ---------- */
+/* ---------- صفحة الدرس: زي باقي الدروس (الفيديو، التدريبات، الملخص) ---------- */
 let S = null;
+const doneCount = () => L.verses.filter(v => (P.verses[v.id] || {}).done).length;
 function home(){
   S = null;
+  const done = doneCount();
   render(`
   <div class="hero enter">
     <div class="unit">${esc(L.unit)} · ${esc(L.grade)}</div>
@@ -62,10 +65,24 @@ function home(){
       <span class="num" aria-hidden="true">▶</span>
       <span class="tx"><b>فيديو شرح الدرس</b><span>اتفرج على شرح المعلم للدرس</span></span>
     </a>` : ""}
-    ${L.summaryUrl ? `<a class="tile pdf" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
-      <span class="num" aria-hidden="true">✎</span>
-      <span class="tx"><b>ملخص الدرس</b><span>ملف الملخص (PDF)</span></span>
+    <button class="tile" data-act="drills" data-focus>
+      <span class="num">١</span>
+      <span class="tx"><b>التدريبات</b><span>${ar(L.verses.length)} أبيات · طلّع مواطن الجمال من كل بيت</span></span>
+      ${done ? `<span class="st">${ar(done)} من ${ar(L.verses.length)}</span>` : ""}
+    </button>
+    ${L.summaryUrl ? `<a class="tile" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
+      <span class="num">٢</span>
+      <span class="tx"><b>الملخص</b><span>ملف ملخص الدرس (PDF)</span></span>
     </a>` : ""}
+  </div>
+  <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
+}
+// التدريبات: قايمة الأبيات (البيت الأول، الثاني…)
+function drills(){
+  S = null;
+  render(`${topbar(L.title, "التدريبات", "home")}
+    <div class="meta"><span>${ar(L.verses.length)} أبيات</span><span>تقدر تبدأ بأي بيت</span></div>
+    <div class="tiles" style="margin-top:0">
     ${L.verses.map((v, i) => {
       const st = P.verses[v.id];
       return `<button class="tile" data-verse="${i}" ${i ? "" : "data-focus"}>
@@ -74,8 +91,7 @@ function home(){
         ${st && st.done ? `<span class="st">${ar(st.best)} من ${ar(st.total)}</span>` : ""}
       </button>`;
     }).join("")}
-  </div>
-  <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
+    </div>`);
 }
 
 /* ---------- البيت ---------- */
@@ -98,7 +114,7 @@ function verseView(vi){
   const v = L.verses[vi];
   S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [] };
   track("group", L.id, v.id);
-  render(`${topbar(L.title, "البيت " + nth(vi))}
+  render(`${topbar(L.title, "التدريبات · البيت " + nth(vi), "drills")}
     <div class="jhead">
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:0%"></i></div>
       <div class="bayt" id="bayt" aria-label="البيت">${baytHTML(v, null)}</div>
@@ -202,7 +218,7 @@ function finish(btn){
       <div class="actions" style="justify-content:center">
         ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>البيت اللي بعده</button>` : ""}
         <button class="btn ghost" data-verse="${S.vi}">عيد البيت</button>
-        <button class="btn ghost" data-act="home" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
+        <button class="btn ghost" data-act="drills" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
       </div>
     </div>`);
   const end = document.getElementById("jend");
@@ -218,6 +234,7 @@ app.addEventListener("click", e => {
   if (b.dataset.verse != null) return verseView(+b.dataset.verse);
   const a = b.dataset.act;
   if (a === "home") home();
+  else if (a === "drills") drills();
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);
 });
