@@ -62,6 +62,10 @@ function home(){
       <span class="num" aria-hidden="true">▶</span>
       <span class="tx"><b>فيديو شرح الدرس</b><span>اتفرج على شرح المعلم للدرس</span></span>
     </a>` : ""}
+    ${L.summaryUrl ? `<a class="tile pdf" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
+      <span class="num" aria-hidden="true">✎</span>
+      <span class="tx"><b>ملخص الدرس</b><span>ملف الملخص (PDF)</span></span>
+    </a>` : ""}
     ${L.verses.map((v, i) => {
       const st = P.verses[v.id];
       return `<button class="tile" data-verse="${i}" ${i ? "" : "data-focus"}>

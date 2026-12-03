@@ -149,6 +149,7 @@ function checkJamal(L, file, r){
   if (L.id !== want) r.error("id", `الـ id «${L.id}» لازم يبقى زي اسم الملف «${want}»`);
   for (const k of ["title", "grade", "unit"]) if (typeof L[k] !== "string" || !L[k].trim()) r.error(k, "ناقص أو فاضي");
   if (L.video != null && !String(L.video).startsWith("https://")) r.error("video", "لازم يبقى رابط يبدأ بـ https://");
+  if (L.summaryUrl != null && !String(L.summaryUrl).startsWith("https://")) r.error("summaryUrl", "لازم يبقى رابط يبدأ بـ https://");
   if (!Array.isArray(L.verses) || !L.verses.length) { r.error("verses", "لازم يبقى فيه بيت واحد على الأقل"); return; }
   const ids = new Set();
   let steps = 0;
