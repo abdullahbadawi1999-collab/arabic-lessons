@@ -38,19 +38,16 @@ let P = { verses: {} };
 try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
 
-// back: «home» (صفحة الدرس) أو «group» (أبيات المجموعة)
-function topbar(title, sub, back){
+function topbar(title, sub){
   return `<div class="top jtop">
-    <button class="icon-btn" data-act="${back}" aria-label="رجوع">→ ${back === "group" ? "الأبيات" : "رجوع"}</button>
+    <button class="icon-btn" data-act="home" aria-label="رجوع">→ الأبيات</button>
     <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
   </div>`;
 }
 function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); const f = app.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true }); }
 
-/* ---------- صفحة الدرس: الأسئلة الأربعة + المجموعات ---------- */
-// كل مجموعة فيها أبيات، والبيت بيتحفظ تقدّمه بالـ id بتاعه
-let S = null, G = 0;
-const groupDone = g => g.verses.filter(v => (P.verses[v.id] || {}).done).length;
+/* ---------- صفحة الدرس: الأسئلة الأربعة + الأبيات (البيت الأول، الثاني…) ---------- */
+let S = null;
 function home(){
   S = null;
   render(`
@@ -65,24 +62,7 @@ function home(){
       <span class="num" aria-hidden="true">▶</span>
       <span class="tx"><b>فيديو شرح الدرس</b><span>اتفرج على شرح المعلم للدرس</span></span>
     </a>` : ""}
-    ${L.groups.map((g, i) => {
-      const done = groupDone(g);
-      return `<button class="tile" data-group="${i}" ${i ? "" : "data-focus"}>
-        <span class="num">${ar(i + 1)}</span>
-        <span class="tx"><b>${esc(g.title)}</b><span>${ar(g.verses.length)} أبيات</span></span>
-        ${done ? `<span class="st">${ar(done)} من ${ar(g.verses.length)}</span>` : ""}
-      </button>`;
-    }).join("")}
-  </div>
-  <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
-}
-function groupView(gi){
-  S = null; G = gi;
-  const g = L.groups[gi];
-  render(`${topbar(L.title, g.title, "home")}
-    <div class="meta"><span>${esc(g.title)} · ${ar(g.verses.length)} أبيات</span><span>تقدر تبدأ بأي بيت</span></div>
-    <div class="tiles" style="margin-top:0">
-    ${g.verses.map((v, i) => {
+    ${L.verses.map((v, i) => {
       const st = P.verses[v.id];
       return `<button class="tile" data-verse="${i}" ${i ? "" : "data-focus"}>
         <span class="num">${ar(i + 1)}</span>
@@ -90,7 +70,8 @@ function groupView(gi){
         ${st && st.done ? `<span class="st">${ar(st.best)} من ${ar(st.total)}</span>` : ""}
       </button>`;
     }).join("")}
-    </div>`);
+  </div>
+  <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
 }
 
 /* ---------- البيت ---------- */
@@ -110,10 +91,10 @@ const item = () => section().items[S.ii];
 const setBar = () => { const b = document.getElementById("jbar"); if (b) b.style.width = Math.round(S.doneSec / S.v.sections.length * 100) + "%"; };
 
 function verseView(vi){
-  const g = L.groups[G], v = g.verses[vi];
+  const v = L.verses[vi];
   S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [] };
   track("group", L.id, v.id);
-  render(`${topbar(L.title, g.title + " · البيت " + nth(vi), "group")}
+  render(`${topbar(L.title, "البيت " + nth(vi))}
     <div class="jhead">
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:0%"></i></div>
       <div class="bayt" id="bayt" aria-label="البيت">${baytHTML(v, null)}</div>
@@ -203,25 +184,21 @@ function finish(btn){
   st.attempts++; st.best = Math.max(st.best || 0, S.score); st.total = S.total; st.done = true; save();
   track("groupdone", L.id, v.id + ":" + S.score + "/" + S.total);
   const byKey = v.sections.map(s => ({ s, list: S.answers.filter(a => a.key === s.key) })).filter(x => x.list.length);
-  const g = L.groups[G];
-  const nextV = S.vi + 1 < g.verses.length ? S.vi + 1 : null;
-  const nextG = nextV == null && G + 1 < L.groups.length ? G + 1 : null;
-  // آخر بيت في المجموعة: كام بيت خلّصه منها
-  const gDone = nextV == null ? `<p class="body">خلّصت ${ar(groupDone(g))} من ${ar(g.verses.length)} أبيات في ${esc(g.title)}.</p>` : "";
+  const nextV = S.vi + 1 < L.verses.length ? S.vi + 1 : null;
+  // آخر بيت: كام بيت خلّصه من كل الأبيات
+  const doneAll = L.verses.filter(x => (P.verses[x.id] || {}).done).length;
   flow().insertAdjacentHTML("beforeend", `<div class="card jsum enter" id="jend">
       <div class="center">
         <h2 class="title">خلّصت البيت ${nth(S.vi)}!</h2>
         <p class="body">جاوبت صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة.</p>
-        ${gDone}
+        ${nextV == null ? `<p class="body">خلّصت ${ar(doneAll)} من ${ar(L.verses.length)} أبيات.</p>` : ""}
       </div>
       ${byKey.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في البيت ده، زي ما تتكتب في الامتحان:</div>
       <ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc((SEC[x.s.key] || {}).label || "")}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
       <div class="actions" style="justify-content:center">
         ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>البيت اللي بعده</button>` : ""}
-        ${nextG != null ? `<button class="btn" data-group="${nextG}" data-focus>المجموعة اللي بعدها</button>` : ""}
         <button class="btn ghost" data-verse="${S.vi}">عيد البيت</button>
-        <button class="btn ghost" data-act="group">أبيات ${esc(g.title)}</button>
-        ${nextV == null && nextG == null ? `<button class="btn ghost" data-act="home" data-focus>صفحة الدرس</button>` : ""}
+        <button class="btn ghost" data-act="home" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
       </div>
     </div>`);
   const end = document.getElementById("jend");
@@ -235,10 +212,8 @@ app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   if (b.dataset.jopt != null) return answer(+b.dataset.jopt, b);
   if (b.dataset.verse != null) return verseView(+b.dataset.verse);
-  if (b.dataset.group != null) return groupView(+b.dataset.group);
   const a = b.dataset.act;
   if (a === "home") home();
-  else if (a === "group") groupView(G);
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);
 });
