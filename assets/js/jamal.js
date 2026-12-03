@@ -15,8 +15,10 @@ const md = s => s == null ? "" : esc(s)
   .replace(/\[\[(.+?)\]\]/g, '<span class="kw">$1</span>');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const PRAISE = ["صح، برافو!", "تمام كده!", "إجابة صح!", "يسّلّااام، أحسنت", "يسّلّااام، أحسنت"]; // نفس كلمات التشجيع في باقي الدروس
-const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون"];
 const nth = i => ORD[i] || ar(i + 1);
+// عدد الأبيات: «٣ أبيات» … «١٠ أبيات»، وبعد كده «١٥ بيت»
+const abyat = n => ar(n) + (n >= 3 && n <= 10 ? " أبيات" : " بيت");
 const SEC = {
   style: { title: "خبري ولا إنشائي؟", label: "الأسلوب" },
   image: { title: "صورة ولا حقيقة؟", label: "الصورة" },
@@ -68,7 +70,7 @@ function home(){
     </a>` : ""}
     <button class="tile" data-act="drills" data-focus>
       <span class="num">١</span>
-      <span class="tx"><b>التدريبات</b><span>${ar(L.verses.length)} أبيات · طلّع مواطن الجمال من كل بيت</span></span>
+      <span class="tx"><b>التدريبات</b><span>${abyat(L.verses.length)} · طلّع مواطن الجمال من كل بيت</span></span>
       ${done ? `<span class="st">${ar(done)} من ${ar(L.verses.length)}</span>` : ""}
     </button>
     ${L.summaryUrl ? `<a class="tile" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
@@ -82,7 +84,7 @@ function home(){
 function drills(){
   S = null;
   render(`${topbar(L.title, "التدريبات", "home")}
-    <div class="meta"><span>${ar(L.verses.length)} أبيات</span><span>تقدر تبدأ بأي بيت</span></div>
+    <div class="meta"><span>${abyat(L.verses.length)}</span><span>تقدر تبدأ بأي بيت</span></div>
     <div class="tiles" style="margin-top:0">
     ${L.verses.map((v, i) => {
       const st = P.verses[v.id];
@@ -120,7 +122,7 @@ function verseView(vi){
     : v.gloss ? v.gloss.replace(/\.$/, "").split(" · ").map(p => { const i = p.indexOf(":"); return i < 0 ? [p, ""] : [p.slice(0, i), p.slice(i + 1).trim()]; }) : [];
   // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس»
   render(`<div class="jhead">
-      ${topbar("البيت " + nth(vi), "من " + ar(L.verses.length) + " أبيات", "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
+      ${topbar("البيت " + nth(vi), "من " + abyat(L.verses.length), "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:0%"></i></div>
       <div class="bayt" id="bayt" aria-label="البيت">${baytHTML(v, null)}</div>
     </div>
@@ -219,7 +221,7 @@ function finish(btn){
       <div class="center">
         <h2 class="title">خلّصت البيت ${nth(S.vi)}!</h2>
         <p class="body">جاوبت صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة.</p>
-        ${nextV == null ? `<p class="body">خلّصت ${ar(doneAll)} من ${ar(L.verses.length)} أبيات.</p>` : ""}
+        ${nextV == null ? `<p class="body">خلّصت ${ar(doneAll)} من ${abyat(L.verses.length)}.</p>` : ""}
       </div>
       ${byKey.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في البيت ده، زي ما تتكتب في الامتحان:</div>
       <ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc((SEC[x.s.key] || {}).label || "")}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}

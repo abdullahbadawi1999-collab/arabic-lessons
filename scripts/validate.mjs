@@ -198,7 +198,7 @@ function checkJamal(L, file, r){
     const n = re => (s.match(re) || []).length;
     if (n(/\[\[/g) !== n(/\]\]/g) || n(/\*\*/g) % 2) r.error(at, `ترميز مش مقفول: «${s}»`);
   });
-  r.note = `${L.verses.length} أبيات، ${steps} خطوة`;
+  r.note = `${L.verses.length} بيت، ${steps} خطوة`;
 }
 
 /* ---------- الفهرس ---------- */
