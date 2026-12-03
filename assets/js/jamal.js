@@ -39,10 +39,11 @@ try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
 
 // back: «home» (صفحة الدرس) أو «drills» (قايمة الأبيات)
-function topbar(title, sub, back){
+function topbar(title, sub, back, extra){
   return `<div class="top jtop">
     <button class="icon-btn" data-act="${back}" aria-label="رجوع">→ ${back === "drills" ? "الأبيات" : "الدرس"}</button>
     <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
+    ${extra || ""}
   </div>`;
 }
 function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); const f = app.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true }); }
@@ -114,14 +115,21 @@ function verseView(vi){
   const v = L.verses[vi];
   S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [] };
   track("group", L.id, v.id);
-  render(`${topbar(L.title, "التدريبات · البيت " + nth(vi), "drills")}
-    <div class="jhead">
+  // gloss: قايمة [الكلمة، معناها] (ولو نص قديم «كلمة: معنى · كلمة: معنى» بنقسّمه)
+  const gloss = Array.isArray(v.gloss) ? v.gloss
+    : v.gloss ? v.gloss.replace(/\.$/, "").split(" · ").map(p => { const i = p.indexOf(":"); return i < 0 ? [p, ""] : [p.slice(0, i), p.slice(i + 1).trim()]; }) : [];
+  // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس»
+  render(`<div class="jhead">
+      ${topbar("البيت " + nth(vi), "من " + ar(L.verses.length) + " أبيات", "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:0%"></i></div>
       <div class="bayt" id="bayt" aria-label="البيت">${baytHTML(v, null)}</div>
     </div>
-    ${v.gloss || v.meaning ? `<div class="bayt-help">
-      ${v.gloss ? `<p><b>معاني الكلمات:</b> ${md(v.gloss)}</p>` : ""}
-      ${v.meaning ? `<details><summary>اعرض معنى البيت</summary><p>${md(v.meaning)}</p></details>` : ""}
+    ${gloss.length || v.meaning ? `<div class="jmean">
+      <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">اعرض معنى البيت</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
+      <div class="jmean-body" id="jmeanBody" hidden>
+        ${gloss.length ? `<h3>معاني الكلمات</h3><ul class="jgloss">${gloss.map(([w, m]) => `<li><b>${esc(w)}</b><span>${md(m)}</span></li>`).join("")}</ul>` : ""}
+        ${v.meaning ? `<h3>معنى البيت</h3><p class="jmean-p">${md(v.meaning)}</p>` : ""}
+      </div>
     </div>` : ""}
     <p class="note jhow">جاوب الأسئلة بالترتيب. لو اخترت غلط هيظهرلك ليه، وجرّب تاني.</p>
     <div id="flow"></div>`);
@@ -235,6 +243,12 @@ app.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "home") home();
   else if (a === "drills") drills();
+  else if (a === "mean") {
+    const body = document.getElementById("jmeanBody"), open = body.hidden;
+    body.hidden = !open;
+    b.setAttribute("aria-expanded", open);
+    b.querySelector(".jmean-t").textContent = open ? "اخفي معنى البيت" : "اعرض معنى البيت";
+  }
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);
 });
