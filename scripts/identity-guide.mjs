@@ -8,6 +8,13 @@ let css = fs.readFileSync(ROOT + "/assets/css/app.css", "utf8");
 const n = css.split(':root[data-theme="dark"]{').length - 1;
 if (n !== 3) throw new Error("dark blocks: " + n);
 css = css.replaceAll(':root[data-theme="dark"]{', ':root[data-theme="dark"],.dk{');
+// صور «بيان» و«تعليم متمكن» بالديواني: الدليل ملف لوحده، فالصور بتتحط جواه
+const img64 = f => "data:image/png;base64," + fs.readFileSync(ROOT + "/assets/img/" + f).toString("base64");
+for (const f of ["bayan-diwani.png", "tagline-diwani.png"]) {
+  const k = "url(../img/" + f + ")";
+  if (!css.includes(k)) throw new Error("missing " + k);
+  css = css.replaceAll(k, 'url("' + img64(f) + '")');
+}
 const pat = css.match(/body::after\{[^}]*?-webkit-mask:(url\("[^"]+"\))/);
 if (!pat) throw new Error("pattern mask not found");
 
@@ -147,15 +154,18 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
 <style>
 ${css}
+:root{--wm:url("${img64("bayan-diwani.png")}");--tg:url("${img64("tagline-diwani.png")}")}
 
 /* ================= صفحة الدليل نفسها ================= */
 body{padding-block:0 90px}
 .g{max-width:1060px;margin:0 auto}
 .g-cover{display:flex;align-items:center;gap:30px;flex-wrap:wrap;padding:52px 0 8px}
 .g-cover svg{flex:none;border-radius:27px;box-shadow:0 10px 30px color-mix(in srgb, var(--brand) 22%, transparent)}
-.g-cover h1{font-family:"Aref Ruqaa",var(--ar);font-size:104px;line-height:1.5;color:var(--ink);margin:0}
-.g-cover .tag{font-size:21px;font-weight:600;color:var(--brand);margin-top:-2px}
-@media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{font-size:80px}}
+.g-cover h1, .g-word b{font-size:0;color:transparent;background:var(--ink);-webkit-mask:var(--wm) center/contain no-repeat;mask:var(--wm) center/contain no-repeat;margin:0}
+.g-cover h1{width:170px;aspect-ratio:786/590}
+.g-cover .tag, .g-word span{font-size:0;color:transparent;background:var(--brand);-webkit-mask:var(--tg) center/contain no-repeat;mask:var(--tg) center/contain no-repeat;aspect-ratio:874/499}
+.g-cover .tag{width:120px;margin-top:14px}
+@media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{width:130px}}
 .g-cover .sub{font-size:15px;color:var(--muted);margin-top:8px}
 .g-draft{display:inline-block;margin-top:18px;font-size:13px;font-weight:700;color:var(--sun);background:var(--sun-soft);border:1px solid var(--sun-line);border-radius:99px;padding:3px 14px}
 .g-sec{margin-top:60px}
@@ -182,8 +192,8 @@ body{padding-block:0 90px}
 .g-mk{border-radius:20px;border:1px solid var(--line);padding:24px 12px 14px;text-align:center;font-size:13px;color:var(--muted)}
 .g-mk svg{display:block;margin:0 auto 12px}
 .g-word{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
-.g-word b{font-family:"Aref Ruqaa",var(--ar);font-size:64px;line-height:1.3;color:var(--ink)}
-.g-word span{font-size:17px;font-weight:600;color:var(--brand)}
+.g-word b{width:104px;aspect-ratio:786/590}
+.g-word span{width:84px}
 .g-sizes{display:flex;align-items:flex-end;justify-content:center;gap:22px}
 
 /* الألوان */
@@ -237,6 +247,7 @@ body{padding-block:0 90px}
 /* الخطوط */
 .g-fonts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .g-font .s{font-size:44px;line-height:1.5;color:var(--ink)}
+.g-font.f0 .s{height:66px;background:var(--ink);-webkit-mask:var(--wm) right center/contain no-repeat;mask:var(--wm) right center/contain no-repeat;font-size:0}
 .g-font.f1 .s{font-family:"Aref Ruqaa",var(--ar);color:var(--ink);font-size:54px}
 .g-font.f2 .s{font-family:var(--ui);font-weight:700;font-size:30px;line-height:1.9}
 .g-font.f3 .s{font-family:var(--ar);font-weight:600;font-size:34px;line-height:1.9}
@@ -248,7 +259,7 @@ body{padding-block:0 90px}
 .phone{position:relative;isolation:isolate;overflow:hidden;border-radius:34px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px 22px;box-shadow:0 2px 4px rgba(74,47,27,.06),0 18px 44px rgba(74,47,27,.12)}
 .phone::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--brand);opacity:var(--pattern-op);-webkit-mask:${pat[1]} 0 0/44px 44px repeat;mask:${pat[1]} 0 0/44px 44px repeat}
 .phone .top,.phone .jhead{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.phone .hero.home h1{font-size:96px}
+.phone .hero.home h1{width:168px}.phone .hero.home .unit{width:112px}.phone .hero.home::before{width:24px;height:72px;top:16px;left:16px}
 .phone .card + .card{margin-top:14px}
 .phone .opts.two,.phone .opts.three{grid-template-columns:1fr}
 .phone .bayt .lines{grid-template-columns:none;gap:0;font-size:20px}
@@ -290,7 +301,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» نفسه مكتوب بخط الرقعة.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» وتحته «تعليم متمكن» مكتوبين بالخط الديواني.</p>
   <div class="g-marks">
     <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
     <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>
@@ -346,9 +357,10 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>الخطوط</h2>
-  <p class="g-lead">تلات خطوط، كل واحد ليه مكانه.</p>
+  <p class="g-lead">أربع خطوط، كل واحد ليه مكانه.</p>
   <div class="g-fonts">
-    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>اسم «بيان» وعناوين الدروس الكبيرة بس</div></div>
+    <div class="g-box g-font f0"><div class="s">بيان</div><div class="g-cap"><b>الديواني (Aldhabi)</b>اسم «بيان» و«تعليم متمكن» بس. مرسومين صورة، لأن الخط ده بتاع ويندوز ومينفعش يترفع على الموقع</div></div>
+    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>عناوين الدروس الكبيرة بس</div></div>
     <div class="g-box g-font f2"><div class="s">اكتشف القاعدة بنفسك</div><div class="g-cap"><b>IBM Plex Sans Arabic</b>كل كلام الواجهة: الأزرار والشرح والأسئلة</div></div>
     <div class="g-box g-font f3"><div class="s">المعلمُ شارحٌ الدرسَ</div><div class="g-cap"><b>النسخ (Noto Naskh Arabic)</b>الأمثلة وبيوت الشعر، عشان التشكيل يبان</div></div>
   </div>
@@ -388,7 +400,7 @@ body{padding-block:0 90px}
       <li>دواير أو نجوم مكان النقطة.</li>
       <li>صفحة كلها بني أو كلها أخضر: الرملي والحبر والأخضر لازم يبانوا مع بعض.</li>
       <li>ألوان باردة (أزرق، بنفسجي).</li>
-      <li>خط الرقعة في الكلام العادي أو الأسئلة.</li>
+      <li>الديواني أو الرقعة في الكلام العادي أو الأسئلة.</li>
     </ul></div>
   </div>
 </section>
