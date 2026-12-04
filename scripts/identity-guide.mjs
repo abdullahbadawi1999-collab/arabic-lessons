@@ -11,8 +11,9 @@ css = css.replaceAll(':root[data-theme="dark"]{', ':root[data-theme="dark"],.dk{
 const pat = css.match(/body::after\{[^}]*?-webkit-mask:(url\("[^"]+"\))/);
 if (!pat) throw new Error("pattern mask not found");
 
-const mark = (bg, fg, size = 64, extra = "") =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" ${extra}><rect width="64" height="64" rx="15" fill="${bg}"/><path d="M47 15v11a9.5 9.5 0 0 1-9.5 9.5h-11A9.5 9.5 0 0 1 17 26v-6" fill="none" stroke="${fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 42l6.5 6.5L32 55l-6.5-6.5z" fill="${fg}"/></svg>`;
+const mark = (bg, fg, dot, size = 64, extra = "") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" ${extra}><rect width="64" height="64" rx="15" fill="${bg}"/><path d="M47 15v11a9.5 9.5 0 0 1-9.5 9.5h-11A9.5 9.5 0 0 1 17 26v-6" fill="none" stroke="${fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 42l6.5 6.5L32 55l-6.5-6.5z" fill="${dot}"/></svg>`;
+const MK = ["#F4DFC2", "#2B2A22", "#2F7D5B"]; // العلامة الأساسية: مربع بني فاتح، وباء بالحبر، ونقطة خضرا
 
 const ICONS = [
   ["المعلم الآلي", "مستخدمة", '<path d="M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z"/><path class="d" d="M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z"/>'],
@@ -117,22 +118,21 @@ const SW_MAIN = [
   ["رمل", "#F8F1E5", "خلفية كل الصفحات"],
   ["ورق", "#FFFDF9", "الكروت"],
   ["رمل غامق", "#F3EADB", "خانات الأمثلة والكتابة"],
-  ["بني فاتح", "#F4DFC2", "خلفية الأرقام والشارات"],
-  ["بني بيان", "#8C5629", "الأزرار والعناوين والعلامة"],
-  ["بني غامق", "#6E4120", "كلمة «بيان» وتدرّج الأزرار"],
+  ["بني فاتح", "#F4DFC2", "الشارات وخلفية العلامة"],
+  ["حبر", "#2B2A22", "الكلام والعناوين واسم «بيان» · والمعلم الآلي"],
+  ["أخضر نخيلي", "#2F7D5B", "الأزرار وشريط التقدّم والنقطة"],
+  ["بني بيان", "#8C5629", "العناوين الصغيرة والتمييز جوه الكلام"],
   ["ذهبي", "#B58A3A", "الفواصل وزخرفة بيت الشعر"],
-  ["حبر", "#2E2219", "الكلام"],
 ];
 const SW_FUNC = [
-  ["أخضر زيتوني", "#3B7040", "الإجابة الصح · مستوى سهل"],
+  ["أخضر الصح", "#276D50", "الإجابة الصح · مستوى سهل (نفس الأخضر بدرجة أغمق عشان الكلام الصغير)"],
   ["أحمر طوبي", "#B23A32", "الإجابة الغلط"],
   ["عسلي", "#8F6410", "كارت القاعدة · مستوى متوسط"],
-  ["مرجاني", "#B5523A", "الحرف الزايد · مستوى صعب"],
-  ["بترولي", "#2E6A6A", "المعلم الآلي ونماذج الامتحان"],
+  ["مرجاني", "#B5523A", "الحرف الزايد · مستوى صعب · الفيديو"],
 ];
 const SW_DARK = [
-  ["ليل", "#1A1510", "الخلفية"], ["كارت", "#241D16", "الكروت"], ["رملي", "#E3AE72", "الأزرار والعناوين"],
-  ["ذهبي", "#D9B26A", "الفواصل"], ["كلام", "#F3E9DB", "الكلام"], ["صح", "#8CC58D", ""], ["غلط", "#F08A80", ""], ["بترولي", "#7FC4BF", ""],
+  ["ليل", "#1A1510", "الخلفية"], ["كارت", "#241D16", "الكروت"], ["حبر الليل", "#F3E9DB", "الكلام والعناوين"], ["أخضر نخيلي", "#74C69D", "الأزرار والنقطة والصح"],
+  ["بني", "#E3AE72", "العناوين الصغيرة"], ["ذهبي", "#D9B26A", "الفواصل"], ["غلط", "#F08A80", ""], ["عسلي", "#E8BE5A", ""],
 ];
 const sw = a => a.map(([nm, hex, role]) => `<div class="g-sw"><i style="background:${hex}"></i><b>${nm}</b><code>${hex}</code>${role ? `<span>${role}</span>` : ""}</div>`).join("");
 
@@ -152,15 +152,15 @@ ${css}
 body{padding-block:0 90px}
 .g{max-width:1060px;margin:0 auto}
 .g-cover{display:flex;align-items:center;gap:30px;flex-wrap:wrap;padding:52px 0 8px}
-.g-cover svg{flex:none;border-radius:27px;box-shadow:0 10px 30px color-mix(in srgb, var(--brand) 28%, transparent)}
-.g-cover h1{font-family:"Aref Ruqaa",var(--ar);font-size:104px;line-height:1.5;color:var(--brand-deep);margin:0}
+.g-cover svg{flex:none;border-radius:27px;box-shadow:0 10px 30px color-mix(in srgb, var(--brand) 22%, transparent)}
+.g-cover h1{font-family:"Aref Ruqaa",var(--ar);font-size:104px;line-height:1.5;color:var(--ink);margin:0}
 .g-cover .tag{font-size:21px;font-weight:600;color:var(--brand);margin-top:-2px}
 @media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{font-size:80px}}
 .g-cover .sub{font-size:15px;color:var(--muted);margin-top:8px}
 .g-draft{display:inline-block;margin-top:18px;font-size:13px;font-weight:700;color:var(--sun);background:var(--sun-soft);border:1px solid var(--sun-line);border-radius:99px;padding:3px 14px}
 .g-sec{margin-top:60px}
 .g-sec>h2{font-size:27px;font-weight:700;display:flex;align-items:center;gap:12px;margin:0}
-.g-sec>h2::before{content:"";flex:none;width:15px;height:15px;border-radius:3.5px;transform:rotate(45deg);background:var(--brand)}
+.g-sec>h2::before{content:"";flex:none;width:15px;height:15px;border-radius:3.5px;transform:rotate(45deg);background:var(--palm)}
 .g-sec>h2 small{font-size:14px;font-weight:600;color:var(--muted)}
 .g-lead{color:var(--muted);max-width:70ch;margin:10px 0 24px;font-size:16.5px;line-height:1.9}
 .g-lead b{color:var(--ink)}
@@ -182,7 +182,7 @@ body{padding-block:0 90px}
 .g-mk{border-radius:20px;border:1px solid var(--line);padding:24px 12px 14px;text-align:center;font-size:13px;color:var(--muted)}
 .g-mk svg{display:block;margin:0 auto 12px}
 .g-word{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
-.g-word b{font-family:"Aref Ruqaa",var(--ar);font-size:64px;line-height:1.3;color:var(--brand-deep)}
+.g-word b{font-family:"Aref Ruqaa",var(--ar);font-size:64px;line-height:1.3;color:var(--ink)}
 .g-word span{font-size:17px;font-weight:600;color:var(--brand)}
 .g-sizes{display:flex;align-items:flex-end;justify-content:center;gap:22px}
 
@@ -199,6 +199,16 @@ body{padding-block:0 90px}
 .g-darkrow .g-sw{background:#241D16;border-color:#3B3125;color:#B9A995}
 .g-darkrow .g-sw i{border-color:#3B3125}
 .g-darkrow .g-sw b{color:#F3E9DB}
+/* التلاتة: ورق وحبر ونقطة */
+.g-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:8px}
+.g-trio .g-box{text-align:center;font-size:14px;color:var(--muted);line-height:1.8}
+.g-trio b{display:block;font-size:18px;color:var(--ink);margin-top:10px}
+.g-trio .v{height:96px;border-radius:16px;display:grid;place-items:center;border:1px solid var(--line)}
+.g-trio .paper{background:linear-gradient(135deg, var(--hero-1), var(--hero-2))}
+.g-trio .inkv{background:var(--surface);font-family:"Aref Ruqaa",var(--ar);font-size:52px;line-height:1;color:var(--ink)}
+.g-trio .dotv{background:var(--surface)}
+.g-trio .dotv i{width:54px;height:54px;background:var(--palm);-webkit-mask:var(--dot-mask) center/contain no-repeat;mask:var(--dot-mask) center/contain no-repeat}
+.g-trio .labv{background:var(--surface);font-weight:700;color:var(--brand);font-size:17px}
 
 /* النقطة */
 .g-dot .demo{min-height:86px;display:grid;place-items:center}
@@ -210,7 +220,7 @@ body{padding-block:0 90px}
 .g-bayt .lines::after{display:none}
 .g-rhs{display:flex;align-items:center;justify-content:center;gap:34px;flex-wrap:wrap;padding:8px 0}
 .g-rhs div{text-align:center;font-size:13px;color:var(--muted)}
-.g-rhs i{display:block;width:74px;height:74px;margin:0 auto 12px;background:var(--brand)}
+.g-rhs i{display:block;width:74px;height:74px;margin:0 auto 12px;background:var(--palm)}
 .g-rhs .yes i{-webkit-mask:var(--dot-mask) center/contain no-repeat;mask:var(--dot-mask) center/contain no-repeat}
 .g-rhs .no i{border-radius:50%;width:60px;height:60px;margin-block:7px 19px;background:var(--line)}
 .g-rhs .no2 i{width:54px;height:54px;margin-block:10px 22px;background:var(--line)}
@@ -219,14 +229,15 @@ body{padding-block:0 90px}
 .g-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media (min-width:900px){.g-icons{grid-template-columns:repeat(9,1fr)}}
 .g-ic{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 8px 12px;text-align:center;font-size:13px;color:var(--ink);font-weight:600}
-.g-ic .bi{width:40px;height:40px;color:var(--brand);margin-bottom:8px}
+.g-ic .bi{width:40px;height:40px;color:var(--ink);margin-bottom:8px}
+.g-ic .bi .d{fill:var(--palm)}
 .g-ic small{display:block;font-weight:500;color:var(--muted);font-size:12px}
 .g-ic.used small{color:var(--mint);font-weight:700}
 
 /* الخطوط */
 .g-fonts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .g-font .s{font-size:44px;line-height:1.5;color:var(--ink)}
-.g-font.f1 .s{font-family:"Aref Ruqaa",var(--ar);color:var(--brand-deep);font-size:54px}
+.g-font.f1 .s{font-family:"Aref Ruqaa",var(--ar);color:var(--ink);font-size:54px}
 .g-font.f2 .s{font-family:var(--ui);font-weight:700;font-size:30px;line-height:1.9}
 .g-font.f3 .s{font-family:var(--ar);font-weight:600;font-size:34px;line-height:1.9}
 
@@ -258,7 +269,7 @@ body{padding-block:0 90px}
 <div class="g">
 
 <header class="g-cover">
-  ${mark("#8C5629", "#FFF6E8", 132)}
+  ${mark(...MK, 132)}
   <div>
     <h1>بيان</h1>
     <div class="tag">تعليم متمكن</div>
@@ -269,7 +280,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>الفكرة</h2>
-  <p class="g-lead">«بيان» معناها <b>الوضوح</b>. وفي العربي، اللي بيوضّح الحرف هو <b>النقطة</b>: الباء والتاء والثاء والنون والياء رسمة واحدة في أول الكلمة، والنقطة هي اللي بتفرّق بينهم. والخطاط كمان بيقيس طول كل حرف وعرضه بالنقطة المعيّنة اللي بيرسمها سن القلم. فخدنا النقطة المعيّنة دي وخليناها علامة المنصة. الصحراء هنا <b>لون بس</b> (رملي وبني فاتح)، من غير أي رسمة.</p>
+  <p class="g-lead">«بيان» معناها <b>الوضوح</b>. وفي العربي، اللي بيوضّح الحرف هو <b>النقطة</b>: الباء والتاء والثاء والنون والياء رسمة واحدة في أول الكلمة، والنقطة هي اللي بتفرّق بينهم. والخطاط كمان بيقيس طول كل حرف وعرضه بالنقطة المعيّنة اللي بيرسمها سن القلم. فخدنا النقطة المعيّنة دي وخليناها علامة المنصة. الصحراء هنا <b>لون بس</b> (رملي وبني فاتح)، والنخل كمان <b>لون بس</b> (أخضر نخيلي)، من غير أي رسمة.</p>
   <div class="g-box g-idea">
     <div><div class="sk">ٮـ</div><small>رسمة واحدة من غير نقط</small></div>
     <div class="ar">←</div>
@@ -279,24 +290,30 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، ونقطته معيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» نفسه مكتوب بخط الرقعة.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» نفسه مكتوب بخط الرقعة.</p>
   <div class="g-marks">
-    <div class="g-mk" style="background:var(--surface)">${mark("#8C5629", "#FFF6E8", 84)}الأساسية</div>
-    <div class="g-mk" style="background:var(--surface)">${mark("#F4DFC2", "#8C5629", 84)}على فاتح</div>
-    <div class="g-mk" style="background:#1A1510;border-color:#3B3125;color:#B9A995">${mark("#E3AE72", "#1A1510", 84)}الوضع الليلي</div>
-    <div class="g-mk" style="background:var(--surface)">${mark("none", "#2E2219", 84)}لون واحد</div>
-    <div class="g-mk" style="background:var(--surface)"><div class="g-sizes">${mark("#8C5629", "#FFF6E8", 56)}${mark("#8C5629", "#FFF6E8", 32)}${mark("#8C5629", "#FFF6E8", 16)}</div><div style="margin-top:12px">بتفضل واضحة وهي صغيرة</div></div>
+    <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
+    <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>
+    <div class="g-mk" style="background:#1A1510;border-color:#3B3125;color:#B9A995">${mark("#3A2B1B", "#F3E9DB", "#74C69D", 84)}الوضع الليلي</div>
+    <div class="g-mk" style="background:var(--surface)">${mark("none", "#2B2A22", "#2B2A22", 84)}لون واحد</div>
+    <div class="g-mk" style="background:var(--surface)"><div class="g-sizes">${mark(...MK, 56)}${mark(...MK, 32)}${mark(...MK, 16)}</div><div style="margin-top:12px">بتفضل واضحة وهي صغيرة</div></div>
   </div>
-  <div class="g-box" style="margin-top:16px"><div class="g-word">${mark("#8C5629", "#FFF6E8", 58)}<b>بيان</b><span>تعليم متمكن</span></div></div>
+  <div class="g-box" style="margin-top:16px"><div class="g-word">${mark(...MK, 58)}<b>بيان</b><span>تعليم متمكن</span></div></div>
 </section>
 
 <section class="g-sec">
   <h2>الألوان</h2>
-  <p class="g-lead">الأساس <b>رملي وبني فاتح</b>. وكل لون تاني ليه شغلانة واحدة بس، عشان الطالب يفهم من اللون: الأخضر يعني صح، والأحمر يعني غلط، والبترولي (اللون البارد الوحيد) يعني المعلم الآلي أو الامتحان.</p>
+  <p class="g-lead">الأساس <b>رملي وبني فاتح</b>: ده الورق. وفوقه لونين بيدّوا الشكل حياة: <b>الحبر</b> للكتابة، و<b>الأخضر النخيلي</b> للنقطة ولكل حاجة الطالب بيدوس عليها. والبني الغامق بيفضل للعناوين الصغيرة والتمييز جوه الكلام. وباقي الألوان كل واحد ليه شغلانة واحدة: الأحمر يعني غلط، والعسلي يعني قاعدة.</p>
+  <div class="g-trio">
+    <div class="g-box"><div class="v paper"></div><b>الورق: رملي وبني فاتح</b>خلفية الصفحات والكروت والهيدر</div>
+    <div class="g-box"><div class="v inkv">بيان</div><b>الكتابة: حبر</b>الكلام والعناوين واسم المنصة</div>
+    <div class="g-box"><div class="v dotv"><i></i></div><b>النقطة: أخضر نخيلي</b>الأزرار وشريط التقدّم والنقط والصح</div>
+    <div class="g-box"><div class="v labv">يعني إيه اسم فاعل؟</div><b>العناوين الصغيرة: بني</b>عنوان الخطوة والكلمة المهمة جوه الشرح</div>
+  </div>
   <div class="g-sub">ألوان الهوية</div>
   <div class="g-sws c4">${sw(SW_MAIN)}</div>
   <div class="g-sub">ألوان ليها معنى</div>
-  <div class="g-sws c5">${sw(SW_FUNC)}</div>
+  <div class="g-sws c4">${sw(SW_FUNC)}</div>
   <div class="g-sub">الوضع الليلي (بيشتغل لوحده لو موبايل الطالب على الوضع الليلي)</div>
   <div class="g-darkrow"><div class="g-sws c4">${sw(SW_DARK)}</div></div>
 </section>
@@ -310,20 +327,20 @@ body{padding-block:0 90px}
     <div class="no2"><i></i>ومش مربع</div>
   </div></div>
   <div class="g-grid">
-    <div class="g-box"><div class="demo"><div class="row"><span class="lesson" style="display:contents"><span class="num">١</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--mint-soft);color:var(--mint)">٢</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--sun-soft);color:var(--sun)">٣</span></span><span class="opt" style="display:contents"><span class="n">٤</span></span></div></div><div class="g-cap"><b>الأرقام</b>رقم الدرس، ورقم الخطوة، ورقم الاختيار</div></div>
-    <div class="g-box"><div class="demo"><div class="wide"><div class="bar"><i style="width:62%"></i></div></div></div><div class="g-cap"><b>شريط التقدّم</b>آخره نقطة بتتحرك مع الطالب</div></div>
+    <div class="g-box"><div class="demo"><div class="row"><span class="lesson" style="display:contents"><span class="num" style="background:var(--palm);color:var(--brand-ink)">١</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--brand);color:var(--brand-ink)">٢</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--ink);color:var(--brand-ink)">٣</span></span><span class="opt" style="display:contents"><span class="n">٤</span></span></div></div><div class="g-cap"><b>الأرقام</b>رقم الدرس والخطوة نقطة مليانة بلون من التلاتة (أخضر، بني، حبر)، ورقم الاختيار نقطة فاتحة</div></div>
+    <div class="g-box"><div class="demo"><div class="wide"><div class="hero" style="margin:0"><div class="unit">المشتقات</div><h1 style="font-size:30px">اسم الفاعل</h1></div></div></div><div class="g-cap"><b>نقط الهيدر</b>تلات نقط بألوان الهوية في ركن كل هيدر، زي نقط الميزان اللي الخطاط بيقيس بيها الحرف</div></div>
+    <div class="g-box"><div class="demo"><div class="wide"><div class="bar"><i style="width:62%"></i></div></div></div><div class="g-cap"><b>شريط التقدّم</b>أخضر، وآخره نقطة بتتحرك مع الطالب</div></div>
     <div class="g-box"><div class="demo"><div class="row"><span class="chip lv-easy"><span class="dot"></span>الثلاثي</span><span class="chip lv-med"><span class="dot"></span>غير الثلاثي</span><span class="chip lv-exam"><span class="dot"></span>امتحان</span></div></div><div class="g-cap"><b>شارات المستوى</b>نقطة بلون المستوى</div></div>
-    <div class="g-box"><div class="demo"><div><div class="stage" style="margin:0 0 8px">يعني إيه اسم فاعل؟</div><div class="rule" style="padding:8px 14px;margin:0"><span class="tag" style="margin:0">القاعدة</span></div></div></div><div class="g-cap"><b>عناوين الأجزاء</b>نقطة قبل كل عنوان صغير</div></div>
+    <div class="g-box"><div class="demo"><div><div class="stage" style="margin:0 0 8px">يعني إيه اسم فاعل؟</div><div class="rule" style="padding:8px 14px;margin:0"><span class="tag" style="margin:0">القاعدة</span></div></div></div><div class="g-cap"><b>عناوين الأجزاء</b>نقطة خضرا قبل كل عنوان صغير</div></div>
     <div class="g-box"><div class="demo"><div class="wide"><div class="bayt g-bayt" style="margin:0;box-shadow:none"><div class="lines"><span class="sh">بَرَزَ الثَّعلَبُ يَومًا</span><span class="sh">في شِعارِ الواعِظينا</span></div><div class="poet">أحمد شوقي</div></div></div></div><div class="g-cap"><b>بيت الشعر</b>تلات نقط دهبي فوق كل بيت</div></div>
-    <div class="g-box"><div class="demo"><footer class="sig" style="margin:0">بيان · تعليم متمكن</footer></div><div class="g-cap"><b>توقيع المنصة</b>نقط كلمة «بيان» بترتيبها: نقطة الباء، ونقطتين الياء، ونقطة النون</div></div>
-    <div class="g-box"><div class="demo"><div class="row"><div class="fb good" style="margin:0"><b class="h">إجابة صح!</b></div><div class="fb bad" style="margin:0"><b class="h">مش دي</b></div></div></div><div class="g-cap"><b>الصح والغلط</b>نقطة خضرا أو حمرا قبل الكلمة</div></div>
-    <div class="g-box"><div class="demo"><div class="row"><button class="btn ghost tutor-open">اسأل المعلم الآلي</button></div></div><div class="g-cap"><b>المعلم الآلي</b>النقطة جوه علامة الكلام</div></div>
+    <div class="g-box"><div class="demo"><footer class="sig" style="margin:0">بيان · تعليم متمكن</footer></div><div class="g-cap"><b>توقيع المنصة</b>نقط كلمة «بيان» بترتيبها بالأخضر: نقطة الباء، ونقطتين الياء، ونقطة النون</div></div>
+    <div class="g-box"><div class="demo"><div class="row"><button class="btn ghost tutor-open">اسأل المعلم الآلي</button></div></div><div class="g-cap"><b>المعلم الآلي</b>بلون الحبر، والنقطة الخضرا جوه علامة الكلام</div></div>
   </div>
 </section>
 
 <section class="g-sec">
   <h2>الأيقونات</h2>
-  <p class="g-lead">كل الأيقونات مرسومة بنفس القاعدة: <b>خط واحد بسُمك ثابت وأطراف ناعمة، وفي كل أيقونة نقطة معيّنة واحدة مليانة</b>. أول تلاتة شغّالين في المنصة دلوقتي، والباقي مرسوم بنفس الطريقة وجاهز لأي جزء جديد.</p>
+  <p class="g-lead">كل الأيقونات مرسومة بنفس القاعدة: <b>خط واحد بسُمك ثابت وأطراف ناعمة، وفي كل أيقونة نقطة معيّنة واحدة مليانة</b>. على الخلفية الفاتحة الخط بالحبر والنقطة خضرا، وجوه النقطة الملوّنة الأيقونة كلها بيضا. أول تلاتة شغّالين في المنصة دلوقتي، والباقي مرسوم بنفس الطريقة وجاهز لأي جزء جديد.</p>
   <div class="g-icons">${ICONS.map(([nm, st, p]) => `<div class="g-ic${st === "مستخدمة" ? " used" : ""}">${icon(p)}<div>${nm}</div><small>${st}</small></div>`).join("")}</div>
 </section>
 
@@ -360,18 +377,18 @@ body{padding-block:0 90px}
   <h2>قواعد سريعة</h2>
   <div class="g-rules" style="margin-top:18px">
     <div class="g-box do"><h3>بنعمل</h3><ul>
-      <li>البني للأزرار والعناوين والعلامة.</li>
-      <li>أي رقم أو علامة جديدة تتحط جوه النقطة المعيّنة.</li>
-      <li>الأخضر للصح بس، والأحمر للغلط بس.</li>
-      <li>البترولي للمعلم الآلي ونماذج الامتحان بس.</li>
+      <li>الورق رملي، والكتابة بالحبر، والنقطة والأزرار بالأخضر النخيلي.</li>
+      <li>البني للعناوين الصغيرة والتمييز جوه الكلام.</li>
+      <li>أي رقم أو علامة جديدة تتحط جوه النقطة المعيّنة، بلون من التلاتة: أخضر، بني، حبر.</li>
+      <li>الأحمر للغلط بس، والعسلي للقاعدة بس.</li>
       <li>أي أيقونة جديدة: خط واحد + نقطة واحدة مليانة.</li>
     </ul></div>
     <div class="g-box dont"><h3>مبنعملش</h3><ul>
       <li>رسومات صحراء أو نخل أو شمس أو جِمال.</li>
       <li>دواير أو نجوم مكان النقطة.</li>
-      <li>ألوان باردة (أزرق، بنفسجي) غير البترولي.</li>
+      <li>صفحة كلها بني أو كلها أخضر: الرملي والحبر والأخضر لازم يبانوا مع بعض.</li>
+      <li>ألوان باردة (أزرق، بنفسجي).</li>
       <li>خط الرقعة في الكلام العادي أو الأسئلة.</li>
-      <li>زخارف كتير: النقطة لوحدها كفاية.</li>
     </ul></div>
   </div>
 </section>
