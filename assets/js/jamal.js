@@ -50,6 +50,114 @@ function topbar(title, sub, back, extra){
 }
 function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); const f = app.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true }); }
 
+/* ---------- اسأل المعلم الآلي ---------- */
+// نفس شكل المعلم الآلي في باقي الدروس (assets/js/engine.js)، بس هنا بيرد على مواطن الجمال (تعليماته في api/ask.mjs):
+// بيشرح اللي الطالب مفهموش، وبيحكم على أي موطن جمال الطالب لقاه من نفسه، حتى لو مش في إجابة الصفحة.
+// بيظهر في: صفحة الدرس، وتحت كل سؤال بعد أول إجابة للطالب فيه، وفي آخر البيت تحت مواطن الجمال كلها.
+// اللي بيتبعت مع السؤال: البيت ومعناه، والطالب وصل لفين في الحل، وإجابات الصفحة (اللي شافها واللي لسه قدامه).
+const TUTOR_LIVE = true; // لو عايز تقفله بسرعة في الدرس ده: false
+let tutorOverride = null;
+try { tutorOverride = localStorage.getItem("tutorUrl"); } catch (e) {}
+const TUTOR_URL = tutorOverride || (window.API_BASE || "https://arabic-lessons-nine.vercel.app/api") + "/ask";
+const TUTOR_ON = TUTOR_LIVE || !!tutorOverride;
+const plain = s => String(s ?? "").replace(/\[\[|\]\]|\*\*/g, "");
+const TUTOR = {};
+let tutorN = 0;
+// context: نص، أو دالة بترجّع النص وقت الإرسال (عشان الطالب بيكون اتحرك في الحل من ساعة ما الزرار ظهر)
+function tutorBox(context, place, o){
+  if (!TUTOR_ON) return "";
+  o = o || {};
+  const key = "t" + (++tutorN);
+  TUTOR[key] = { context, place, history: [], chip: o.chip };
+  return `<div class="tutor" id="${key}"${o.hidden ? " hidden" : ""}>${o.lead ? `<p class="tutor-lead">${esc(o.lead)}</p>` : ""}<button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}">اسأل المعلم الآلي</button></div>`;
+}
+function tutorOpen(key){
+  const st = TUTOR[key];
+  document.getElementById(key).innerHTML = `<div class="tutor-chat enter">
+      <div class="tutor-head"><b>المعلم الآلي</b><span>بيرد على أسئلة مواطن الجمال بس · أسئلتك بتوصل لمعلمك</span></div>
+      <div class="tutor-log"></div>
+      <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">${esc(st.chip || "مش فاهم، اشرحلي بطريقة أسهل")}</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="اكتب سؤالك، أو موطن جمال لقيته"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">ابعت</button></div>
+    </div>`;
+  document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
+}
+const bubble = (who, html) => `<div class="tmsg ${who}">${html}</div>`;
+async function tutorSend(key, text){
+  const box = document.getElementById(key), st = TUTOR[key];
+  if (!box || !st || st.busy) return;
+  const input = box.querySelector(".tutor-input");
+  text = (text ?? input.value).trim();
+  if (!text) return;
+  input.value = "";
+  const log = box.querySelector(".tutor-log");
+  log.insertAdjacentHTML("beforeend", bubble("me", esc(text)) + bubble("bot wait", "بيكتب…"));
+  st.busy = true;
+  let reply;
+  try {
+    const context = typeof st.context === "function" ? st.context() : st.context;
+    const r = await fetch(TUTOR_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, context, history: st.history, message: text }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.reply) throw new Error(data.error || "");
+    reply = data.reply;
+    st.history.push({ role: "user", text }, { role: "assistant", text: reply });
+  } catch (e) {
+    reply = null;
+    // رسالة الدالة لو رجعت رد، غير كده (النت قاطع مثلًا) رسالة عامة بالعربي
+    const msg = e instanceof TypeError ? "" : e.message;
+    log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي مش متاح دلوقتي، اتأكد من النت وجرّب تاني."));
+  }
+  if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
+  st.busy = false;
+}
+// gloss: قايمة [الكلمة، معناها] (ولو نص قديم «كلمة: معنى · كلمة: معنى» بنقسّمه)
+const glossOf = v => Array.isArray(v.gloss) ? v.gloss
+  : v.gloss ? v.gloss.replace(/\.$/, "").split(" · ").map(p => { const i = p.indexOf(":"); return i < 0 ? [p, ""] : [p.slice(0, i), p.slice(i + 1).trim()]; }) : [];
+/* اللي المعلم الآلي بيعرفه عن مكان الطالب */
+const optT = o => "«" + plain(o.t) + "»";
+function verseContext(){
+  const v = S.v, g = glossOf(v);
+  return `البيت (${v.poet}):\n${v.lines.join("\n")}`
+    + (v.meaning ? `\nمعنى البيت: ${plain(v.meaning)}` : "")
+    + (g.length ? `\nمعاني الكلمات: ${g.map(([w, m]) => w + ": " + plain(m)).join(" · ")}` : "");
+}
+// الجزء (item) خلص لما إجابته النموذجية ظهرت للطالب
+const itemDone = (n, ii) => n < S.si || S.doneSec > n || (n === S.si && ii < S.ii);
+// إجابات الصفحة: اللي الطالب شافها، واللي لسه قدامه (المعلم الآلي ميكشفهاش)
+function pageAnswers(){
+  const seen = [], unseen = [];
+  S.v.sections.forEach((sec, n) => sec.items.forEach((it, ii) => {
+    const t = plain(it.answer || it.note || ""); if (!t) return;
+    (itemDone(n, ii) ? seen : unseen).push(`- السؤال ${nth(n)} (${(SEC[sec.key] || {}).label || ""}): ${t}`);
+  }));
+  return (seen.length ? "\nإجابات الصفحة اللي الطالب شافها:\n" + seen.join("\n") : "")
+    + (unseen.length ? "\nلسه قدامه (الطالب ما شافهاش، متكشفهاش):\n" + unseen.join("\n") : "");
+}
+function secContext(n){
+  if (!S) return "";
+  const sec = S.v.sections[n], finished = n < S.si || S.doneSec > n;
+  const out = ["الطالب بيحل تدريب على بيت واحد: أسئلة باختيارات، خطوة خطوة.", verseContext(),
+    `هو دلوقتي في السؤال ${nth(n)} من ${ar(S.v.sections.length)}: «${sec.title || (SEC[sec.key] || {}).title || ""}» (${finished ? "خلّصه" : "لسه بيحله"}).`, "اللي حصل في السؤال ده:"];
+  sec.items.forEach((it, ii) => it.steps.forEach((st, k) => {
+    const picks = S.picks[n + "_" + ii + "_" + k] || [], cur = !finished && ii === S.ii && k === S.st;
+    if (!picks.length && !cur) return; // خطوة الطالب لسه ما وصلهاش
+    const wrong = picks.filter(x => !st.options[x].ok), right = picks.find(x => st.options[x].ok);
+    const wrongT = wrong.map(x => optT(st.options[x])).join("، ");
+    if (right != null) out.push(`- «${plain(st.prompt)}» ← ${wrong.length ? `اختار غلط: ${wrongT}، وبعدين ` : ""}اختار صح: ${optT(st.options[right])}`);
+    else out.push(`- الخطوة الحالية (لسه ما جاوبهاش صح): «${plain(st.prompt)}» · الاختيارات: ${st.options.map(optT).join(" / ")}`
+      + (wrong.length ? ` · اختار غلط لحد دلوقتي: ${wrongT} (والصفحة قالتله: ${plain(st.options[wrong[wrong.length - 1]].fb)})` : ""));
+  }));
+  return out.join("\n") + pageAnswers();
+}
+function endContext(){
+  if (!S) return "";
+  return `الطالب خلّص كل أسئلة البيت ده (جاوب صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة)، وقدامه دلوقتي مواطن الجمال كلها.\n` + verseContext() + pageAnswers();
+}
+function homeContext(){
+  return "الطالب في صفحة الدرس نفسها، مش قدامه بيت معيّن. اللي قدامه: الأسئلة اللي بيسألها لأي بيت بالترتيب: "
+    + (L.guide || []).map(plain).join(" · ") + (L.guideCaption ? "\n" + plain(L.guideCaption) : "");
+}
+
 /* ---------- صفحة الدرس: زي باقي الدروس (الفيديو، التدريبات، الملخص) ---------- */
 let S = null;
 const doneCount = () => L.verses.filter(v => (P.verses[v.id] || {}).done).length;
@@ -78,6 +186,7 @@ function home(){
       <span class="tx"><b>الملخص</b><span>ملف ملخص الدرس (PDF)</span></span>
     </a>` : ""}
   </div>
+  ${tutorBox(homeContext, "rule", { lead: "عندك سؤال في مواطن الجمال؟", chip: "إزاي أطلّع مواطن الجمال من بيت؟" })}
   <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
 }
 // التدريبات: قايمة الأبيات (البيت الأول، الثاني…)
@@ -115,11 +224,10 @@ const setBar = () => { const b = document.getElementById("jbar"); if (b) b.style
 
 function verseView(vi){
   const v = L.verses[vi];
-  S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [] };
+  // picks: اختيارات الطالب في كل خطوة بالترتيب (المعلم الآلي بيعرف منها هو غلط في إيه)
+  S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [], picks: {} };
   track("group", L.id, v.id);
-  // gloss: قايمة [الكلمة، معناها] (ولو نص قديم «كلمة: معنى · كلمة: معنى» بنقسّمه)
-  const gloss = Array.isArray(v.gloss) ? v.gloss
-    : v.gloss ? v.gloss.replace(/\.$/, "").split(" · ").map(p => { const i = p.indexOf(":"); return i < 0 ? [p, ""] : [p.slice(0, i), p.slice(i + 1).trim()]; }) : [];
+  const gloss = glossOf(v);
   // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس»
   render(`<div class="jhead">
       ${topbar("البيت " + nth(vi), "من " + abyat(L.verses.length), "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
@@ -142,6 +250,7 @@ function openSection(){
   flow().insertAdjacentHTML("beforeend", `<section class="card jsec enter" id="sec${n}">
       <div class="jsec-h"><span class="chip lv-brand">السؤال ${nth(n)}</span><h2>${esc(sec.title || (SEC[sec.key] || {}).title || "")}</h2></div>
       <div id="secb${n}"></div>
+      ${tutorBox(() => secContext(n), "drill", { hidden: true })}
     </section>`);
   S.ii = 0;
   openItem();
@@ -169,6 +278,9 @@ function answer(k, btn){
   const box = btn.closest(".jstep");
   if (!box || !box.classList.contains("cur")) return;
   const st = item().steps[S.st], o = st.options[k], fb = box.querySelector(".jfb");
+  const pk = S.si + "_" + S.ii + "_" + S.st;
+  (S.picks[pk] = S.picks[pk] || []).push(k);
+  const tb = document.querySelector("#sec" + S.si + " > .tutor"); if (tb) tb.hidden = false;
   if (o.ok) {
     S.total++; if (S.first) S.score++;
     btn.classList.add("right");
@@ -199,8 +311,9 @@ function next(){
   // خلص السؤال كله
   S.doneSec++; setBar(); setMark(null);
   const last = S.si >= S.v.sections.length - 1;
-  secBody().insertAdjacentHTML("beforeend", `<div class="actions jgo"><button class="btn" data-act="${last ? "jend" : "jnext"}" data-focus>${last ? "خلّصت البيت ← شوف مواطن الجمال كلها" : `السؤال ${nth(S.si + 1)} ←`}</button></div>`);
-  secBody().querySelector(".jgo .btn").focus({ preventScroll: true });
+  const card = document.getElementById("sec" + S.si);
+  card.insertAdjacentHTML("beforeend", `<div class="actions jgo"><button class="btn" data-act="${last ? "jend" : "jnext"}" data-focus>${last ? "خلّصت البيت ← شوف مواطن الجمال كلها" : `السؤال ${nth(S.si + 1)} ←`}</button></div>`);
+  card.querySelector(".jgo .btn").focus({ preventScroll: true });
 }
 function goNext(btn){
   btn.closest(".jgo").remove();
@@ -225,6 +338,7 @@ function finish(btn){
       </div>
       ${byKey.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في البيت ده، زي ما تتكتب في الامتحان:</div>
       <ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc((SEC[x.s.key] || {}).label || "")}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
+      ${tutorBox(endContext, "drill", { lead: "لقيت موطن جمال تاني في البيت؟ اكتبه للمعلم الآلي وهو يقولك صح ولا لأ.", chip: "اشرحلي مواطن الجمال دي بطريقة أسهل" })}
       <div class="actions" style="justify-content:center">
         ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>البيت اللي بعده</button>` : ""}
         <button class="btn ghost" data-verse="${S.vi}">عيد البيت</button>
@@ -253,6 +367,9 @@ app.addEventListener("click", e => {
   }
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);
+  else if (a === "tutor") tutorOpen(b.dataset.tkey);
+  else if (a === "tsend") tutorSend(b.dataset.tkey);
+  else if (a === "tquick") tutorSend(b.dataset.tkey, b.textContent);
 });
 document.addEventListener("keydown", e => {
   if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest("textarea, input, summary"))) return;

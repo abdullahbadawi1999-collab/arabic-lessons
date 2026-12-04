@@ -204,6 +204,7 @@ a.lesson:hover{border-color:var(--brand)}
 .tmsg.bot{background:var(--surface-2);justify-self:end}
 .tmsg.wait{color:var(--muted)}
 .tmsg.err{background:var(--rose-soft);color:var(--ink)}
+.tutor-lead{margin:0 0 8px;font-size:14.5px;color:var(--muted)}
 .tutor-chips{margin:8px 0}
 .tutor-chips .chip{border:0;cursor:pointer;font-size:13px}
 .tutor-row{display:flex;gap:8px;align-items:flex-end}
