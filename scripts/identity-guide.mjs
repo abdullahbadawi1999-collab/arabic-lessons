@@ -8,9 +8,9 @@ let css = fs.readFileSync(ROOT + "/assets/css/app.css", "utf8");
 const n = css.split(':root[data-theme="dark"]{').length - 1;
 if (n !== 3) throw new Error("dark blocks: " + n);
 css = css.replaceAll(':root[data-theme="dark"]{', ':root[data-theme="dark"],.dk{');
-// صور «بيان» و«تعليم متمكن» بالديواني: الدليل ملف لوحده، فالصور بتتحط جواه
+// صورة «بيان» بالديواني: الدليل ملف لوحده، فالصورة بتتحط جواه
 const img64 = f => "data:image/png;base64," + fs.readFileSync(ROOT + "/assets/img/" + f).toString("base64");
-for (const f of ["bayan-diwani.png", "tagline-diwani.png"]) {
+for (const f of ["bayan-diwani.png"]) {
   const k = "url(../img/" + f + ")";
   if (!css.includes(k)) throw new Error("missing " + k);
   css = css.replaceAll(k, 'url("' + img64(f) + '")');
@@ -39,9 +39,9 @@ const icon = p => `<svg class="bi" viewBox="0 0 24 24">${p}</svg>`;
 const S_HOME = `<div class="wrap">
   <div class="hero home"><h1>بيان</h1><div class="unit">تعليم متمكن</div></div>
   <div id="list"><section class="year"><h2>الصف الثالث الإعدادي</h2><div class="unitname">المشتقات</div>
-    <a class="lesson"><span class="num">١</span><span class="tx"><b>الميزان الصرفي</b><span>اكتشف القاعدة + ٣ مجموعات تدريب</span></span><span class="go">ابدأ ←</span></a>
-    <a class="lesson"><span class="num">٢</span><span class="tx"><b>اسم الفاعل</b><span>اكتشف القاعدة + ٤ مجموعات تدريب</span></span><span class="go">ابدأ ←</span></a>
-    <a class="lesson"><span class="num">٣</span><span class="tx"><b>اسم المفعول</b><span>اكتشف القاعدة + ٤ مجموعات تدريب</span></span><span class="go">ابدأ ←</span></a>
+    <a class="lesson"><span class="num">١</span><span class="tx"><b>الميزان الصرفي</b></span></a>
+    <a class="lesson"><span class="num">٢</span><span class="tx"><b>اسم الفاعل</b></span></a>
+    <a class="lesson"><span class="num">٣</span><span class="tx"><b>اسم المفعول</b></span></a>
   </section></div>
   <section class="fbk hask"><button class="fbk-open" type="button"><span class="ic">${icon(ICONS[0][2])}</span><span class="tx"><b>اسأل المعلم الآلي</b><span>اسأل أي سؤال في النحو أو مواطن الجمال</span></span><span class="go">←</span></button></section>
   <footer class="sig">بيان · تعليم متمكن</footer>
@@ -154,7 +154,7 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
 <style>
 ${css}
-:root{--wm:url("${img64("bayan-diwani.png")}");--tg:url("${img64("tagline-diwani.png")}")}
+:root{--wm:url("${img64("bayan-diwani.png")}")}
 
 /* ================= صفحة الدليل نفسها ================= */
 body{padding-block:0 90px}
@@ -163,8 +163,8 @@ body{padding-block:0 90px}
 .g-cover svg{flex:none;border-radius:27px;box-shadow:0 10px 30px color-mix(in srgb, var(--brand) 22%, transparent)}
 .g-cover h1, .g-word b{font-size:0;color:transparent;background:var(--ink);-webkit-mask:var(--wm) center/contain no-repeat;mask:var(--wm) center/contain no-repeat;margin:0}
 .g-cover h1{width:170px;aspect-ratio:786/590}
-.g-cover .tag, .g-word span{font-size:0;color:transparent;background:var(--brand);-webkit-mask:var(--tg) center/contain no-repeat;mask:var(--tg) center/contain no-repeat;aspect-ratio:874/499}
-.g-cover .tag{width:120px;margin-top:14px}
+.g-cover .tag, .g-word span{font-family:"Aref Ruqaa",var(--ar);font-weight:700;color:var(--brand);line-height:1.5}
+.g-cover .tag{font-size:26px;margin-top:10px}
 @media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{width:130px}}
 .g-cover .sub{font-size:15px;color:var(--muted);margin-top:8px}
 .g-draft{display:inline-block;margin-top:18px;font-size:13px;font-weight:700;color:var(--sun);background:var(--sun-soft);border:1px solid var(--sun-line);border-radius:99px;padding:3px 14px}
@@ -193,7 +193,7 @@ body{padding-block:0 90px}
 .g-mk svg{display:block;margin:0 auto 12px}
 .g-word{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
 .g-word b{width:104px;aspect-ratio:786/590}
-.g-word span{width:84px}
+.g-word span{font-size:19px}
 .g-sizes{display:flex;align-items:flex-end;justify-content:center;gap:22px}
 
 /* الألوان */
@@ -259,7 +259,7 @@ body{padding-block:0 90px}
 .phone{position:relative;isolation:isolate;overflow:hidden;border-radius:34px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px 22px;box-shadow:0 2px 4px rgba(74,47,27,.06),0 18px 44px rgba(74,47,27,.12)}
 .phone::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--brand);opacity:var(--pattern-op);-webkit-mask:${pat[1]} 0 0/44px 44px repeat;mask:${pat[1]} 0 0/44px 44px repeat}
 .phone .top,.phone .jhead{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.phone .hero.home h1{width:168px}.phone .hero.home .unit{width:112px}.phone .hero.home::before{width:24px;height:72px;top:16px;left:16px}
+.phone .hero.home h1{width:168px}.phone .hero.home .unit{font-size:20px;margin-top:10px}.phone .hero.home::before{width:24px;height:72px;top:16px;left:16px}
 .phone .card + .card{margin-top:14px}
 .phone .opts.two,.phone .opts.three{grid-template-columns:1fr}
 .phone .bayt .lines{grid-template-columns:none;gap:0;font-size:20px}
@@ -301,7 +301,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» وتحته «تعليم متمكن» مكتوبين بالخط الديواني.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني، وتحته «تعليم متمكن» بخط الرقعة.</p>
   <div class="g-marks">
     <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
     <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>
@@ -359,8 +359,8 @@ body{padding-block:0 90px}
   <h2>الخطوط</h2>
   <p class="g-lead">أربع خطوط، كل واحد ليه مكانه.</p>
   <div class="g-fonts">
-    <div class="g-box g-font f0"><div class="s">بيان</div><div class="g-cap"><b>الديواني (Aldhabi)</b>اسم «بيان» و«تعليم متمكن» بس. مرسومين صورة، لأن الخط ده بتاع ويندوز ومينفعش يترفع على الموقع</div></div>
-    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>عناوين الدروس الكبيرة بس</div></div>
+    <div class="g-box g-font f0"><div class="s">بيان</div><div class="g-cap"><b>الديواني (Aldhabi)</b>اسم «بيان» بس. مرسوم صورة، لأن الخط ده بتاع ويندوز ومينفعش يترفع على الموقع</div></div>
+    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>عناوين الدروس الكبيرة، و«تعليم متمكن» تحت اسم «بيان»</div></div>
     <div class="g-box g-font f2"><div class="s">اكتشف القاعدة بنفسك</div><div class="g-cap"><b>IBM Plex Sans Arabic</b>كل كلام الواجهة: الأزرار والشرح والأسئلة</div></div>
     <div class="g-box g-font f3"><div class="s">المعلمُ شارحٌ الدرسَ</div><div class="g-cap"><b>النسخ (Noto Naskh Arabic)</b>الأمثلة وبيوت الشعر، عشان التشكيل يبان</div></div>
   </div>

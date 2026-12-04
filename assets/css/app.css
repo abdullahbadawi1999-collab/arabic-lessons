@@ -182,7 +182,6 @@ a.lesson:hover{border-color:var(--brand)}
 .unitname{font-size:13px;font-weight:700;color:var(--brand);margin:16px 0 8px}
 .lesson .num{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:700;background:var(--brand-soft);color:var(--brand)}
 .lesson.soon .num{background:var(--surface-2);color:var(--muted)}
-.lesson .go{color:var(--brand);font-weight:700}
 
 /* exam models */
 .passage .ptext{font-family:var(--ar);font-size:21px;font-weight:600;line-height:2;margin-top:6px}
@@ -240,7 +239,6 @@ button.tile:nth-of-type(3n+2), a.lesson:nth-of-type(3n+2){--acc:var(--brand)}
 button.tile:nth-of-type(3n+3), a.lesson:nth-of-type(3n+3){--acc:var(--ink)}
 .tile .num, a.lesson .num{background:var(--acc);color:var(--brand-ink)}
 .tile:hover, a.lesson:hover{border-color:var(--acc);border-inline-start-color:var(--acc)}
-a.lesson .go{color:var(--acc)}
 .unitname{display:inline-block;background:var(--brand-soft);padding:2px 14px;border-radius:99px}
 .grp{box-shadow:var(--shadow)}
 
@@ -398,9 +396,10 @@ a.tile:not(.video){--acc:var(--brand)}
 /* اسم «بيان» وتحته «تعليم متمكن» بالخط الديواني (طلب المعلم ٤ ديسمبر). الخط الديواني المجاني للويب طالع مكسور،
    فالكلمتين اترسموا صورة بخط Aldhabi (ديواني) بتاع ويندوز، والصورة بتتلوّن هنا بالـ CSS عشان الوضع الليلي.
    الكلام نفسه لسه موجود جوه الـ HTML (حجمه صفر) عشان قارئ الشاشة ومحركات البحث. */
-.hero.home h1, .hero.home .unit{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.hero.home h1{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .hero.home h1{width:min(196px,52vw);aspect-ratio:786/590;background:var(--ink);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
-.hero.home .unit{width:min(128px,34vw);aspect-ratio:874/499;margin-top:18px;background:var(--brand);-webkit-mask-image:url(../img/tagline-diwani.png);mask-image:url(../img/tagline-diwani.png)}
+/* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني */
+.hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:24px;line-height:1.5;color:var(--brand);margin-top:14px}
 .hero.home{padding-block:30px 28px}
 /* الموبايل الصغير: النقط اللي في الركن أصغر عشان متلزقش في نون «بيان» */
 @media (max-width:420px){.hero.home::before{width:24px;height:72px;top:16px;left:16px}.hero.home h1{width:min(196px,50vw)}}
@@ -455,8 +454,6 @@ a.tile:not(.video){--acc:var(--brand)}
 /* النقطة أكبر شوية، والكلام جنبها */
 #list .lesson .num, .tiles .tile .num{width:54px;height:54px;font-size:20px;box-shadow:none}
 #list .lesson .tx b, .tiles .tile .tx b{font-size:18px}
-/* «ابدأ ←» كبسولة صغيرة بلون النقطة */
-#list a.lesson .go{font-size:14px;padding:3px 12px;border-radius:99px;background:color-mix(in srgb, var(--acc) 13%, transparent);white-space:nowrap}
 #list .lesson.soon{opacity:.6}
 #list .lesson.soon .num{background:var(--surface-2);color:var(--muted);outline:0}
 
