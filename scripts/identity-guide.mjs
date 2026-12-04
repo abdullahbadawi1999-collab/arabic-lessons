@@ -43,7 +43,7 @@ const S_HOME = `<div class="wrap">
     <a class="lesson"><span class="num">٢</span><span class="tx"><b>اسم الفاعل</b></span></a>
     <a class="lesson"><span class="num">٣</span><span class="tx"><b>اسم المفعول</b></span></a>
   </section></div>
-  <section class="fbk hask"><button class="fbk-open" type="button"><span class="ic">${icon(ICONS[0][2])}</span><span class="tx"><b>اسأل المعلم الآلي</b><span>اسأل أي سؤال في النحو أو مواطن الجمال</span></span><span class="go">←</span></button></section>
+  <section class="fbk hask"><button class="fbk-open" type="button"><span class="ic">${icon(ICONS[0][2])}</span><span class="tx"><b>اسأل المعلم الآلي</b></span></button></section>
   <footer class="sig">بيان · تعليم متمكن</footer>
 </div>`;
 
