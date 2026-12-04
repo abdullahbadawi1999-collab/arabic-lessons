@@ -134,7 +134,7 @@ function home(){
   </div>
   <div class="tiles">
     ${L.video ? `<a class="tile video" href="${esc(L.video)}" target="_blank" rel="noopener" data-video>
-      <span class="num" aria-hidden="true">▶</span>
+      <span class="num" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path class="d" d="M10.2 8.9l4.9 3.1-4.9 3.1z"/></svg></span>
       <span class="tx"><b>فيديو شرح الدرس</b><span>اتفرج على شرح المعلم للدرس</span></span>
     </a>` : ""}
     <button class="tile" data-act="discover" data-focus>

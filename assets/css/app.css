@@ -1,28 +1,28 @@
 /* Layout: single centered study column (max 640px); one focused card per step, sticky top bar with progress. */
 :root{
-  --bg:#F5F6FB; --surface:#FFFFFF; --surface-2:#F0F2FA; --ink:#161A33; --muted:#5A6080; --line:#E2E5F0;
-  --brand:#3A4FD6; --brand-ink:#FFFFFF; --brand-soft:#E8EBFF;
-  --coral:#F0533F; --sun:#E89A00; --sun-soft:#FFF3D6; --sun-line:#F5D78A;
-  --mint:#0F9A70; --mint-soft:#E1F6EE; --rose:#D93A45; --rose-soft:#FDEBEC;
-  --lv-easy:#0F9A70; --lv-med:#E89A00; --lv-hard:#F0533F; --lv-exam:#7A4FD6;
-  --shadow:0 1px 2px rgba(22,26,51,.05),0 8px 24px rgba(22,26,51,.06);
+  --bg:#F8F1E5; --surface:#FFFDF9; --surface-2:#F3EADB; --ink:#2E2219; --muted:#78685A; --line:#E7D9C3;
+  --brand:#8C5629; --brand-ink:#FFFFFF; --brand-soft:#F4DFC2;
+  --coral:#B5523A; --sun:#8F6410; --sun-soft:#FBF1D9; --sun-line:#E9CF8E;
+  --mint:#3B7040; --mint-soft:#E6F0DE; --rose:#B23A32; --rose-soft:#F9E3DE;
+  --lv-easy:#3B7040; --lv-med:#8F6410; --lv-hard:#B5523A; --lv-exam:#2E6A6A;
+  --shadow:0 1px 2px rgba(74,47,27,.06),0 8px 24px rgba(74,47,27,.07);
   --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
   --ar:"Noto Naskh Arabic","Amiri","Traditional Arabic","Times New Roman",serif;
   --r:18px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F1222; --surface:#181C31; --surface-2:#1F2440; --ink:#ECEEF8; --muted:#A3A9C4; --line:#2B3050;
-  --brand:#8E9CFF; --brand-ink:#0F1222; --brand-soft:#232A4E;
-  --coral:#FF7A6B; --sun:#FFC24D; --sun-soft:#2C2614; --sun-line:#5A4A1E;
-  --mint:#3DD3A3; --mint-soft:#10291F; --rose:#FF6B72; --rose-soft:#33171B;
-  --lv-easy:#3DD3A3; --lv-med:#FFC24D; --lv-hard:#FF7A6B; --lv-exam:#B49CFF;
+  --bg:#1A1510; --surface:#241D16; --surface-2:#2E261D; --ink:#F3E9DB; --muted:#B9A995; --line:#3B3125;
+  --brand:#E3AE72; --brand-ink:#1A1510; --brand-soft:#3A2B1B;
+  --coral:#EE8B73; --sun:#E8BE5A; --sun-soft:#2E2512; --sun-line:#5C4A1C;
+  --mint:#8CC58D; --mint-soft:#1D2A1C; --rose:#F08A80; --rose-soft:#351A17;
+  --lv-easy:#8CC58D; --lv-med:#E8BE5A; --lv-hard:#EE8B73; --lv-exam:#7FC4BF;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0F1222; --surface:#181C31; --surface-2:#1F2440; --ink:#ECEEF8; --muted:#A3A9C4; --line:#2B3050;
-  --brand:#8E9CFF; --brand-ink:#0F1222; --brand-soft:#232A4E;
-  --coral:#FF7A6B; --sun:#FFC24D; --sun-soft:#2C2614; --sun-line:#5A4A1E;
-  --mint:#3DD3A3; --mint-soft:#10291F; --rose:#FF6B72; --rose-soft:#33171B;
-  --lv-easy:#3DD3A3; --lv-med:#FFC24D; --lv-hard:#FF7A6B; --lv-exam:#B49CFF;
+  --bg:#1A1510; --surface:#241D16; --surface-2:#2E261D; --ink:#F3E9DB; --muted:#B9A995; --line:#3B3125;
+  --brand:#E3AE72; --brand-ink:#1A1510; --brand-soft:#3A2B1B;
+  --coral:#EE8B73; --sun:#E8BE5A; --sun-soft:#2E2512; --sun-line:#5C4A1C;
+  --mint:#8CC58D; --mint-soft:#1D2A1C; --rose:#F08A80; --rose-soft:#351A17;
+  --lv-easy:#8CC58D; --lv-med:#E8BE5A; --lv-hard:#EE8B73; --lv-exam:#7FC4BF;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -214,17 +214,17 @@ a.lesson:hover{border-color:var(--brand)}
 
 
 /* ---------- الطبقة البصرية: ألوان هادية وأشكال خفيفة ---------- */
-/* زخرفة نجمة ثمانية خفيفة جدًا في الخلفية، وبقعتين لون في الأركان، وهيدر ملوّن، وألوان بتتغيّر بين الكروت. */
-:root{--wash-1:rgba(58,79,214,.10); --wash-2:rgba(15,154,112,.08); --wash-3:rgba(232,154,0,.10); --violet:#7A4FD6; --violet-soft:#EFEAFE; --hero-1:#EDEFFF; --hero-2:#FFF4E2; --pattern-op:.05}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wash-1:rgba(142,156,255,.12); --wash-2:rgba(61,211,163,.08); --wash-3:rgba(255,194,77,.08); --violet:#B49CFF; --violet-soft:#2A2350; --hero-1:#1E2346; --hero-2:#272315; --pattern-op:.07;}}
-:root[data-theme="dark"]{--wash-1:rgba(142,156,255,.12); --wash-2:rgba(61,211,163,.08); --wash-3:rgba(255,194,77,.08); --violet:#B49CFF; --violet-soft:#2A2350; --hero-1:#1E2346; --hero-2:#272315; --pattern-op:.07;}
+/* نقط معيّنة خفيفة جدًا في الخلفية (زي ورق تمرين الخط)، وبقعتين لون في الأركان، وهيدر ملوّن، وألوان بتتغيّر بين الكروت. */
+:root{--wash-1:rgba(140,86,41,.11); --wash-2:rgba(200,150,90,.13); --wash-3:rgba(181,138,58,.12); --violet:#2E6A6A; --violet-soft:#DDEDEA; --hero-1:#F5E4C9; --hero-2:#FBF4E6; --pattern-op:.075; --brand-deep:#6E4120}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wash-1:rgba(227,174,114,.10); --wash-2:rgba(227,174,114,.06); --wash-3:rgba(217,178,106,.10); --violet:#7FC4BF; --violet-soft:#17302E; --hero-1:#2D2318; --hero-2:#241D16; --pattern-op:.09; --brand-deep:#C98F52;}}
+:root[data-theme="dark"]{--wash-1:rgba(227,174,114,.10); --wash-2:rgba(227,174,114,.06); --wash-3:rgba(217,178,106,.10); --violet:#7FC4BF; --violet-soft:#17302E; --hero-1:#2D2318; --hero-2:#241D16; --pattern-op:.09; --brand-deep:#C98F52;}
 
 html{background:radial-gradient(70vmax 55vmax at 105% -15%, var(--wash-1), transparent 70%), radial-gradient(60vmax 50vmax at -15% 115%, var(--wash-2), transparent 70%), var(--bg);background-attachment:fixed}
 body{background:transparent}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--brand);opacity:var(--pattern-op);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='black' stroke-width='1.1'%3E%3Crect x='23' y='23' width='26' height='26'/%3E%3Crect x='23' y='23' width='26' height='26' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3Cpath d='M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/%3E%3C/g%3E%3C/svg%3E") 0 0/72px 72px repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='black' stroke-width='1.1'%3E%3Crect x='23' y='23' width='26' height='26'/%3E%3Crect x='23' y='23' width='26' height='26' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3Cpath d='M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/%3E%3C/g%3E%3C/svg%3E") 0 0/72px 72px repeat}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--brand);opacity:var(--pattern-op);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 18.6l3.4 3.4-3.4 3.4-3.4-3.4zM0 -3.4l3.4 3.4L0 3.4-3.4 0zM44 -3.4l3.4 3.4-3.4 3.4-3.4-3.4zM0 40.6l3.4 3.4L0 47.4-3.4 44zM44 40.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") 0 0/44px 44px repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 18.6l3.4 3.4-3.4 3.4-3.4-3.4zM0 -3.4l3.4 3.4L0 3.4-3.4 0zM44 -3.4l3.4 3.4-3.4 3.4-3.4-3.4zM0 40.6l3.4 3.4L0 47.4-3.4 44zM44 40.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") 0 0/44px 44px repeat}
 .top{background:color-mix(in srgb, var(--bg) 82%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
-/* الهيدر: كارت بلون فاتح وأشكال دايرية هادية */
+/* الهيدر: كارت بلون رملي فاتح */
 .hero{position:relative;overflow:hidden;margin-top:14px;padding:24px 22px 20px;border-radius:24px;background:linear-gradient(135deg, var(--hero-1), var(--hero-2));border:1px solid var(--line)}
 .hero > *{position:relative}
 .hero::before{content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:var(--wash-1);top:-70px;left:-60px}
@@ -243,15 +243,15 @@ a.lesson .go{color:var(--acc)}
 .grp{box-shadow:var(--shadow)}
 
 /* الزرار الأساسي بتدرّج خفيف */
-.btn{background:linear-gradient(135deg, var(--brand), var(--violet));box-shadow:0 4px 14px color-mix(in srgb, var(--brand) 25%, transparent)}
+.btn{background:linear-gradient(135deg, var(--brand), var(--brand-deep));box-shadow:0 4px 14px color-mix(in srgb, var(--brand) 25%, transparent)}
 .btn.ghost{box-shadow:none}
-.bar>i{background:linear-gradient(90deg, var(--brand), var(--violet))}
+.bar>i{background:linear-gradient(90deg, var(--brand-deep), var(--brand))}
 
 
-/* ---------- لمسة عربية: خط الرقعة، وفاصل بنجمة ---------- */
-:root{--gold:#B8892B}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold:#E0B868}}
-:root[data-theme="dark"]{--gold:#E0B868}
+/* ---------- لمسة عربية: خط الرقعة، وفاصل بالنقط ---------- */
+:root{--gold:#B58A3A}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold:#D9B26A}}
+:root[data-theme="dark"]{--gold:#D9B26A}
 /* العناوين الكبيرة بس بخط الرقعة، والباقي زي ما هو عشان القراية */
 .hero h1{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:40px;line-height:1.45;margin-top:4px}
 /* الصفحة الرئيسية: اسم المنصة كبير في النص وتحته الشعار «تعليم متمكن» */
@@ -260,14 +260,14 @@ a.lesson .go{color:var(--acc)}
 .hero.home .unit{font-size:20px;font-weight:600;letter-spacing:0;margin-top:-4px}
 /* القوس الذهبي اتشال بطلب المعلم */
 .hero::after{display:none}
-/* فاصل بنجمة ثمانية بين الهيدر والمحتوى */
-.tiles::before, #list::before{content:"";display:block;grid-column:1/-1;height:18px;margin:2px auto 0;width:min(240px,70%);background:var(--gold);opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='92' height='1.2' rx='.6'/%3E%3Crect x='138' y='8.4' width='92' height='1.2' rx='.6'/%3E%3Crect x='113' y='2' width='14' height='14'/%3E%3Crect x='113' y='2' width='14' height='14' transform='rotate(45 120 9)'/%3E%3Ccircle cx='106' cy='9' r='1.6'/%3E%3Ccircle cx='134' cy='9' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='92' height='1.2' rx='.6'/%3E%3Crect x='138' y='8.4' width='92' height='1.2' rx='.6'/%3E%3Crect x='113' y='2' width='14' height='14'/%3E%3Crect x='113' y='2' width='14' height='14' transform='rotate(45 120 9)'/%3E%3Ccircle cx='106' cy='9' r='1.6'/%3E%3Ccircle cx='134' cy='9' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+/* فاصل بتلات نقط معيّنة بين الهيدر والمحتوى */
+.tiles::before, #list::before{content:"";display:block;grid-column:1/-1;height:18px;margin:2px auto 0;width:min(240px,70%);background:var(--gold);opacity:.8;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 #list::before{margin:20px auto 0}
-/* نجمة صغيرة جنب كلمة «القاعدة» في بطاقة القاعدة */
-.rule .tag::before{content:"";width:13px;height:13px;flex:none;background:var(--sun);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='black'%3E%3Crect x='4' y='4' width='12' height='12'/%3E%3Crect x='4' y='4' width='12' height='12' transform='rotate(45 10 10)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='black'%3E%3Crect x='4' y='4' width='12' height='12'/%3E%3Crect x='4' y='4' width='12' height='12' transform='rotate(45 10 10)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+/* نقطة معيّنة جنب كلمة «القاعدة» في بطاقة القاعدة */
+.rule .tag::before{content:"";width:11px;height:11px;flex:none;background:var(--sun);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* تصحيح من المعلم: مربع بيظهر للطالب لو المعلم صحّح رد من ردود المعلم الآلي على سؤاله */
-.tnote-back{position:fixed;inset:0;z-index:50;background:rgba(15,18,34,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.tnote-back{position:fixed;inset:0;z-index:50;background:rgba(30,22,14,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .tnote{background:var(--surface);color:var(--ink);border-radius:var(--r);box-shadow:var(--shadow);border-top:5px solid var(--mint);width:100%;max-width:520px;max-height:85vh;overflow:auto;padding:20px}
 .tnote h2{font-size:21px;color:var(--mint);margin-bottom:4px}
 .tnote-sub{color:var(--muted);font-size:14.5px;margin:0 0 12px}
@@ -327,7 +327,7 @@ a.tile{color:inherit;text-decoration:none}
 /* زرار «اعرض معنى البيت» ومعاني الكلمات */
 .jmean{margin:4px 0 8px}
 .jmean-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border:2px solid var(--brand);background:var(--brand-soft);color:var(--brand);border-radius:14px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;transition:background .15s,color .15s}
-.jmean-btn:hover,.jmean-btn[aria-expanded="true"]{background:var(--brand);color:#fff}
+.jmean-btn:hover,.jmean-btn[aria-expanded="true"]{background:var(--brand);color:var(--brand-ink)}
 .jmean-ar{font-size:14px;transition:transform .2s}
 .jmean-btn[aria-expanded="true"] .jmean-ar{transform:rotate(180deg)}
 .jmean-body{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
@@ -361,3 +361,57 @@ a.tile{color:inherit;text-decoration:none}
 .jlist li{background:var(--surface-2);border-radius:12px;padding:10px 14px}
 .jlist .lb{display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
 .jlist p{margin:0;font-family:var(--ar);font-size:17px;font-weight:600;line-height:1.9}
+
+/* ---------- هوية «بيان»: النقطة ---------- */
+/* الفكرة: النقطة هي اللي بتبيّن الحرف (ب ت ث من غيرها شكل واحد)، والخط العربي كله بيتقاس بالنقطة المعيّنة بتاعة القلم.
+   فكل رقم وعلامة وفاصل في المنصة على شكل نقطة معيّنة، والألوان بني رملي. التفاصيل في docs/identity.md */
+:root{--sig-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 44'%3E%3Cpath d='M66 23l7 7-7 7-7-7zM44 23l7 7-7 7-7-7zM30 23l7 7-7 7-7-7zM10 2l7 7-7 7-7-7z'/%3E%3C/svg%3E"); --dot-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect x='5' y='5' width='34' height='34' rx='8' transform='rotate(45 22 22)'/%3E%3C/svg%3E"); --mark-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M51 12v13a11 11 0 0 1-11 11H24a11 11 0 0 1-11-11v-7' fill='none' stroke='black' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 43.5l7.5 7.5-7.5 7.5-7.5-7.5z'/%3E%3C/svg%3E")}
+::selection{background:var(--brand-soft);color:var(--ink)}
+
+/* الأرقام والأيقونات جوه نقطة معيّنة */
+.tile .num, .lesson .num, .fbk-open .ic, .opt .n, .jguide li::before{border-radius:0;-webkit-mask:var(--dot-mask) center/contain no-repeat;mask:var(--dot-mask) center/contain no-repeat}
+.tile .num, .lesson .num, .fbk-open .ic{width:50px;height:50px;font-size:19px}
+.opt .n{width:32px;height:32px}
+.jguide li::before{width:30px;height:30px}
+.chip .dot{border-radius:2px;transform:rotate(45deg)}
+
+/* الأيقونات: خط واحد بأطراف مدوّرة، وفي كل أيقونة نقطة معيّنة مصمتة */
+.bi{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bi .d{fill:currentColor;stroke:none}
+.fbk-open .ic .bi, .tile .num .bi{display:block}
+
+/* الهيدر: نقطة كبيرة في الركن. وفي الصفحة الرئيسية بس: نقط كلمة «بيان» (ب · ي · ن) في الركن التاني (في الدروس بتغطي على الكلام) */
+.hero::before{border-radius:44px;transform:rotate(45deg);width:210px;height:210px;top:-120px;left:-95px}
+.hero.home::after{display:block;content:"";position:absolute;width:76px;height:44px;inset:auto auto 14px 18px;border:0;border-radius:0;background:var(--brand);opacity:.2;-webkit-mask:var(--sig-mask) center/contain no-repeat;mask:var(--sig-mask) center/contain no-repeat}
+.hero.home h1{color:var(--brand-deep)}
+
+/* توقيع المنصة آخر الصفحة الرئيسية: نقط كلمة «بيان» وتحتها الاسم والشعار */
+.sig{margin:34px 0 4px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
+.sig::before{content:"";display:block;width:52px;height:30px;margin:0 auto 6px;background:var(--brand);opacity:.6;-webkit-mask:var(--sig-mask) center/contain no-repeat;mask:var(--sig-mask) center/contain no-repeat}
+
+/* علامة «بيان» (ب بنقطتها) جنب اسم الدرس في الشريط اللي فوق */
+.top .name::before{content:"";display:inline-block;width:20px;height:20px;margin-inline-end:8px;vertical-align:-4px;background:var(--brand);-webkit-mask:var(--mark-mask) center/contain no-repeat;mask:var(--mark-mask) center/contain no-repeat}
+
+/* شريط التقدم: آخره نقطة */
+.bar{overflow:visible}
+.bar>i{position:relative;min-width:6px}
+.bar>i::after{content:"";position:absolute;inset-inline-end:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:2.5px;transform:rotate(45deg);background:var(--brand);box-shadow:0 0 0 2.5px var(--bg)}
+
+/* نقطة قبل عناوين الأجزاء */
+.stage::before, .fb b.h::before, .jans .lbl::before, .unitname::before, .year h2::before, .explain .lbl::before{content:"";display:inline-block;width:8px;height:8px;margin-inline-end:8px;border-radius:2px;transform:rotate(45deg);vertical-align:1px;background:currentColor}
+
+/* الزرار الأساسي */
+.btn{border-radius:14px}
+.btn:not(.ghost):active{transform:translateY(1px)}
+
+/* بيت الشعر: تلات نقط فوقه، ونقطة بين الشطرين على الشاشة الواسعة */
+.bayt::before{content:"";display:block;width:44px;height:12px;margin:2px auto 4px;background:var(--gold);opacity:.85;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12'%3E%3Cpath d='M22 0l6 6-6 6-6-6zM7 2.6l3.4 3.4L7 9.4 3.6 6zM37 2.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12'%3E%3Cpath d='M22 0l6 6-6 6-6-6zM7 2.6l3.4 3.4L7 9.4 3.6 6zM37 2.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (min-width:560px){.bayt .lines{position:relative}.bayt .lines::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:2px;transform:rotate(45deg);background:var(--gold)}}
+
+/* المعلم الآلي: أيقونته قبل اسمه، وفقاعات الكلام بزاوية واحدة حادة */
+.tutor-open{display:inline-flex;align-items:center;gap:8px}
+.tutor-open::before, .tutor-head b::before{content:"";flex:none;display:inline-block;width:19px;height:19px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z'/%3E%3C/svg%3E") center/contain no-repeat}
+.tutor-head b{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.tmsg{border-radius:14px}
+.tmsg.me{border-end-start-radius:4px}
+.tmsg.bot{border-end-end-radius:4px}
