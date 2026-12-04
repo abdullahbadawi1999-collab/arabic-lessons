@@ -437,3 +437,30 @@ a.tile:not(.video){--acc:var(--brand)}
 .tmsg{border-radius:14px}
 .tmsg.me{border-end-start-radius:4px}
 .tmsg.bot{border-end-end-radius:4px}
+
+/* ---------- الدروس والخطوات: مسار نقط بدل الكروت المستطيلة ---------- */
+/* طلب المعلم (٤ ديسمبر): الكروت المستطيلة بالشريط اللي على جنبها شكلها تقليدي ومكرر.
+   بدلها: كل درس (أو خطوة أو بيت) نقطة ملوّنة، والنقط متوصّلة بخط منقّط زي السُّبحة، والكلام جنب النقطة من غير صندوق.
+   السطر كله لسه بيندس عليه، ولما الماوس يقف عليه بيبان وراه ظل خفيف بلون النقطة. */
+#list .lesson, .tiles .tile{position:relative;isolation:isolate;background:transparent;border:0;box-shadow:none;border-radius:22px;padding:10px 8px;gap:16px;transition:background .15s}
+#list .lesson + .lesson{margin-top:4px}
+.tiles{gap:4px}
+#list a.lesson:hover, .tiles .tile:hover, #list a.lesson:focus-visible, .tiles .tile:focus-visible{background:color-mix(in srgb, var(--acc) 9%, transparent);border:0}
+/* الخط المنقّط اللي بيوصّل النقط: بيعدّي ورا النقطة من نص السطر ده لنص اللي بعده */
+#list .lesson::before, .tiles .tile::before{content:"";position:absolute;z-index:-1;inset-inline-start:calc(8px + 25px - 1.5px);top:-4px;bottom:-4px;width:3px;border-radius:3px;
+  background:repeating-linear-gradient(to bottom, color-mix(in srgb, var(--muted) 45%, transparent) 0 5px, transparent 5px 11px)}
+#list .unitname + .lesson::before, .tiles > :nth-child(1 of .tile)::before{top:50%}
+#list .lesson:last-child::before, #list .lesson:has(+ .unitname)::before, .tiles > :nth-last-child(1 of .tile)::before{bottom:50%}
+#list .unitname + .lesson:last-child::before, .tiles > :only-of-type.tile::before{display:none}
+/* النقطة أكبر شوية، والكلام جنبها */
+#list .lesson .num, .tiles .tile .num{width:54px;height:54px;font-size:20px;box-shadow:none}
+#list .lesson .tx b, .tiles .tile .tx b{font-size:18px}
+/* «ابدأ ←» كبسولة صغيرة بلون النقطة */
+#list a.lesson .go{font-size:14px;padding:3px 12px;border-radius:99px;background:color-mix(in srgb, var(--acc) 13%, transparent);white-space:nowrap}
+#list .lesson.soon{opacity:.6}
+#list .lesson.soon .num{background:var(--surface-2);color:var(--muted);outline:0}
+
+/* صناديق «اسأل المعلم الآلي» و«قول ملاحظاتك»: من غير الشريط اللي على الجنب، وخلفيتها بلون أيقونتها خفيف */
+.fbk, .hask{border:0;border-radius:24px;box-shadow:none}
+.fbk{background:color-mix(in srgb, var(--palm) 8%, var(--surface))}
+.hask{background:color-mix(in srgb, var(--ink) 5%, var(--surface))}
