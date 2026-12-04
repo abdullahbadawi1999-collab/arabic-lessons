@@ -31,23 +31,23 @@ const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const name = id => LESSONS[id] || (id === "home" ? "الصفحة الرئيسية" : id) || "—";
 
 const page = (body) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>إحصائيات منصة بيان</title>
-<style>body{font-family:"Segoe UI",Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:20px 16px 40px;background:#F5F6FB;color:#161A33;line-height:1.7}
-h1{font-size:24px;margin:8px 0 4px}h2{font-size:17px;margin:26px 0 10px;color:#3A4FD6}.note{color:#5A6080;font-size:13.5px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.card{background:#fff;border:1px solid #E2E5F0;border-radius:14px;padding:12px 14px}
-.card b{display:block;font-size:26px}.card span{font-size:13px;color:#5A6080}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E2E5F0;border-radius:12px;overflow:hidden}
-th,td{padding:8px 12px;text-align:start;border-bottom:1px solid #E2E5F0;font-size:14.5px}th{background:#F0F2FA;font-size:13px;color:#5A6080}
-form{background:#fff;border:1px solid #E2E5F0;border-radius:14px;padding:18px;margin-top:20px}input{font:inherit;padding:10px;border:1.5px solid #E2E5F0;border-radius:10px;width:100%;box-sizing:border-box;margin:8px 0}
-button{font:inherit;font-weight:700;background:#3A4FD6;color:#fff;border:0;border-radius:10px;padding:10px 20px;cursor:pointer}.err{color:#D93A45}
-.chat{background:#fff;border:1px solid #E2E5F0;border-radius:14px;padding:12px 14px;margin:10px 0}.chat-meta{font-size:13px;color:#5A6080;margin-bottom:6px}.chat-meta b{color:#7A4FD6}
-details{font-size:13px;color:#5A6080;margin-bottom:6px}summary{cursor:pointer}.ctx{background:#F0F2FA;border-radius:8px;padding:6px 10px;margin-top:4px}
-.msg{border-radius:10px;padding:8px 12px;margin-top:6px;font-size:15px}.msg span{display:block;font-size:12px;font-weight:700;color:#5A6080}.msg.me{background:#E8EBFF}.msg.bot{background:#F0F2FA}.msg.fix{background:#E1F6EE}.msg.fix i{display:block;font-size:12px;color:#5A6080;font-style:normal;margin-top:4px}
-.chat details.fx{margin:8px 0 0}.chat form{margin:6px 0 0;padding:10px;border-radius:10px}textarea{font:inherit;font-size:15px;width:100%;box-sizing:border-box;min-height:80px;padding:8px 10px;border:1.5px solid #E2E5F0;border-radius:10px;margin-bottom:8px}
+<style>body{font-family:"Segoe UI",Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:20px 16px 40px;background:#F8F1E5;color:#2B2A22;line-height:1.7}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:17px;margin:26px 0 10px;color:#2B2A22}h2::before{content:"";display:inline-block;width:8px;height:8px;margin-inline-end:8px;border-radius:2px;transform:rotate(45deg);vertical-align:1px;background:#2F7D5B}.note{color:#78685A;font-size:13.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.card{background:#FFFDF9;border:1px solid #E7D9C3;border-radius:14px;padding:12px 14px}
+.card b{display:block;font-size:26px}.card span{font-size:13px;color:#78685A}table{width:100%;border-collapse:collapse;background:#FFFDF9;border:1px solid #E7D9C3;border-radius:12px;overflow:hidden}
+th,td{padding:8px 12px;text-align:start;border-bottom:1px solid #E7D9C3;font-size:14.5px}th{background:#F3EADB;font-size:13px;color:#78685A}
+form{background:#FFFDF9;border:1px solid #E7D9C3;border-radius:14px;padding:18px;margin-top:20px}input{font:inherit;padding:10px;border:1.5px solid #E7D9C3;border-radius:10px;width:100%;box-sizing:border-box;margin:8px 0}
+button{font:inherit;font-weight:700;background:#2F7D5B;color:#fff;border:0;border-radius:10px;padding:10px 20px;cursor:pointer}.err{color:#B23A32}
+.chat{background:#FFFDF9;border:1px solid #E7D9C3;border-radius:14px;padding:12px 14px;margin:10px 0}.chat-meta{font-size:13px;color:#78685A;margin-bottom:6px}.chat-meta b{color:#2B2A22}
+details{font-size:13px;color:#78685A;margin-bottom:6px}summary{cursor:pointer}.ctx{background:#F3EADB;border-radius:8px;padding:6px 10px;margin-top:4px}
+.msg{border-radius:10px;padding:8px 12px;margin-top:6px;font-size:15px}.msg span{display:block;font-size:12px;font-weight:700;color:#78685A}.msg.me{background:#F4DFC2}.msg.bot{background:#F3EADB}.msg.fix{background:#DDF0E4}.msg.fix i{display:block;font-size:12px;color:#78685A;font-style:normal;margin-top:4px}
+.chat details.fx{margin:8px 0 0}.chat form{margin:6px 0 0;padding:10px;border-radius:10px}textarea{font:inherit;font-size:15px;width:100%;box-sizing:border-box;min-height:80px;padding:8px 10px;border:1.5px solid #E7D9C3;border-radius:10px;margin-bottom:8px}
 .refresh{margin:10px 0;padding:10px 14px}
-.today{background:#fff;border:1px solid #E2E5F0;border-radius:14px;padding:12px 16px;margin:10px 0}.today h3{margin:0;font-size:17px}.today p{margin:0 0 6px}.today ul{margin:0;padding-inline-start:20px}.today li{margin:3px 0}.today ul ul{font-size:14.5px}
+.today{background:#FFFDF9;border:1px solid #E7D9C3;border-radius:14px;padding:12px 16px;margin:10px 0}.today h3{margin:0;font-size:17px}.today p{margin:0 0 6px}.today ul{margin:0;padding-inline-start:20px}.today li{margin:3px 0}.today ul ul{font-size:14.5px}
 details.chat{font-size:inherit;color:inherit;margin:8px 0;padding:0}details.chat>summary{cursor:pointer;list-style:none;padding:10px 14px}details.chat>summary::-webkit-details-marker{display:none}
-details.chat[open]>summary{border-bottom:1px solid #E2E5F0}details.chat>:not(summary){margin-inline:14px}details.chat>:last-child{margin-bottom:12px}
-details.chat .chat-meta{margin:0}details.chat .q{font-size:15.5px;font-weight:600}details.chat .q::before{content:"◂ ";color:#3A4FD6}details.chat[open] .q::before{content:"▾ "}
-.cost{font-size:12.5px;color:#5A6080;background:#F0F2FA;border-radius:8px;padding:4px 10px;margin-top:8px;display:inline-block}.tag{background:#E1F6EE;color:#0F7A58;border-radius:99px;padding:0 8px;font-weight:700}.msg.ctx{background:#FFF8E6}.ok{background:#E1F6EE;color:#0F7A58;border-radius:10px;padding:8px 12px;font-weight:700}</style></head><body>${body}</body></html>`;
+details.chat[open]>summary{border-bottom:1px solid #E7D9C3}details.chat>:not(summary){margin-inline:14px}details.chat>:last-child{margin-bottom:12px}
+details.chat .chat-meta{margin:0}details.chat .q{font-size:15.5px;font-weight:600}details.chat .q::before{content:"◂ ";color:#2F7D5B}details.chat[open] .q::before{content:"▾ "}
+.cost{font-size:12.5px;color:#78685A;background:#F3EADB;border-radius:8px;padding:4px 10px;margin-top:8px;display:inline-block}.tag{background:#DDF0E4;color:#276D50;border-radius:99px;padding:0 8px;font-weight:700}.msg.ctx{background:#FBF1D9}.ok{background:#DDF0E4;color:#276D50;border-radius:10px;padding:8px 12px;font-weight:700}</style></head><body>${body}</body></html>`;
 
 const form = (msg = "") => page(`<h1>إحصائيات منصة بيان</h1><form method="post"><label>كلمة السر</label><input type="password" name="key" autofocus>${msg ? `<p class="err">${msg}</p>` : ""}<button>دخول</button></form>`);
 
