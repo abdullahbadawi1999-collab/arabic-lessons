@@ -254,6 +254,10 @@ a.lesson .go{color:var(--acc)}
 :root[data-theme="dark"]{--gold:#E0B868}
 /* العناوين الكبيرة بس بخط الرقعة، والباقي زي ما هو عشان القراية */
 .hero h1{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:40px;line-height:1.45;margin-top:4px}
+/* الصفحة الرئيسية: اسم المنصة كبير في النص وتحته الشعار «تعليم متمكن» */
+.hero.home{text-align:center;padding:26px 22px 26px}
+.hero.home h1{font-size:clamp(84px, 26vw, 120px);line-height:1.35;margin-top:0}
+.hero.home .unit{font-size:20px;font-weight:600;letter-spacing:0;margin-top:-4px}
 /* القوس الذهبي اتشال بطلب المعلم */
 .hero::after{display:none}
 /* فاصل بنجمة ثمانية بين الهيدر والمحتوى */
