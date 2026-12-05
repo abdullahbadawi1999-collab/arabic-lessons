@@ -143,7 +143,9 @@ function checkLesson(L, file, r){
 }
 
 /* ---------- درس مواطن الجمال (type: "jamal"، الصفحة في assets/js/jamal.js) ---------- */
-const JKEYS = ["style", "image", "words", "sentences", "expr", "kalima", "text", "music", "feel"];
+// الأسئلة: الأربعة اللي في ملف المعلم والخامس القافية (music). أي موطن تاني بيتكتب في more ويظهر في آخر البيت بس (طلب المعلم ٥ ديسمبر)
+const JKEYS = ["style", "image", "words", "sentences", "music"];
+const MKEYS = ["expr", "kalima", "text", "feel"];
 // العلامة (mark) بتتدوّر في البيت من غير تشكيل، وككلمة كاملة (نفس اللي في assets/js/jamal.js)
 const JDIA = "[\\u064B-\\u0652\\u0670\\u0640]*";
 const JCLS = { "ا": "[اأإآ]", "أ": "[اأإآ]", "إ": "[اأإآ]", "آ": "[اأإآ]", "ي": "[يى]", "ى": "[يى]", "ه": "[هة]", "ة": "[هة]" };
@@ -171,7 +173,18 @@ function checkJamal(L, file, r){
     if (v.group != null && !(L.groups || []).some(g => g.id === v.group)) r.error(`${at}.group`, `المجموعة «${v.group}» مش موجودة في groups`);
     if (v.text != null && !(L.texts || []).some(t => t.id === v.text)) r.error(`${at}.text`, `النص «${v.text}» مش موجود في texts`);
     const inVerse = m => (Array.isArray(m) ? m : [m]).every(x => typeof x === "string" && x.trim() && lines.some(l => typeof l === "string" && markRe(x).test(l)));
-    if (!Array.isArray(v.sections) || !v.sections.length) return r.error(`${at}.sections`, "لازم يبقى فيه سؤال واحد على الأقل");
+    if (v.more != null) {
+      if (!Array.isArray(v.more)) r.error(`${at}.more`, "لازم يبقى قايمة");
+      else v.more.forEach((m, mi) => {
+        const mat = `${at}.more[${mi}]`;
+        if (!m || !MKEYS.includes(m.key)) r.error(`${mat}.key`, `لازم يبقى واحد من: ${MKEYS.join("، ")}`);
+        if (!m || typeof m.label !== "string" || !m.label.trim()) r.error(`${mat}.label`, "ناقص");
+        if (!m || typeof m.answer !== "string" || !m.answer.trim()) r.error(`${mat}.answer`, "ناقص");
+        if (m && m.mark != null && !inVerse(m.mark)) r.error(`${mat}.mark`, `«${[m.mark].flat().join("، ")}» مش موجودة في البيت`);
+      });
+    }
+    // بيت من غير أسئلة مسموح لو مواطنه كلها في more (زي «اصنع بيدك مجدك» البيت الأول)
+    if (!Array.isArray(v.sections) || (!v.sections.length && !(v.more || []).length)) return r.error(`${at}.sections`, "لازم يبقى فيه سؤال واحد على الأقل، أو مواطن في more");
     v.sections.forEach((s, si) => {
       const sat = `${at}.sections[${si}]`;
       if (!JKEYS.includes(s.key)) r.error(`${sat}.key`, `لازم يبقى واحد من: ${JKEYS.join("، ")}`);
