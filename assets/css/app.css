@@ -260,8 +260,8 @@ button.tile:nth-of-type(3n+3), a.lesson:nth-of-type(3n+3){--acc:var(--ink)}
 .hero.home .unit{font-size:20px;font-weight:600;letter-spacing:0;margin-top:4px}
 /* القوس الذهبي اتشال بطلب المعلم */
 .hero::after{display:none}
-/* فاصل بتلات نقط معيّنة بين الهيدر والمحتوى */
-.tiles::before, #list::before{content:"";display:block;grid-column:1/-1;height:18px;margin:2px auto 0;width:min(240px,70%);background:var(--gold);opacity:.8;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+/* فاصل بتلات نقط معيّنة بين الهيدر والمحتوى: أخضر نخيلي (طلب المعلم ٥ ديسمبر، كان دهبي) */
+.tiles::before, #list::before{content:"";display:block;grid-column:1/-1;height:18px;margin:2px auto 0;width:min(240px,70%);background:var(--palm);opacity:.9;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 #list::before{margin:20px auto 0}
 /* نقطة معيّنة جنب كلمة «القاعدة» في بطاقة القاعدة */
 .rule .tag::before{content:"";width:11px;height:11px;flex:none;background:var(--sun);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -394,9 +394,10 @@ a.tile:not(.video){--acc:var(--brand)}
    فكلمة «بيان» اترسمت صورة بخط Aldhabi (ديواني) بتاع ويندوز، والصورة بتتلوّن هنا بالـ CSS عشان الوضع الليلي.
    الكلام نفسه لسه موجود جوه الـ HTML (حجمه صفر) عشان قارئ الشاشة ومحركات البحث. */
 .hero.home h1{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.hero.home h1{width:min(236px,60vw);aspect-ratio:786/590;background:var(--ink);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
-/* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني */
-.hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:26px;line-height:1.5;color:var(--brand);margin-top:10px}
+.hero.home h1{width:min(236px,60vw);aspect-ratio:786/590;background:var(--brand);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
+/* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني.
+   الألوان (طلب المعلم ٥ ديسمبر): «بيان» بني، و«تعليم متمكن» حبر (أسود)، والفاصل اللي تحتهم أخضر نخيلي */
+.hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:26px;line-height:1.5;color:var(--ink);margin-top:10px}
 /* هيدر الرئيسية مفتوح من غير صندوق (اختيار المعلم، التصميم ١): «بيان» على خلفية الصفحة على طول، ونقط حروفها خضرا */
 .hero.home{background:none;border:0;border-radius:0;overflow:visible;padding-block:30px 8px}
 .hero.home::before{display:none}
