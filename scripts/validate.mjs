@@ -143,7 +143,12 @@ function checkLesson(L, file, r){
 }
 
 /* ---------- درس مواطن الجمال (type: "jamal"، الصفحة في assets/js/jamal.js) ---------- */
-const JKEYS = ["style", "image", "words", "sentences"];
+const JKEYS = ["style", "image", "words", "sentences", "expr", "kalima", "text", "music", "feel"];
+// العلامة (mark) بتتدوّر في البيت من غير تشكيل، وككلمة كاملة (نفس اللي في assets/js/jamal.js)
+const JDIA = "[\\u064B-\\u0652\\u0670\\u0640]*";
+const JCLS = { "ا": "[اأإآ]", "أ": "[اأإآ]", "إ": "[اأإآ]", "آ": "[اأإآ]", "ي": "[يى]", "ى": "[يى]", "ه": "[هة]", "ة": "[هة]" };
+const markRe = m => new RegExp("(?<![\\u0621-\\u064A]" + JDIA + ")" + [...m.replace(/[ً-ْٰـ]/g, "").trim()]
+  .map(c => /\s/.test(c) ? "\\s+" : (JCLS[c] || c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) + JDIA).join("") + "(?!" + JDIA + "[\\u0621-\\u064A])");
 function checkJamal(L, file, r){
   const want = basename(file, ".json");
   if (L.id !== want) r.error("id", `الـ id «${L.id}» لازم يبقى زي اسم الملف «${want}»`);
@@ -160,8 +165,12 @@ function checkJamal(L, file, r){
     else ids.add(v.id);
     if (typeof v.poet !== "string" || !v.poet.trim()) r.error(`${at}.poet`, "ناقص اسم الشاعر");
     const lines = Array.isArray(v.lines) ? v.lines : [];
-    if (lines.length !== 2 || lines.some(l => typeof l !== "string" || !l.trim())) r.error(`${at}.lines`, "لازم شطرين (صدر وعجز)");
-    const inVerse = m => lines.some(l => typeof l === "string" && l.includes(m));
+    // البيت شطرين، و«النص كله» (whole) كل شطور النص
+    if (v.whole ? lines.length < 2 || lines.length % 2 : lines.length !== 2) r.error(`${at}.lines`, v.whole ? "لازم كل شطور النص (عدد زوجي)" : "لازم شطرين (صدر وعجز)");
+    if (lines.some(l => typeof l !== "string" || !l.trim())) r.error(`${at}.lines`, "فيه شطر فاضي");
+    if (v.group != null && !(L.groups || []).some(g => g.id === v.group)) r.error(`${at}.group`, `المجموعة «${v.group}» مش موجودة في groups`);
+    if (v.text != null && !(L.texts || []).some(t => t.id === v.text)) r.error(`${at}.text`, `النص «${v.text}» مش موجود في texts`);
+    const inVerse = m => (Array.isArray(m) ? m : [m]).every(x => typeof x === "string" && x.trim() && lines.some(l => typeof l === "string" && markRe(x).test(l)));
     if (!Array.isArray(v.sections) || !v.sections.length) return r.error(`${at}.sections`, "لازم يبقى فيه سؤال واحد على الأقل");
     v.sections.forEach((s, si) => {
       const sat = `${at}.sections[${si}]`;
@@ -170,13 +179,13 @@ function checkJamal(L, file, r){
       s.items.forEach((it, ii) => {
         const iat = `${sat}.items[${ii}]`;
         if (!it.answer === !it.note) r.error(iat, "لازم answer (اللي يتكتب في الامتحان) أو note (لو مفيش حاجة تتكتب)، واحد بس منهم");
-        if (it.mark != null && !inVerse(it.mark)) r.error(`${iat}.mark`, `«${it.mark}» مش موجودة في البيت بالظبط`);
+        if (it.mark != null && !inVerse(it.mark)) r.error(`${iat}.mark`, `«${[it.mark].flat().join("، ")}» مش موجودة في البيت`);
         if (!Array.isArray(it.steps) || !it.steps.length) return r.error(`${iat}.steps`, "فاضي");
         it.steps.forEach((st, k) => {
           steps++;
           const pat = `${iat}.steps[${k}]`;
           if (typeof st.prompt !== "string" || !st.prompt.trim()) r.error(`${pat}.prompt`, "ناقص");
-          if (st.mark != null && !inVerse(st.mark)) r.error(`${pat}.mark`, `«${st.mark}» مش موجودة في البيت بالظبط`);
+          if (st.mark != null && !inVerse(st.mark)) r.error(`${pat}.mark`, `«${[st.mark].flat().join("، ")}» مش موجودة في البيت`);
           if (!Array.isArray(st.options) || st.options.length < 2 || st.options.length > 6) return r.error(`${pat}.options`, "لازم من ٢ لـ ٦ اختيارات");
           const ok = st.options.filter(o => o && o.ok === true).length;
           if (ok !== 1) r.error(`${pat}.options`, `لازم اختيار واحد بس صح (لقيت ${ok})`);

@@ -24,12 +24,37 @@ const SEC = {
   image: { title: "صورة ولا حقيقة؟", label: "الصورة" },
   words: { title: "في علاقة بين الكلمات؟", label: "العلاقة بين الكلمات" },
   sentences: { title: "في علاقة بين الجمل؟", label: "العلاقة بين الجمل" },
+  // دول ظهروا مع نصوص المنهج (الكتاب فيه مواطن من النوع ده)
+  expr: { title: "فيه تعبير جميل؟", label: "التعبير" },
+  kalima: { title: "ليه الكلمة جت كده؟", label: "اختيار الكلمات" },
+  text: { title: "على النص كله" },
+  music: { title: "فين الموسيقى؟", label: "الموسيقى" },
+  feel: { title: "الشعور العام إيه؟", label: "الشعور العام" },
 };
+// القسم ممكن يكون ليه عنوان خاص بيه (title) في ملف الدرس
+const secTitle = sec => sec.title || (SEC[sec.key] || {}).title || "";
+const secLabel = sec => sec.label || (SEC[sec.key] || {}).label || sec.title || "";
+/* ---------- المجموعات: «في المنهج» (نصوص الكتاب) و«خارج المنهج» ---------- */
+// لو الملف مفيهوش groups بترجع قايمة أبيات واحدة زي الأول
+const GROUPS = Array.isArray(L.groups) && L.groups.length ? L.groups : null;
+const TEXTS = {};
+(L.texts || []).forEach(t => { TEXTS[t.id] = t; });
+let G = null; // المجموعة المفتوحة
+const groupIdx = g => L.verses.map((v, i) => i).filter(i => !GROUPS || L.verses[i].group === g);
+// «البيت الأول» أو «النص كله» (رقم البيت جوه نصه أو مجموعته: n)
+const vTitle = vi => { const v = L.verses[vi]; return v.whole ? "النص كله" : "البيت " + nth(v.n ? v.n - 1 : vi); };
+function vSub(vi){
+  const v = L.verses[vi], t = v.text && TEXTS[v.text];
+  if (t) { const n = L.verses.filter(x => x.text === v.text && !x.whole).length; return `«${t.title}» · ${v.whole ? "" : "من "}${abyat(n)}`; }
+  return "من " + abyat(groupIdx(v.group).length);
+}
+const vLabel = vi => L.verses[vi].label || vTitle(vi);
 const smooth = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 // بيطلّع العنصر تحت البيت الثابت على طول، عشان السؤال اللي بيتحل يفضل قريب من البيت
+// («النص كله» شطوره كتير، فمش ثابت فوق: .jhead.static)
 function under(el){
   if (!el) return;
-  const head = document.querySelector(".jhead");
+  const head = document.querySelector(".jhead:not(.static)");
   const off = (head ? head.getBoundingClientRect().height : 0) + 10;
   window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? "smooth" : "auto" });
 }
@@ -40,10 +65,11 @@ let P = { verses: {} };
 try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
 
-// back: «home» (صفحة الدرس) أو «drills» (قايمة الأبيات)
+// back: «home» (صفحة الدرس) أو «drills» (التدريبات) أو «group» (أبيات المجموعة المفتوحة)
 function topbar(title, sub, back, extra){
+  const label = back === "home" ? "الدرس" : back === "drills" && GROUPS ? "التدريبات" : "الأبيات";
   return `<div class="top jtop">
-    <button class="icon-btn" data-act="${back}" aria-label="رجوع">→ ${back === "drills" ? "الأبيات" : "الدرس"}</button>
+    <button class="icon-btn" data-act="${back}" aria-label="رجوع">→ ${label}</button>
     <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
     ${extra || ""}
   </div>`;
@@ -117,9 +143,10 @@ const glossOf = v => Array.isArray(v.gloss) ? v.gloss
 /* اللي المعلم الآلي بيعرفه عن مكان الطالب */
 const optT = o => "«" + plain(o.t) + "»";
 function verseContext(){
-  const v = S.v, g = glossOf(v);
-  return `البيت (${v.poet}):\n${v.lines.join("\n")}`
-    + (v.meaning ? `\nمعنى البيت: ${plain(v.meaning)}` : "")
+  const v = S.v, g = glossOf(v), t = v.text && TEXTS[v.text];
+  return `${v.whole ? "النص كله" : "البيت"} (${v.poet}):\n${v.lines.join("\n")}`
+    + (t ? `\nده من نص «${t.title}» اللي في كتاب المنهج، وإجابات الصفحة منقولة من الكتاب بالظبط.` : "")
+    + (v.meaning ? `\n${v.whole ? "مضمون النص" : "معنى البيت"}: ${plain(v.meaning)}` : "")
     + (g.length ? `\nمعاني الكلمات: ${g.map(([w, m]) => w + ": " + plain(m)).join(" · ")}` : "");
 }
 // الجزء (item) خلص لما إجابته النموذجية ظهرت للطالب
@@ -129,7 +156,7 @@ function pageAnswers(){
   const seen = [], unseen = [];
   S.v.sections.forEach((sec, n) => sec.items.forEach((it, ii) => {
     const t = plain(it.answer || it.note || ""); if (!t) return;
-    (itemDone(n, ii) ? seen : unseen).push(`- السؤال ${nth(n)} (${(SEC[sec.key] || {}).label || ""}): ${t}`);
+    (itemDone(n, ii) ? seen : unseen).push(`- السؤال ${nth(n)} (${secLabel(sec)}): ${t}`);
   }));
   return (seen.length ? "\nإجابات الصفحة اللي الطالب شافها:\n" + seen.join("\n") : "")
     + (unseen.length ? "\nلسه قدامه (الطالب ما شافهاش، متكشفهاش):\n" + unseen.join("\n") : "");
@@ -137,8 +164,8 @@ function pageAnswers(){
 function secContext(n){
   if (!S) return "";
   const sec = S.v.sections[n], finished = n < S.si || S.doneSec > n;
-  const out = ["الطالب بيحل تدريب على بيت واحد: أسئلة باختيارات، خطوة خطوة.", verseContext(),
-    `هو دلوقتي في السؤال ${nth(n)} من ${ar(S.v.sections.length)}: «${sec.title || (SEC[sec.key] || {}).title || ""}» (${finished ? "خلّصه" : "لسه بيحله"}).`, "اللي حصل في السؤال ده:"];
+  const out = [`الطالب بيحل تدريب على ${S.v.whole ? "النص كله (مش بيت واحد)" : "بيت واحد"}: أسئلة باختيارات، خطوة خطوة.`, verseContext(),
+    `هو دلوقتي في السؤال ${nth(n)} من ${ar(S.v.sections.length)}: «${secTitle(sec)}» (${finished ? "خلّصه" : "لسه بيحله"}).`, "اللي حصل في السؤال ده:"];
   sec.items.forEach((it, ii) => it.steps.forEach((st, k) => {
     const picks = S.picks[n + "_" + ii + "_" + k] || [], cur = !finished && ii === S.ii && k === S.st;
     if (!picks.length && !cur) return; // خطوة الطالب لسه ما وصلهاش
@@ -152,7 +179,7 @@ function secContext(n){
 }
 function endContext(){
   if (!S) return "";
-  return `الطالب خلّص كل أسئلة البيت ده (جاوب صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة)، وقدامه دلوقتي مواطن الجمال كلها.\n` + verseContext() + pageAnswers();
+  return `الطالب خلّص كل أسئلة ${S.v.whole ? "النص كله" : "البيت ده"} (جاوب صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة)، وقدامه دلوقتي مواطن الجمال كلها.\n` + verseContext() + pageAnswers();
 }
 function homeContext(){
   return "الطالب في صفحة الدرس نفسها، مش قدامه بيت معيّن. اللي قدامه: الأسئلة اللي بيسألها لأي بيت بالترتيب: "
@@ -179,7 +206,7 @@ function home(){
     </a>` : ""}
     <button class="tile" data-act="drills" data-focus>
       <span class="num">١</span>
-      <span class="tx"><b>التدريبات</b><span>${abyat(L.verses.length)} · طلّع مواطن الجمال من كل بيت</span></span>
+      <span class="tx"><b>التدريبات</b><span>${GROUPS ? `${GROUPS.length === 2 ? "مجموعتين" : ar(GROUPS.length) + " مجموعات"}: ${GROUPS.map(g => esc(g.short || g.title)).join("، و")}` : `${abyat(L.verses.length)} · طلّع مواطن الجمال من كل بيت`}</span></span>
       ${done ? `<span class="st">${ar(done)} من ${ar(L.verses.length)}</span>` : ""}
     </button>
     ${L.summaryUrl ? `<a class="tile" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
@@ -190,30 +217,80 @@ function home(){
   ${tutorBox(homeContext, "rule", { lead: "عندك سؤال في مواطن الجمال؟", chip: "إزاي أطلّع مواطن الجمال من بيت؟" })}
   <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
 }
-// التدريبات: قايمة الأبيات (البيت الأول، الثاني…)
+const isDone = i => !!(P.verses[L.verses[i].id] || {}).done;
+// التدريبات: المجموعتين، ولو الملف مفيهوش مجموعات قايمة الأبيات على طول
 function drills(){
-  S = null;
+  S = null; G = null;
+  if (!GROUPS) return verseList(null);
   render(`${topbar(L.title, "التدريبات", "home")}
-    <div class="meta"><span>${abyat(L.verses.length)}</span><span>تقدر تبدأ بأي بيت</span></div>
+    <div class="meta"><span>${GROUPS.length === 2 ? "مجموعتين" : ar(GROUPS.length) + " مجموعات"}</span><span>تقدر تبدأ بأي واحدة</span></div>
     <div class="tiles" style="margin-top:0">
-    ${L.verses.map((v, i) => {
-      const st = P.verses[v.id];
-      return `<button class="tile" data-verse="${i}" ${i ? "" : "data-focus"}>
+    ${GROUPS.map((g, i) => {
+      const idx = groupIdx(g.id), done = idx.filter(isDone).length;
+      const texts = new Set(idx.map(k => L.verses[k].text).filter(Boolean)).size;
+      const n = idx.filter(k => !L.verses[k].whole).length;
+      return `<button class="tile" data-act="group" data-g="${esc(g.id)}" ${i ? "" : "data-focus"}>
         <span class="num">${ar(i + 1)}</span>
-        <span class="tx"><b>البيت ${nth(i)}</b><span class="jfirst">${esc(v.lines[0])} …</span></span>
-        ${st && st.done ? `<span class="st">${ar(st.best)} من ${ar(st.total)}</span>` : ""}
+        <span class="tx"><b>${esc(g.title)}</b><span>${texts ? `${ar(texts)} ${texts >= 3 && texts <= 10 ? "نصوص" : "نص"} · ` : ""}${abyat(n)}${g.sub ? ` · ${esc(g.sub)}` : ""}</span></span>
+        ${done ? `<span class="st">${ar(done)} من ${ar(idx.length)}</span>` : ""}
       </button>`;
     }).join("")}
     </div>`);
 }
+// أبيات مجموعة (أو كل الأبيات لو مفيش مجموعات). نصوص المنهج: عنوان كل نص، وأبياته، وبعدها «النص كله»
+function verseList(gid){
+  S = null; G = gid;
+  const g = GROUPS && (GROUPS.find(x => x.id === gid) || GROUPS[0]);
+  if (g) G = g.id;
+  const idx = groupIdx(G);
+  let lastText = null;
+  const tiles = idx.map((i, k) => {
+    const v = L.verses[i], st = P.verses[v.id], t = v.text && TEXTS[v.text];
+    let head = "";
+    if (v.text && v.text !== lastText) {
+      lastText = v.text;
+      head = `<h2 class="jtext-h">نص «${esc(t ? t.title : v.text)}»${t && t.by ? `<small>${esc(t.by)}</small>` : ""}</h2>`;
+    }
+    return head + `<button class="tile${v.whole ? " jwhole" : ""}" data-verse="${i}" ${k ? "" : "data-focus"}>
+        <span class="num">${v.whole ? "✦" : ar(v.n || i + 1)}</span>
+        <span class="tx"><b>${esc(vTitle(i))}</b><span class="jfirst">${v.whole ? esc(v.sections.map(secLabel).join("، ")) : esc(v.lines[0]) + " …"}</span></span>
+        ${st && st.done ? `<span class="st">${ar(st.best)} من ${ar(st.total)}</span>` : ""}
+      </button>`;
+  }).join("");
+  const n = idx.filter(i => !L.verses[i].whole).length;
+  render(`${topbar(g ? g.title : L.title, "التدريبات", g ? "drills" : "home")}
+    <div class="meta"><span>${abyat(n)}</span><span>تقدر تبدأ بأي بيت</span></div>
+    <div class="tiles" style="margin-top:0">${tiles}</div>`);
+}
 
 /* ---------- البيت ---------- */
+// العلامة (mark): كلمة أو جملة، أو قايمة منهم. بتتدوّر من غير تشكيل وككلمة كاملة، وكل مكان تيجي فيه بيتعلّم
+// (نفس markRe اللي في scripts/validate.mjs)
+const DIA = "[\\u064B-\\u0652\\u0670\\u0640]*";
+const CLS = { "ا": "[اأإآ]", "أ": "[اأإآ]", "إ": "[اأإآ]", "آ": "[اأإآ]", "ي": "[يى]", "ى": "[يى]", "ه": "[هة]", "ة": "[هة]" };
+const markRe = m => new RegExp("(?<![\\u0621-\\u064A]" + DIA + ")" + [...m.replace(/[ً-ْٰـ]/g, "").trim()]
+  .map(c => /\s/.test(c) ? "\\s+" : (CLS[c] || c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) + DIA).join("") + "(?!" + DIA + "[\\u0621-\\u064A])", "g");
+function highlight(t, marks){
+  const r = [];
+  for (const m of marks) {
+    if (typeof m !== "string" || !m.trim()) continue;
+    const re = markRe(m); let x;
+    while ((x = re.exec(t))) { if (!x[0]) { re.lastIndex++; continue; } r.push([x.index, x.index + x[0].length]); }
+  }
+  if (!r.length) return esc(t);
+  r.sort((a, b) => a[0] - b[0]);
+  let out = "", at = 0;
+  for (const [a, b] of r) {
+    if (b <= at) continue;
+    const s = Math.max(a, at);
+    out += esc(t.slice(at, s)) + `<mark>${esc(t.slice(s, b))}</mark>`;
+    at = b;
+  }
+  return out + esc(t.slice(at));
+}
 function baytHTML(v, mark){
-  const line = t => {
-    let h = esc(t);
-    if (mark) { const m = esc(mark); if (h.includes(m)) h = h.replace(m, `<mark>${m}</mark>`); }
-    return `<span class="sh">${h}</span>`;
-  };
+  const marks = mark == null ? [] : Array.isArray(mark) ? mark : [mark];
+  const line = t => `<span class="sh">${highlight(t, marks)}</span>`;
   return `<div class="lines">${v.lines.map(line).join("")}</div><div class="poet">${esc(v.poet)}</div>`;
 }
 const setMark = m => { const b = document.getElementById("bayt"); if (b) b.innerHTML = baytHTML(S.v, m); };
@@ -227,19 +304,20 @@ function verseView(vi){
   const v = L.verses[vi];
   // picks: اختيارات الطالب في كل خطوة بالترتيب (المعلم الآلي بيعرف منها هو غلط في إيه)
   S = { vi, v, si: 0, ii: 0, st: 0, first: true, score: 0, total: 0, doneSec: 0, answers: [], picks: {} };
+  if (GROUPS) G = v.group || G;
   track("group", L.id, v.id);
-  const gloss = glossOf(v);
-  // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس»
-  render(`<div class="jhead">
-      ${topbar("البيت " + nth(vi), "من " + abyat(L.verses.length), "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
+  const gloss = glossOf(v), meanT = v.whole ? "مضمون النص" : "معنى البيت";
+  // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس» («النص كله» مش ثابت، شطوره كتير)
+  render(`<div class="jhead${v.whole ? " static" : ""}">
+      ${topbar(vTitle(vi), vSub(vi), GROUPS ? "group" : "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:0%"></i></div>
-      <div class="bayt" id="bayt" aria-label="البيت">${baytHTML(v, null)}</div>
+      <div class="bayt${v.lines.length > 2 ? " many" : ""}" id="bayt" aria-label="${v.whole ? "النص" : "البيت"}">${baytHTML(v, null)}</div>
     </div>
     ${gloss.length || v.meaning ? `<div class="jmean">
-      <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">اعرض معنى البيت</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
+      <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">اعرض ${meanT}</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
       <div class="jmean-body" id="jmeanBody" hidden>
         ${gloss.length ? `<h3>معاني الكلمات</h3><ul class="jgloss">${gloss.map(([w, m]) => `<li><b>${esc(w)}</b><span>${md(m)}</span></li>`).join("")}</ul>` : ""}
-        ${v.meaning ? `<h3>معنى البيت</h3><p class="jmean-p">${md(v.meaning)}</p>` : ""}
+        ${v.meaning ? `<h3>${meanT}</h3><p class="jmean-p">${md(v.meaning)}</p>` : ""}
       </div>
     </div>` : ""}
     <p class="note jhow">جاوب الأسئلة بالترتيب. لو اخترت غلط هيظهرلك ليه، وجرّب تاني.</p>
@@ -249,7 +327,7 @@ function verseView(vi){
 function openSection(){
   const sec = section(), n = S.si;
   flow().insertAdjacentHTML("beforeend", `<section class="card jsec enter" id="sec${n}">
-      <div class="jsec-h"><span class="chip lv-brand">السؤال ${nth(n)}</span><h2>${esc(sec.title || (SEC[sec.key] || {}).title || "")}</h2></div>
+      <div class="jsec-h"><span class="chip lv-brand">السؤال ${nth(n)}</span><h2>${esc(secTitle(sec))}</h2></div>
       <div id="secb${n}"></div>
       ${tutorBox(() => secContext(n), "drill", { hidden: true })}
     </section>`);
@@ -304,7 +382,7 @@ function next(){
   // خلص جزء من السؤال: الإجابة زي ما تتكتب في الامتحان، أو ملحوظة لو مفيش حاجة تتكتب
   if (it.answer) {
     secBody().insertAdjacentHTML("beforeend", `<div class="jans enter"><span class="lbl">اكتبها في الامتحان كده</span><p>${md(it.answer)}</p></div>`);
-    S.answers.push({ key: sec.key, text: it.answer });
+    S.answers.push({ key: sec.key, sec, text: it.answer });
   } else if (it.note) {
     secBody().insertAdjacentHTML("beforeend", `<div class="jnote enter">${md(it.note)}</div>`);
   }
@@ -327,26 +405,31 @@ function finish(btn){
   const v = S.v, st = (P.verses[v.id] = P.verses[v.id] || { best: 0, attempts: 0 });
   st.attempts++; st.best = Math.max(st.best || 0, S.score); st.total = S.total; st.done = true; save();
   track("groupdone", L.id, v.id + ":" + S.score + "/" + S.total);
-  const byKey = v.sections.map(s => ({ s, list: S.answers.filter(a => a.key === s.key) })).filter(x => x.list.length);
-  const nextV = S.vi + 1 < L.verses.length ? S.vi + 1 : null;
-  // آخر بيت: كام بيت خلّصه من كل الأبيات
-  const doneAll = L.verses.filter(x => (P.verses[x.id] || {}).done).length;
+  // نفس القسم ممكن يتكرر بعنوان مختلف، فبنجمع الإجابات بالقسم نفسه
+  const byKey = v.sections.map(s => ({ s, list: S.answers.filter(a => a.sec === s) })).filter(x => x.list.length);
+  // البيت اللي بعده جوه نفس المجموعة
+  const order = groupIdx(v.group), pos = order.indexOf(S.vi);
+  const nextV = pos >= 0 && pos < order.length - 1 ? order[pos + 1] : null;
+  const nv = nextV != null ? L.verses[nextV] : null;
+  const nextT = !nv ? "" : nv.whole ? "النص كله" : nv.text && nv.text !== v.text ? "النص اللي بعده" : "البيت اللي بعده";
+  // آخر بيت: كام بيت خلّصه من كل أبيات المجموعة
+  const doneAll = order.filter(isDone).length, g = GROUPS && GROUPS.find(x => x.id === v.group);
   flow().insertAdjacentHTML("beforeend", `<div class="card jsum enter" id="jend">
       <div class="center">
-        <h2 class="title">خلّصت البيت ${nth(S.vi)}!</h2>
+        <h2 class="title">خلّصت ${esc(vTitle(S.vi))}!</h2>
         <p class="body">جاوبت صح من أول مرة في ${ar(S.score)} من ${ar(S.total)} خطوة.</p>
-        ${nextV == null ? `<p class="body">خلّصت ${ar(doneAll)} من ${abyat(L.verses.length)}.</p>` : ""}
+        ${nextV == null ? `<p class="body">خلّصت ${ar(doneAll)} من ${ar(order.length)}${g ? ` في «${esc(g.title)}»` : ""}.</p>` : ""}
       </div>
-      ${byKey.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في البيت ده، زي ما تتكتب في الامتحان:</div>
-      <ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc((SEC[x.s.key] || {}).label || "")}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
-      ${tutorBox(endContext, "drill", { lead: "لقيت موطن جمال تاني في البيت؟ اكتبه للمعلم الآلي وهو يقولك صح ولا لأ.", chip: "اشرحلي مواطن الجمال دي بطريقة أسهل" })}
+      ${byKey.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في ${v.whole ? "النص كله" : "البيت ده"}، زي ما تتكتب في الامتحان:</div>
+      <ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc(secLabel(x.s))}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
+      ${tutorBox(endContext, "drill", { lead: `لقيت موطن جمال تاني في ${v.whole ? "النص" : "البيت"}؟ اكتبه للمعلم الآلي وهو يقولك صح ولا لأ.`, chip: "اشرحلي مواطن الجمال دي بطريقة أسهل" })}
       <div class="actions" style="justify-content:center">
-        ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>البيت اللي بعده</button>` : ""}
-        <button class="btn ghost" data-verse="${S.vi}">عيد البيت</button>
-        <button class="btn ghost" data-act="drills" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
+        ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>${nextT}</button>` : ""}
+        <button class="btn ghost" data-verse="${S.vi}">${v.whole ? "عيد النص كله" : "عيد البيت"}</button>
+        <button class="btn ghost" data-act="${GROUPS ? "group" : "drills"}" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
       </div>
     </div>
-    ${window.Opine?.box(`${L.title} · البيت ${nth(S.vi)} · ${ar(S.score)} من ${ar(S.total)}`) || ""}`);
+    ${window.Opine?.box(`${L.title} · ${vLabel(S.vi)} · ${ar(S.score)} من ${ar(S.total)}`) || ""}`);
   const end = document.getElementById("jend");
   const f = end.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true });
   under(end);
@@ -361,11 +444,12 @@ app.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "home") home();
   else if (a === "drills") drills();
+  else if (a === "group") verseList(b.dataset.g || G);
   else if (a === "mean") {
-    const body = document.getElementById("jmeanBody"), open = body.hidden;
+    const body = document.getElementById("jmeanBody"), open = body.hidden, t = S && S.v.whole ? "مضمون النص" : "معنى البيت";
     body.hidden = !open;
     b.setAttribute("aria-expanded", open);
-    b.querySelector(".jmean-t").textContent = open ? "اخفي معنى البيت" : "اعرض معنى البيت";
+    b.querySelector(".jmean-t").textContent = (open ? "اخفي " : "اعرض ") + t;
   }
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);

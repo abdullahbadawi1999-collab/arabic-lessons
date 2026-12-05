@@ -12,6 +12,7 @@
 - `lessons/`: ملف محتوى لكل درس، وملف `index.json` فيه الفهرس.
 - `schema/lesson.schema.json`: شكل ملف الدرس.
 - `scripts/validate.mjs`: بيتأكد من ملفات الدروس، وبيشتغل لوحده على GitHub مع كل push.
+- `scripts/jamal-manhaj.mjs`: بيبني مجموعة «مواطن الجمال في المنهج» في `lessons/mawatin-aljamal.json` من نصوص الكتاب (`node scripts/jamal-manhaj.mjs`).
 - `docs/spec.md`: مواصفات المنصة.
 
 ## إضافة درس جديد

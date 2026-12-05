@@ -424,6 +424,15 @@ a.tile:not(.video){--acc:var(--brand)}
 /* بيت الشعر: تلات نقط فوقه، ونقطة بين الشطرين على الشاشة الواسعة */
 .bayt::before{content:"";display:block;width:44px;height:12px;margin:2px auto 4px;background:var(--gold);opacity:.85;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12'%3E%3Cpath d='M22 0l6 6-6 6-6-6zM7 2.6l3.4 3.4L7 9.4 3.6 6zM37 2.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 12'%3E%3Cpath d='M22 0l6 6-6 6-6-6zM7 2.6l3.4 3.4L7 9.4 3.6 6zM37 2.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/svg%3E") center/contain no-repeat}
 @media (min-width:560px){.bayt .lines{position:relative}.bayt .lines::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:2px;transform:rotate(45deg);background:var(--gold)}}
+/* «النص كله» في مواطن الجمال: شطور النص كله، مش ثابت فوق، وخطه أصغر شوية */
+.jhead.static{position:static}
+.bayt.many .lines{font-size:17px;line-height:1.8}
+.bayt.many .sh:nth-child(2n){margin-bottom:6px}
+@media (min-width:560px){.bayt.many .lines{font-size:18px;row-gap:0}.bayt.many .sh:nth-child(2n){margin-bottom:0}.bayt.many .lines::after{display:none}}
+/* قايمة أبيات «مواطن الجمال في المنهج»: عنوان كل نص فوق أبياته */
+.jtext-h{margin:10px 4px 0;font-size:18px;font-weight:800}
+.jtext-h small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--muted)}
+.tile.jwhole .num{background:var(--sun-soft);color:var(--ink)}
 
 /* المعلم الآلي: أيقونته قبل اسمه (خط بالحبر ونقطة خضرا جواها)، وفقاعات الكلام بزاوية واحدة حادة */
 .tutor-open{display:inline-flex;align-items:center;gap:8px}

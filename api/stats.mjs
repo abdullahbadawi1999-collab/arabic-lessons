@@ -13,8 +13,8 @@ function lessonMeta(id){
   if (!metaCache.has(id)) {
     let L = null;
     try { if (/^[a-z0-9-]+$/.test(id || "")) L = JSON.parse(readFileSync(join(process.cwd(), "lessons", id + ".json"), "utf8")); } catch {}
-    // درس مواطن الجمال مفيهوش مجموعات: كل بيت بيتسجّل زي مجموعة (group / groupdone) بالـ id بتاعه
-    const groups = L?.drill?.groups || (L?.verses || []).map((v, vi) => ({ id: v.id, verse: `البيت ${ORD[vi] || vi + 1}` })), exams = L?.exams || [];
+    // درس مواطن الجمال مفيهوش مجموعات: كل بيت بيتسجّل زي مجموعة (group / groupdone) بالـ id بتاعه، واسمه من label (زي «تحية للشباب» · البيت الأول)
+    const groups = L?.drill?.groups || (L?.verses || []).map((v, vi) => ({ id: v.id, verse: v.label || `البيت ${ORD[vi] || vi + 1}` })), exams = L?.exams || [];
     const gi = g => { const i = groups.findIndex(x => x.id === g); return i < 0 ? 99 : i; };
     const xi = x => { const i = exams.findIndex(e => e.id === x); return i < 0 ? 99 : i; };
     metaCache.set(id, {
