@@ -93,7 +93,7 @@ async function tutorSend(key, text){
   let reply;
   try {
     const r = await fetch(TUTOR_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, context: st.context, history: st.history, message: text }) });
+      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context: st.context, history: st.history, message: text }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.reply) throw new Error(data.error || "");
     reply = data.reply;
@@ -105,6 +105,7 @@ async function tutorSend(key, text){
     log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي مش متاح دلوقتي، اتأكد من النت وجرّب تاني."));
   }
   if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
+  if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
   st.busy = false;
 }
 
@@ -216,7 +217,8 @@ function discoverEnd(){
       <h2 class="title">خلّصت الاكتشاف</h2>
       <p class="body">وصلت لـ ${ar(RULES.length)} قواعد بنفسك. اتفرج على الملخص، وبعدين ابدأ التدريبات.</p>
       <div class="actions" style="justify-content:center"><button class="btn" data-act="groups" data-focus>ابدأ التدريبات</button><button class="btn ghost" data-act="summary">الملخص</button></div>
-    </div>`);
+    </div>
+    ${window.Opine?.box(L.title + " · بعد «اكتشف القاعدة»") || ""}`);
 }
 
 /* ---------- المجموعات ---------- */
@@ -417,7 +419,8 @@ function finishGroup(){
         ${!pass && next != null ? `<button class="btn ghost" data-grp="${next}">المجموعة اللي بعدها</button>` : ""}
         <button class="btn ghost" data-act="summary">الملخص</button>
       </div>
-    </div>`);
+    </div>
+    ${window.Opine?.box(`${L.title} · ${g.title.includes(g.level) ? g.title : g.level + " · " + g.title} · ${ar(s)} من ${ar(n)}`) || ""}`);
 }
 
 /* ---------- الملخص ---------- */

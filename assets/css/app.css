@@ -458,3 +458,32 @@ a.tile:not(.video){--acc:var(--brand)}
 .fbk, .hask{border:0;border-radius:24px;box-shadow:none}
 .fbk{background:color-mix(in srgb, var(--palm) 8%, var(--surface))}
 .hask{background:color-mix(in srgb, var(--ink) 5%, var(--surface))}
+
+/* ---------- خانات اختيارية للطالب (طلب المعلم ٥ ديسمبر): assets/js/opine.js ---------- */
+/* «رأيك في بيان؟» تحت نتيجة «اكتشف القاعدة» وكل مجموعة وكل بيت: نفس شكل صناديق الرئيسية (خلفية بلون الأخضر خفيف ومن غير شريط) */
+.opine{margin-top:14px;border-radius:24px;padding:16px;background:color-mix(in srgb, var(--palm) 8%, var(--surface))}
+.opine-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.opine-head .ic, .opine.sent .ic{flex:none;display:grid;place-items:center;background:var(--palm);color:var(--brand-ink);-webkit-mask:var(--dot-mask) center/contain no-repeat;mask:var(--dot-mask) center/contain no-repeat}
+.opine-head .ic{width:42px;height:42px}
+.opine-head .ic .bi{width:20px;height:20px;display:block}
+.opine-head b{display:block;font-size:16.5px}
+.opine-head span{font-size:13px;color:var(--muted)}
+.opine textarea, .opine input{font:inherit;font-size:15px;width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);resize:vertical}
+.opine textarea:focus, .opine input:focus{border-color:var(--palm);outline:none}
+.opine-row{display:flex;gap:8px;margin-top:8px}
+.opine-row input{flex:1;min-width:0}
+.opine-row .btn{min-height:44px;padding:8px 20px}
+.opine-st:empty{display:none}
+.opine-st{margin-top:6px;font-size:14px}.opine-st.bad{color:var(--rose)}
+.opine.sent{display:flex;gap:10px;align-items:center;padding:14px 16px;font-weight:700;color:var(--palm)}
+.opine.sent .ic{width:28px;height:28px;font-size:14px}
+/* «أخبر المعلم باسمك (اختياري)» تحت أول رد من المعلم الآلي */
+.tname{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb, var(--ink) 4%, var(--surface));display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.tname label{font-size:13.5px;font-weight:600}.tname label span{color:var(--muted);font-weight:400}
+.tname-row{display:flex;gap:8px}
+.tname-row input{flex:1;min-width:0;font:inherit;font-size:14.5px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.tname-row input:focus{border-color:var(--palm);outline:none}
+.tname-row .btn{min-height:38px;padding:4px 16px;font-size:14px}
+.tname.saved{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.tname.saved b{color:var(--palm)}
+.tname-edit{margin-inline-start:auto;font:inherit;font-size:13px;color:var(--muted);background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer}

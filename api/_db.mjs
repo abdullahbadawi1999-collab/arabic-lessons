@@ -46,6 +46,10 @@ export function ensureTable(){
       name TEXT,
       message TEXT NOT NULL
     )`;
+    // «رأيك في بيان؟» بعد المجموعات: الرسالة اتبعتت منين (الدرس والمجموعة والدرجة). في الرئيسية «الصفحة الرئيسية»
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS place TEXT`;
+    // «أخبر المعلم باسمك» تحت رد المعلم الآلي (اختياري): الاسم بيتحط جنب كل أسئلة الطالب من نفس الجهاز
+    await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS name TEXT`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;
@@ -69,12 +73,12 @@ export async function logEvent({ device, kind, lesson, detail }){
   return true;
 }
 
-export async function logTutor({ device, lesson, place, context, message, reply, model, inputTokens, outputTokens }){
+export async function logTutor({ device, name, lesson, place, context, message, reply, model, inputTokens, outputTokens }){
   if (!sql) return false;
   await ensureTable();
   const int = n => (Number.isFinite(n) ? Math.round(n) : null);
-  await sql`INSERT INTO tutor_log (device, lesson, place, context, message, reply, model, input_tokens, output_tokens)
-    VALUES (${clip(device, 64)}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 1500)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)})`;
+  await sql`INSERT INTO tutor_log (device, name, lesson, place, context, message, reply, model, input_tokens, output_tokens)
+    VALUES (${clip(device, 64)}, ${clip(String(name || "").trim(), 80) || null}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 1500)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)})`;
   return true;
 }
 

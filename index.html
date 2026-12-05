@@ -40,6 +40,7 @@
   <footer class="sig">بيان · تعليم متمكن</footer>
 </div>
 <script src="assets/js/track.js"></script>
+<script src="assets/js/opine.js"></script>
 <script>
 const AR="٠١٢٣٤٥٦٧٨٩",ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 track("visit");
@@ -80,7 +81,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
     let reply = null;
     try {
       const r = await fetch((window.API_BASE || "https://arabic-lessons-nine.vercel.app/api") + "/ask", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lesson: "الصفحة الرئيسية", lessonId: "home", place: "home", device: window.deviceId, context: context(), history: history.slice(-8), message: text }) });
+        body: JSON.stringify({ lesson: "الصفحة الرئيسية", lessonId: "home", place: "home", device: window.deviceId, name: window.Opine?.name() || "", context: context(), history: history.slice(-8), message: text }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.reply) throw new Error(data.error || "");
       reply = data.reply;
@@ -90,6 +91,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
       log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي مش متاح دلوقتي، اتأكد من النت وجرّب تاني."));
     }
     if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
+    if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
     busy = false; send.disabled = false;
   }
   send.addEventListener("click", ask);
@@ -100,6 +102,8 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
 (function(){
   const box = document.getElementById("fbk"), open = box.querySelector(".fbk-open"), form = box.querySelector("form");
   const msg = form.querySelector("#fbk-msg"), name = form.querySelector("#fbk-name"), send = form.querySelector("button"), st = form.querySelector(".fbk-status");
+  // لو الطالب كتب اسمه قبل كده (هنا أو للمعلم الآلي أو تحت مجموعة) بيلاقيه مكتوب
+  name.value = window.Opine?.name() || "";
   open.addEventListener("click", () => {
     const show = form.hidden;
     form.hidden = !show; open.setAttribute("aria-expanded", String(show)); box.classList.toggle("on", show);
@@ -111,11 +115,12 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
     if (!text) { st.textContent = "اكتب ملاحظتك الأول."; st.className = "fbk-status bad"; msg.focus(); return; }
     send.disabled = true; st.textContent = "بيتبعت…"; st.className = "fbk-status";
     fetch(window.API_BASE + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device: window.deviceId, name: name.value.trim(), message: text }) })
+      body: JSON.stringify({ device: window.deviceId, name: name.value.trim(), message: text, place: "الصفحة الرئيسية" }) })
       .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok || !j.ok) throw new Error(j && j.error || "");
-        msg.value = ""; name.value = "";
+        if (name.value.trim()) window.Opine?.setName(name.value);
+        msg.value = "";
         st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك."; st.className = "fbk-status good";
       })
       .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية."; st.className = "fbk-status bad"; })

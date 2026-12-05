@@ -96,7 +96,7 @@ async function tutorSend(key, text){
   try {
     const context = typeof st.context === "function" ? st.context() : st.context;
     const r = await fetch(TUTOR_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, context, history: st.history, message: text }) });
+      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context, history: st.history, message: text }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.reply) throw new Error(data.error || "");
     reply = data.reply;
@@ -108,6 +108,7 @@ async function tutorSend(key, text){
     log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي مش متاح دلوقتي، اتأكد من النت وجرّب تاني."));
   }
   if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
+  if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
   st.busy = false;
 }
 // gloss: قايمة [الكلمة، معناها] (ولو نص قديم «كلمة: معنى · كلمة: معنى» بنقسّمه)
@@ -344,7 +345,8 @@ function finish(btn){
         <button class="btn ghost" data-verse="${S.vi}">عيد البيت</button>
         <button class="btn ghost" data-act="drills" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
       </div>
-    </div>`);
+    </div>
+    ${window.Opine?.box(`${L.title} · البيت ${nth(S.vi)} · ${ar(S.score)} من ${ar(S.total)}`) || ""}`);
   const end = document.getElementById("jend");
   const f = end.querySelector("[data-focus]"); if (f) f.focus({ preventScroll: true });
   under(end);

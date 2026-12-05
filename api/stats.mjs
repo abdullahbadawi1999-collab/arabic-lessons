@@ -153,17 +153,17 @@ export default async function handler(req, res){
   const egp = usd => `≈ ${AR((usd * EGP_PER_USD).toFixed(usd * EGP_PER_USD < 10 ? 1 : 0))} جنيه`;
   const costCard = (b, label) => `<div class="card"><b>${b.n ? money(b.usd) : "—"}</b><span>${label}${b.n ? ` · ${egp(b.usd)} · ${AR(b.n)} سؤال` : ""}</span></div>`;
 
-  // ===== ملاحظات الطلاب («قول ملاحظاتك» في الصفحة الرئيسية) =====
-  const notes = await sql`SELECT id, ts, name, message FROM feedback
+  // ===== ملاحظات الطلاب («قول ملاحظاتك» في الصفحة الرئيسية، و«رأيك في بيان؟» بعد المجموعات) =====
+  const notes = await sql`SELECT id, ts, name, message, place FROM feedback
     WHERE device IS NULL OR device NOT LIKE 'claude-test%' ORDER BY ts DESC LIMIT 200`;
 
   // ===== رسايل المعلم الآلي: النهارده بس، وزرار يعرض القديم =====
   const showAll = field("all") === "1";
   const openId = Number(field("id")) || null;
   const chats = showAll
-    ? await sql`SELECT id, ts, device, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens FROM tutor_log
+    ? await sql`SELECT id, ts, device, name, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens FROM tutor_log
         WHERE device IS NULL OR device NOT LIKE 'claude-test%' ORDER BY ts DESC LIMIT 300`
-    : await sql`SELECT id, ts, device, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens FROM tutor_log
+    : await sql`SELECT id, ts, device, name, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens FROM tutor_log
         WHERE (device IS NULL OR device NOT LIKE 'claude-test%')
           AND (ts AT TIME ZONE 'Africa/Cairo')::date = (now() AT TIME ZONE 'Africa/Cairo')::date ORDER BY ts DESC`;
   // كل جهاز بياخد رقم «طالب ١، ٢…» حسب أول مرة سأل فيها (من الأول خالص)، فالرقم بيفضل ثابت في النهارده والقديم
@@ -187,8 +187,8 @@ export default async function handler(req, res){
     <p class="note">«بدأها» يعني دخل المجموعة، و«خلّصها» يعني جاوب على كل أسئلتها، ودرجته جنبها (تسجيل «خلّصها» والدرجات شغال من ١٢ نوفمبر).</p>
     ${todayIds.length ? todayIds.map(lessonToday).join("") : `<p class="note">النهارده لسه محدش فتح أي درس.</p>`}
     <h2>ملاحظات الطلاب</h2>
-    <p class="note">اللي الطلاب كتبوه في «قول ملاحظاتك» في الصفحة الرئيسية، الأحدث فوق.</p>
-    ${notes.length ? notes.map(n => `<div class="chat"><div class="chat-meta"><b>${n.name ? esc(n.name) : "من غير اسم"}</b> · <span>${esc(when(n.ts))}</span></div><div class="msg me">${text(n.message)}</div></div>`).join("") : `<p class="note">لسه محدش بعت ملاحظات.</p>`}
+    <p class="note">اللي الطلاب كتبوه في «قول ملاحظاتك» في الصفحة الرئيسية، وفي «رأيك في بيان؟» بعد كل مجموعة، الأحدث فوق. وجنب كل رسالة اتبعتت منين.</p>
+    ${notes.length ? notes.map(n => `<div class="chat"><div class="chat-meta"><b>${n.name ? esc(n.name) : "من غير اسم"}</b>${n.place ? ` · ${esc(n.place)}` : ""} · <span>${esc(when(n.ts))}</span></div><div class="msg me">${text(n.message)}</div></div>`).join("") : `<p class="note">لسه محدش بعت ملاحظات.</p>`}
     <h2>اسأل المعلم الآلي</h2>
     <div class="cards">${card(tot.tutor_all, "سؤال من الأول")}${card(tot.tutor_week, "سؤال في آخر ٧ أيام")}${card(tot.tutor_devices, "طالب استخدمه")}</div>
     <h2>تكلفة المعلم الآلي</h2>
@@ -204,9 +204,9 @@ export default async function handler(req, res){
       ${days.map(d => `<tr><td>${esc(new Date(d.day).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }))}</td><td>${AR(d.devices)}</td><td>${AR(d.tutor)}</td></tr>`).join("") || `<tr><td colspan="3">لسه مفيش بيانات</td></tr>`}
     </table>
     <h2 id="chats">رسايل المعلم الآلي ${showAll ? "— كل الرسايل" : "— النهارده"}</h2>
-    <p class="note">${showAll ? `آخر ${AR(chats.length)} رسالة` : `${AR(chats.length)} ${chats.length === 1 ? "سؤال" : "أسئلة"} النهارده`}، الأحدث فوق. دوس على أي سؤال عشان تشوف موضعه في الدرس، ورد المعلم الآلي، وتكتب تصحيح لو الرد غلط. «طالب ١، ٢…» رقم للجهاز مش اسم، وبيفضل ثابت لنفس الطالب.</p>
+    <p class="note">${showAll ? `آخر ${AR(chats.length)} رسالة` : `${AR(chats.length)} ${chats.length === 1 ? "سؤال" : "أسئلة"} النهارده`}، الأحدث فوق. دوس على أي سؤال عشان تشوف موضعه في الدرس، ورد المعلم الآلي، وتكتب تصحيح لو الرد غلط. «طالب ١، ٢…» رقم للجهاز، وبيفضل ثابت لنفس الطالب. ولو الطالب كتب اسمه تحت رد المعلم الآلي (اختياري)، اسمه بيظهر جنب الرقم في كل أسئلته.</p>
     ${chats.map(c => `<details class="chat" id="c${c.id}"${openId === Number(c.id) ? " open" : ""}>
-      <summary><div class="chat-meta"><b>طالب ${AR(studentNo.get(c.device || "?") || "؟")}</b> · ${esc(name(c.lesson))} · ${esc(PLACES[c.place] || c.place || "—")} · <span>${esc(showAll ? when(c.ts) : clock(c.ts))}</span>${c.correction ? ` · <span class="tag">${c.seen_at ? "صحّحته والطالب شافه" : "صحّحته"}</span>` : ""}</div>
+      <summary><div class="chat-meta"><b>${c.name ? `${esc(c.name)} (طالب ${AR(studentNo.get(c.device || "?") || "؟")})` : `طالب ${AR(studentNo.get(c.device || "?") || "؟")}`}</b> · ${esc(name(c.lesson))} · ${esc(PLACES[c.place] || c.place || "—")} · <span>${esc(showAll ? when(c.ts) : clock(c.ts))}</span>${c.correction ? ` · <span class="tag">${c.seen_at ? "صحّحته والطالب شافه" : "صحّحته"}</span>` : ""}</div>
         <div class="q">${text(c.message)}</div></summary>
       ${c.output_tokens != null ? `<div class="cost">تكلفة الرد: ${money(costUSD(c.model, c.input_tokens, c.output_tokens))} (${egp(costUSD(c.model, c.input_tokens, c.output_tokens))}) · ${AR(c.input_tokens)} توكن اتبعت · ${AR(c.output_tokens)} توكن اتكتب (مع التفكير) · ${esc(c.model || "")}</div>` : ""}
       ${c.context ? `<div class="msg ctx"><span>موضع السؤال (اللي كان قدام الطالب في الصفحة):</span>${text(c.context)}</div>` : ""}

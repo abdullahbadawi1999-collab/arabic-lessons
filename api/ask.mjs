@@ -265,7 +265,7 @@ export default async function handler(req, res){
     const u = response.usage || {};
     // اللي بيتسجّل: التوكنز «بسعرها» عشان التكلفة في الإحصائيات تطلع صح: الكتابة في الـ cache بـ ١٫٢٥ من السعر، والقراية منه بـ ٠٫٠٥ (Opus 5.5)
     const inputTokens = (u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0);
-    try { await logTutor({ device: body?.device, lesson: body?.lessonId, place: body?.place, context, message, reply, model: response.model, inputTokens, outputTokens: u.output_tokens }); }
+    try { await logTutor({ device: body?.device, name: body?.name, lesson: body?.lessonId, place: body?.place, context, message, reply, model: response.model, inputTokens, outputTokens: u.output_tokens }); }
     catch (e) { console.error("tutor_log:", e.message); }
     return res.status(200).json({ reply });
   } catch (error) {
