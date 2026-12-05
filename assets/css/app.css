@@ -387,19 +387,19 @@ a.tile:not(.video){--acc:var(--brand)}
    وفي الصفحة الرئيسية بس: نقط كلمة «بيان» (ب · ي · ن) في الركن اللي تحت (في الدروس بتغطي على الكلام) */
 :root{--chain-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 72'%3E%3Crect x='4' y='4' width='16' height='16' rx='3' transform='rotate(45 12 12)'/%3E%3Crect x='4' y='28' width='16' height='16' rx='3' transform='rotate(45 12 36)'/%3E%3Crect x='4' y='52' width='16' height='16' rx='3' transform='rotate(45 12 60)'/%3E%3C/svg%3E")}
 .hero::before{border-radius:0;width:28px;height:84px;top:14px;left:22px;background:linear-gradient(var(--palm) 0 33.4%, var(--brand) 33.4% 66.7%, var(--ink) 66.7% 100%);-webkit-mask:var(--chain-mask) center/contain no-repeat;mask:var(--chain-mask) center/contain no-repeat}
-.hero.home::before{width:36px;height:108px;top:18px;left:26px}
 /* في صفحات الدروس: العنوان يسيب مكان النقط عشان العنوان الطويل ميركبش عليها */
 .hero:not(.home) > .unit, .hero:not(.home) > h1{margin-inline-end:40px}
 /* اسم «بيان» وتحته «تعليم متمكن» بالخط الديواني (طلب المعلم ٤ ديسمبر). الخط الديواني المجاني للويب طالع مكسور،
-   فالكلمتين اترسموا صورة بخط Aldhabi (ديواني) بتاع ويندوز، والصورة بتتلوّن هنا بالـ CSS عشان الوضع الليلي.
+   فكلمة «بيان» اترسمت صورة بخط Aldhabi (ديواني) بتاع ويندوز، والصورة بتتلوّن هنا بالـ CSS عشان الوضع الليلي.
    الكلام نفسه لسه موجود جوه الـ HTML (حجمه صفر) عشان قارئ الشاشة ومحركات البحث. */
 .hero.home h1{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.hero.home h1{width:min(196px,52vw);aspect-ratio:786/590;background:var(--ink);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
+.hero.home h1{width:min(236px,60vw);aspect-ratio:786/590;background:var(--ink);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
 /* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني */
-.hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:24px;line-height:1.5;color:var(--brand);margin-top:14px}
-.hero.home{padding-block:30px 28px}
-/* الموبايل الصغير: النقط اللي في الركن أصغر عشان متلزقش في نون «بيان» */
-@media (max-width:420px){.hero.home::before{width:24px;height:72px;top:16px;left:16px}.hero.home h1{width:min(196px,50vw)}}
+.hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:26px;line-height:1.5;color:var(--brand);margin-top:10px}
+/* هيدر الرئيسية مفتوح من غير صندوق (اختيار المعلم، التصميم ١): «بيان» على خلفية الصفحة على طول، ونقط حروفها خضرا */
+.hero.home{background:none;border:0;border-radius:0;overflow:visible;padding-block:30px 8px}
+.hero.home::before{display:none}
+.hero.home h1::after{content:"";position:absolute;inset:0;background:var(--palm);-webkit-mask:url(../img/bayan-dots.png) center/contain no-repeat;mask:url(../img/bayan-dots.png) center/contain no-repeat}
 
 /* توقيع المنصة آخر الصفحة الرئيسية: نقط كلمة «بيان» وتحتها الاسم والشعار */
 .sig{margin:34px 0 4px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}

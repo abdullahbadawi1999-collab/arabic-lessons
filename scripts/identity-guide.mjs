@@ -8,9 +8,9 @@ let css = fs.readFileSync(ROOT + "/assets/css/app.css", "utf8");
 const n = css.split(':root[data-theme="dark"]{').length - 1;
 if (n !== 3) throw new Error("dark blocks: " + n);
 css = css.replaceAll(':root[data-theme="dark"]{', ':root[data-theme="dark"],.dk{');
-// صورة «بيان» بالديواني: الدليل ملف لوحده، فالصورة بتتحط جواه
+// صورة «بيان» بالديواني وصورة نقطها: الدليل ملف لوحده، فالصور بتتحط جواه
 const img64 = f => "data:image/png;base64," + fs.readFileSync(ROOT + "/assets/img/" + f).toString("base64");
-for (const f of ["bayan-diwani.png"]) {
+for (const f of ["bayan-diwani.png", "bayan-dots.png"]) {
   const k = "url(../img/" + f + ")";
   if (!css.includes(k)) throw new Error("missing " + k);
   css = css.replaceAll(k, 'url("' + img64(f) + '")');
@@ -154,7 +154,7 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
 <style>
 ${css}
-:root{--wm:url("${img64("bayan-diwani.png")}")}
+:root{--wm:url("${img64("bayan-diwani.png")}");--dt:url("${img64("bayan-dots.png")}")}
 
 /* ================= صفحة الدليل نفسها ================= */
 body{padding-block:0 90px}
@@ -163,6 +163,8 @@ body{padding-block:0 90px}
 .g-cover svg{flex:none;border-radius:27px;box-shadow:0 10px 30px color-mix(in srgb, var(--brand) 22%, transparent)}
 .g-cover h1, .g-word b{font-size:0;color:transparent;background:var(--ink);-webkit-mask:var(--wm) center/contain no-repeat;mask:var(--wm) center/contain no-repeat;margin:0}
 .g-cover h1{width:170px;aspect-ratio:786/590}
+.g-cover h1, .g-word b{position:relative}
+.g-cover h1::after, .g-word b::after{content:"";position:absolute;inset:0;background:var(--palm);-webkit-mask:var(--dt) center/contain no-repeat;mask:var(--dt) center/contain no-repeat}
 .g-cover .tag, .g-word span{font-family:"Aref Ruqaa",var(--ar);font-weight:700;color:var(--brand);line-height:1.5}
 .g-cover .tag{font-size:26px;margin-top:10px}
 @media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{width:130px}}
@@ -259,7 +261,7 @@ body{padding-block:0 90px}
 .phone{position:relative;isolation:isolate;overflow:hidden;border-radius:34px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px 22px;box-shadow:0 2px 4px rgba(74,47,27,.06),0 18px 44px rgba(74,47,27,.12)}
 .phone::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--brand);opacity:var(--pattern-op);-webkit-mask:${pat[1]} 0 0/44px 44px repeat;mask:${pat[1]} 0 0/44px 44px repeat}
 .phone .top,.phone .jhead{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.phone .hero.home h1{width:168px}.phone .hero.home .unit{font-size:20px;margin-top:10px}.phone .hero.home::before{width:24px;height:72px;top:16px;left:16px}
+.phone .hero.home h1{width:176px}.phone .hero.home .unit{font-size:21px;margin-top:8px}
 .phone .card + .card{margin-top:14px}
 .phone .opts.two,.phone .opts.three{grid-template-columns:1fr}
 .phone .bayt .lines{grid-template-columns:none;gap:0;font-size:20px}
@@ -285,7 +287,7 @@ body{padding-block:0 90px}
     <h1>بيان</h1>
     <div class="tag">تعليم متمكن</div>
     <div class="sub">دليل هوية المنصة · فكرة واحدة: <b>النقطة</b></div>
-    <div class="g-draft">نسخة للمراجعة — لسه ما اتنشرتش على الموقع</div>
+    <div class="g-draft">منشورة على الموقع من ٤ ديسمبر ٢٠٢٦</div>
   </div>
 </header>
 
@@ -301,7 +303,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني، وتحته «تعليم متمكن» بخط الرقعة.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني ونقط حروفه خضرا، وتحته «تعليم متمكن» بخط الرقعة. وفي الصفحة الرئيسية الاسم مكتوب على الورق على طول، من غير صندوق.</p>
   <div class="g-marks">
     <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
     <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>
@@ -339,7 +341,7 @@ body{padding-block:0 90px}
   </div></div>
   <div class="g-grid">
     <div class="g-box"><div class="demo"><div class="row"><span class="lesson" style="display:contents"><span class="num" style="background:var(--palm);color:var(--brand-ink)">١</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--brand);color:var(--brand-ink)">٢</span></span><span class="lesson" style="display:contents"><span class="num" style="background:var(--ink);color:var(--brand-ink)">٣</span></span><span class="opt" style="display:contents"><span class="n">٤</span></span></div></div><div class="g-cap"><b>الأرقام</b>رقم الدرس والخطوة نقطة مليانة بلون من التلاتة (أخضر، بني، حبر)، ورقم الاختيار نقطة فاتحة</div></div>
-    <div class="g-box"><div class="demo"><div class="wide"><div class="hero" style="margin:0"><div class="unit">المشتقات</div><h1 style="font-size:30px">اسم الفاعل</h1></div></div></div><div class="g-cap"><b>نقط الهيدر</b>تلات نقط بألوان الهوية في ركن كل هيدر، زي نقط الميزان اللي الخطاط بيقيس بيها الحرف</div></div>
+    <div class="g-box"><div class="demo"><div class="wide"><div class="hero" style="margin:0"><div class="unit">المشتقات</div><h1 style="font-size:30px">اسم الفاعل</h1></div></div></div><div class="g-cap"><b>نقط الهيدر</b>تلات نقط بألوان الهوية في ركن هيدر كل درس، زي نقط الميزان اللي الخطاط بيقيس بيها الحرف</div></div>
     <div class="g-box"><div class="demo"><div class="wide"><div class="bar"><i style="width:62%"></i></div></div></div><div class="g-cap"><b>شريط التقدّم</b>أخضر، وآخره نقطة بتتحرك مع الطالب</div></div>
     <div class="g-box"><div class="demo"><div class="row"><span class="chip lv-easy"><span class="dot"></span>الثلاثي</span><span class="chip lv-med"><span class="dot"></span>غير الثلاثي</span><span class="chip lv-exam"><span class="dot"></span>امتحان</span></div></div><div class="g-cap"><b>شارات المستوى</b>نقطة بلون المستوى</div></div>
     <div class="g-box"><div class="demo"><div><div class="stage" style="margin:0 0 8px">يعني إيه اسم فاعل؟</div><div class="rule" style="padding:8px 14px;margin:0"><span class="tag" style="margin:0">القاعدة</span></div></div></div><div class="g-cap"><b>عناوين الأجزاء</b>نقطة خضرا قبل كل عنوان صغير</div></div>
