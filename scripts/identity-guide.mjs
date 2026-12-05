@@ -164,7 +164,7 @@ body{padding-block:0 90px}
 .g-cover h1, .g-word b{font-size:0;color:transparent;background:var(--brand);-webkit-mask:var(--wm) center/contain no-repeat;mask:var(--wm) center/contain no-repeat;margin:0}
 .g-cover h1{width:170px;aspect-ratio:786/590}
 .g-cover h1, .g-word b{position:relative}
-.g-cover h1::after, .g-word b::after{content:"";position:absolute;inset:0;background:var(--palm);-webkit-mask:var(--dt) center/contain no-repeat;mask:var(--dt) center/contain no-repeat}
+.g-cover h1::after, .g-word b::after{content:"";position:absolute;inset:0;background:var(--brand);-webkit-mask:var(--dt) center/contain no-repeat;mask:var(--dt) center/contain no-repeat}
 .g-cover .tag, .g-word span{font-family:"Aref Ruqaa",var(--ar);font-weight:700;color:var(--ink);line-height:1.5}
 .g-cover .tag{font-size:26px;margin-top:10px}
 @media (max-width:700px){.g-cover{gap:18px;padding-top:30px}.g-cover>svg{width:96px;height:96px}.g-cover h1{width:130px}}
@@ -303,7 +303,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني بالبني ونقط حروفه خضرا، وتحته «تعليم متمكن» بخط الرقعة بالحبر (أسود)، وتحتهم فاصل أخضر. وفي الصفحة الرئيسية الاسم مكتوب على الورق على طول، من غير صندوق.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني بالبني (هو ونقط حروفه)، وتحته «تعليم متمكن» بخط الرقعة بالحبر (أسود)، وتحتهم فاصل أخضر. وفي الصفحة الرئيسية الاسم مكتوب على الورق على طول، من غير صندوق.</p>
   <div class="g-marks">
     <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
     <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>

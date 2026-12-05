@@ -396,12 +396,12 @@ a.tile:not(.video){--acc:var(--brand)}
 .hero.home h1{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .hero.home h1{width:min(236px,60vw);aspect-ratio:786/590;background:var(--brand);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
 /* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني.
-   الألوان (طلب المعلم ٥ ديسمبر): «بيان» بني، و«تعليم متمكن» حبر (أسود)، والفاصل اللي تحتهم أخضر نخيلي */
+   الألوان (طلب المعلم ٥ ديسمبر): «بيان» بني بنقطها، و«تعليم متمكن» حبر (أسود)، والفاصل اللي تحتهم أخضر نخيلي */
 .hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:26px;line-height:1.5;color:var(--ink);margin-top:10px}
 /* هيدر الرئيسية مفتوح من غير صندوق (اختيار المعلم، التصميم ١): «بيان» على خلفية الصفحة على طول، ونقط حروفها خضرا */
 .hero.home{background:none;border:0;border-radius:0;overflow:visible;padding-block:30px 8px}
 .hero.home::before{display:none}
-.hero.home h1::after{content:"";position:absolute;inset:0;background:var(--palm);-webkit-mask:url(../img/bayan-dots.png) center/contain no-repeat;mask:url(../img/bayan-dots.png) center/contain no-repeat}
+.hero.home h1::after{content:"";position:absolute;inset:0;background:var(--brand);-webkit-mask:url(../img/bayan-dots.png) center/contain no-repeat;mask:url(../img/bayan-dots.png) center/contain no-repeat}
 
 /* توقيع المنصة آخر الصفحة الرئيسية: نقط كلمة «بيان» وتحتها الاسم والشعار */
 .sig{margin:34px 0 4px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
