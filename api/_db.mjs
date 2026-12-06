@@ -50,6 +50,16 @@ export function ensureTable(){
     await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS place TEXT`;
     // «أخبر المعلم باسمك» تحت رد المعلم الآلي (اختياري): الاسم بيتحط جنب كل أسئلة الطالب من نفس الجهاز
     await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS name TEXT`;
+    // رد المعلم على «قول ملاحظاتك» و«رأيك في بيان؟» (طلب المعلم ٦ ديسمبر): بيظهر للطالب على نفس الجهاز أول ما يفتح المنصة، زي التصحيحات
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reply TEXT`;
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ`;
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ`;
+    // رقم ثابت لكل جهاز («طالب ١، ٢…») في صفحة الإحصائيات، واحد في رسايل المعلم الآلي وفي ملاحظات الطلاب.
+    // الرقم بيتحفظ أول مرة الجهاز يظهر في الصفحة، فبيفضل ثابت مهما بعت بعدين (studentNumbers في stats.mjs)
+    await sql`CREATE TABLE IF NOT EXISTS student_no (
+      device TEXT PRIMARY KEY,
+      num INTEGER NOT NULL
+    )`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;

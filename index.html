@@ -121,7 +121,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name.value.trim()) window.Opine?.setName(name.value);
         msg.value = "";
-        st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك."; st.className = "fbk-status good";
+        st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك." + (window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : ""); st.className = "fbk-status good";
       })
       .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية."; st.className = "fbk-status bad"; })
       .finally(() => { send.disabled = false; });

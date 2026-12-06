@@ -44,7 +44,9 @@
       .then(({ ok, j }) => {
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name) setName(name);
-        form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span>وصل رأيك للمعلم، شكرًا!</div>`;
+        // المعلم يقدر يرد من صفحة الإحصائيات، والرد بيظهر على نفس الجهاز (track.js)
+        const hint = window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : "";
+        form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span><span>وصل رأيك للمعلم، شكرًا!${hint}</span></div>`;
       })
       .catch(err => {
         st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية.";
