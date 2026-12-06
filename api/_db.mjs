@@ -54,6 +54,11 @@ export function ensureTable(){
     await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reply TEXT`;
     await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ`;
     await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ`;
+    // الطالب رد على رد المعلم (أو على تصحيحه) من مربع «رد من المعلم» (طلب المعلم ٧ ديسمبر): رسالته بتتحفظ رسالة جديدة هنا،
+    // ومعاها هي بترد على إيه: re_kind (reply = رد على رسالة في الجدول ده، correction = تصحيح في tutor_log)، re_id، وre_text نص المعلم ساعتها
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS re_kind TEXT`;
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS re_id BIGINT`;
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS re_text TEXT`;
     // رقم ثابت لكل جهاز («طالب ١، ٢…») في صفحة الإحصائيات، واحد في رسايل المعلم الآلي وفي ملاحظات الطلاب.
     // الرقم بيتحفظ أول مرة الجهاز يظهر في الصفحة، فبيفضل ثابت مهما بعت بعدين (studentNumbers في stats.mjs)
     await sql`CREATE TABLE IF NOT EXISTS student_no (

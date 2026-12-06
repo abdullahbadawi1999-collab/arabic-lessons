@@ -164,7 +164,7 @@ export default async function handler(req, res){
   const costCard = (b, label) => `<div class="card"><b>${b.n ? money(b.usd) : "—"}</b><span>${label}${b.n ? ` · ${egp(b.usd)} · ${AR(b.n)} سؤال` : ""}</span></div>`;
 
   // ===== ملاحظات الطلاب («قول ملاحظاتك» في الصفحة الرئيسية، و«رأيك في بيان؟» بعد المجموعات) =====
-  const notes = await sql`SELECT id, ts, device, name, message, place, reply, seen_at FROM feedback
+  const notes = await sql`SELECT id, ts, device, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback
     WHERE device IS NULL OR device NOT LIKE 'claude-test%' ORDER BY ts DESC LIMIT 200`;
 
   // ===== رقم كل طالب («طالب ١، ٢…»): واحد في رسايل المعلم الآلي وفي الملاحظات، وثابت لنفس الجهاز =====
@@ -219,11 +219,12 @@ export default async function handler(req, res){
     <p class="note">«بدأها» يعني دخل المجموعة، و«خلّصها» يعني جاوب على كل أسئلتها، ودرجته جنبها (تسجيل «خلّصها» والدرجات شغال من ١٢ نوفمبر).</p>
     ${todayIds.length ? todayIds.map(lessonToday).join("") : `<p class="note">النهارده لسه محدش فتح أي درس.</p>`}
     <h2>ملاحظات الطلاب</h2>
-    <p class="note">اللي الطلاب كتبوه في «قول ملاحظاتك» في الصفحة الرئيسية، وفي «رأيك في بيان؟» بعد كل مجموعة، الأحدث فوق. وجنب كل رسالة اتبعتت منين. «طالب ١، ٢…» هو نفس رقم الطالب في رسايل المعلم الآلي. وتقدر ترد على أي رسالة: ردك بيظهر للطالب أول ما يفتح المنصة من نفس الجهاز.</p>
+    <p class="note">اللي الطلاب كتبوه في «قول ملاحظاتك» في الصفحة الرئيسية، وفي «رأيك في بيان؟» بعد كل مجموعة، الأحدث فوق. وجنب كل رسالة اتبعتت منين. «طالب ١، ٢…» هو نفس رقم الطالب في رسايل المعلم الآلي. وتقدر ترد على أي رسالة: ردك بيظهر للطالب أول ما يفتح المنصة من نفس الجهاز، وتحته خانة يرد بيها عليك. ورده بيوصلك هنا رسالة جديدة («رد على ردك» أو «رد على تصحيحك») وفوقها كلامك اللي بيرد عليه.</p>
     ${notes.length ? notes.map(n => {
       const canReply = n.device && n.device !== "anon";
       return `<div class="chat" id="f${n.id}"><div class="chat-meta"><b>${who(n.device, n.name)}</b>${n.place ? ` · ${esc(n.place)}` : ""} · <span>${esc(when(n.ts))}</span>${n.reply ? ` · <span class="tag">${n.seen_at ? "رديت والطالب شاف ردك" : "رديت"}</span>` : ""}</div>
-      <div class="msg me">${text(n.message)}</div>
+      ${n.re_text ? `<div class="msg fix"><span>${n.re_kind === "correction" ? "بيرد على تصحيحك:" : "بيرد على ردك:"}</span>${text(n.re_text)}${n.re_kind === "reply" && n.re_id ? `<i><a href="#f${n.re_id}">رسالته اللي رديت عليها</a></i>` : ""}</div>` : ""}
+      <div class="msg me">${n.re_text ? "<span>رده:</span>" : ""}${text(n.message)}</div>
       ${n.reply ? `<div class="msg fix"><span>ردك:</span>${text(n.reply)}<i>${n.seen_at ? "الطالب شافه " + esc(when(n.seen_at)) : "لسه الطالب ما شافهوش"}</i></div>` : ""}
       ${canReply ? `<details class="fx"><summary>${n.reply ? "عدّل الرد أو امسحه" : "رد على الطالب"}</summary>
         <form method="post" action="#f${n.id}">${hidden}${showAll ? `<input type="hidden" name="all" value="1">` : ""}<input type="hidden" name="action" value="reply"><input type="hidden" name="fid" value="${n.id}">
