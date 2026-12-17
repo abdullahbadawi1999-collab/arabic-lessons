@@ -4,7 +4,11 @@
 // بيطلع عن طريق /api/auth?op=me، اللي بيشيل الكوكي بتاعته أول ما يفتح أي صفحة.
 // طريقة التوقيع لازم تفضل زي api/_auth.mjs بالظبط.
 import { next } from "@vercel/functions";
-import { isClosed, CLOSED_MSG } from "./api/_closed.mjs";
+// قفل المنصة على الطلاب: لازم يبقى زي CLOSED_FOR_STUDENTS في api/_closed.mjs بالظبط (لو اتغيّر هنا يتغيّر هناك).
+// مكتوب هنا تاني لأن Vercel مبيشغّلش الـ middleware لو استورد ملف من api/.
+const CLOSED_FOR_STUDENTS = true;
+const CLOSED_MSG = "المنصة مقفولة شوية. هترجع قريب إن شاء الله.";
+const isClosed = () => CLOSED_FOR_STUDENTS && (process.env.VERCEL_ENV === "production" || process.env.BAYAN_FORCE_CLOSED === "1");
 
 export const config = {
   runtime: "nodejs",
