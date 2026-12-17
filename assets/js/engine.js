@@ -4,6 +4,8 @@ document.title = "درس " + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
 const app = document.getElementById("app");
+// الأماكن اللي الطالب ليه فيها محادثة مع المعلم الآلي في الدرس ده (tutor.js)
+window.BayanTutor?.spots(L.id);
 const AR = "٠١٢٣٤٥٦٧٨٩";
 const ar = n => String(n).replace(/\d/g, d => AR[d]);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -65,20 +67,23 @@ const TUTOR_ON = TUTOR_LIVE || !!tutorOverride;
 const plain = s => String(s ?? "").replace(/\[\[|\]\]|\*\*|[{}]/g, "").replace(/_{3,}/g, "____");
 const TUTOR = {};
 let tutorN = 0;
-function tutorBox(context, place){
+// spot: مكان الصندوق في الدرس (ثابت)، وtitle: اسمه اللي بيظهر للطالب في صفحة «محادثاتي». المحادثة بتتحفظ بيهم (tutor.js)
+const spotHash = s => (window.BayanTutor ? window.BayanTutor.hash(s) : "");
+function tutorBox(context, place, spot, title){
   if (!TUTOR_ON) return "";
   const key = "t" + (++tutorN);
-  TUTOR[key] = { context, place, history: [] };
-  return `<div class="tutor" id="${key}"><button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}">اسأل المعلم الآلي</button></div>`;
+  TUTOR[key] = { context, place, spot, title, history: [], thread: null };
+  return `<div class="tutor" id="${key}"><button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${spot ? ` data-spot="${esc(spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, spot) : "اسأل المعلم الآلي"}</button></div>`;
 }
 function tutorOpen(key){
   document.getElementById(key).innerHTML = `<div class="tutor-chat enter">
-      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو فقط · تصل أسئلتك إلى معلمك</span></div>
+      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">لم أفهم، اشرح لي بطريقة أسهل</button></div>
       <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="اكتب سؤالك هنا"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">أرسل</button></div>
     </div>`;
   document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
+  window.BayanTutor?.restore(document.getElementById(key), TUTOR[key], L.id); // محادثته السابقة هنا (لو فيه)
 }
 const bubble = (who, html) => `<div class="tmsg ${who}">${html}</div>`;
 async function tutorSend(key, text){
@@ -94,11 +99,15 @@ async function tutorSend(key, text){
   let reply;
   try {
     const r = await fetch(TUTOR_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context: st.context, history: st.history, message: text }) });
+      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context: st.context, history: st.history, message: text,
+        spot: st.spot, spotTitle: st.title, thread: st.thread || "" }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.reply) throw new Error(data.error || "");
     reply = data.reply;
     st.history.push({ role: "user", text }, { role: "assistant", text: reply });
+    // المحادثة اتحفظت على السيرفر (tutor.js): السؤال الجاي في نفس المحادثة
+    st.thread = data.thread || st.thread;
+    window.BayanTutor?.remember(L.id, st.spot);
   } catch (e) {
     reply = null;
     // رسالة الدالة لو رجعت رد، غير كده (النت قاطع مثلًا) رسالة عامة بالعربي
@@ -172,7 +181,7 @@ function discover(i){
       <div class="actions"><button class="btn" data-act="dnext" data-focus>أكمل</button>${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}</div></div>`;
   } else if (s.type === "rule") {
     inner = `<div class="stage" style="margin-top:4px">${esc(s.stage)}</div>${ruleCard(s)}
-      ${tutorBox(`الطالب بيقرا بطاقة القاعدة دي (مرحلة «${plain(s.stage)}»):\n${plain(s.title)}\n${s.lines.map(l => "- " + plain(l)).join("\n")}`, "rule")}
+      ${tutorBox(`الطالب بيقرا بطاقة القاعدة دي (مرحلة «${plain(s.stage)}»):\n${plain(s.title)}\n${s.lines.map(l => "- " + plain(l)).join("\n")}`, "rule", "rule:" + spotHash(s.title), "تحت القاعدة: " + plain(s.title))}
       <div class="actions"><button class="btn" data-act="dnext" data-focus>حسنًا، أكمل</button><button class="btn ghost" data-act="dprev">رجوع</button></div>`;
   } else {
     D.order = shuffle(s.options.map((o, k) => k));
@@ -267,7 +276,7 @@ function examView(i){
       <div class="xmodel" id="xm${pi}" hidden>
         <div class="fb good"><b class="h">الإجابة النموذجية</b>${lines(p.answer)}</div>
         <div class="explain"><span class="lbl">لماذا؟</span>${lines(p.explain)}</div>
-        ${tutorBox(`الطالب بيحل نموذج امتحان.\nالفقرة: «${plain(e.passage)}»\nالسؤال (${plain(p.label)}): ${plain(p.prompt)}\nالإجابة النموذجية:\n${p.answer.map(plain).join("\n")}\nالشرح اللي قدامه:\n${p.explain.map(plain).join("\n")}`, "exam")}
+        ${tutorBox(`الطالب بيحل نموذج امتحان.\nالفقرة: «${plain(e.passage)}»\nالسؤال (${plain(p.label)}): ${plain(p.prompt)}\nالإجابة النموذجية:\n${p.answer.map(plain).join("\n")}\nالشرح اللي قدامه:\n${p.explain.map(plain).join("\n")}`, "exam", `exam:${e.id}:${pi}`, `نموذج امتحان: ${plain(e.title)} (${plain(p.label)})`)}
       </div>
     </div>`).join("")}
     <div class="actions">
@@ -347,7 +356,9 @@ function qAnswer(k){
     ok ? "الطالب جاوب صح." : `الطالب اختار: ${plain(q.options[k].t)} (غلط)، والتعليق اللي ظهرله: ${plain(q.options[k].fb)}`,
     `الشرح اللي ظهرله: ${plain(q.explain)}`,
     q.rule ? `القاعدة: ${plain(q.rule)}` : ""
-  ].filter(Boolean).join("\n"), "drill"));
+  ].filter(Boolean).join("\n"), "drill",
+    "q:" + (q.id ? Z.g.id + "." + q.id : spotHash(q.stem + (q.sentence || ""))),
+    "سؤال تدريب: " + plain(q.stem) + (q.sentence ? " " + plain(q.sentence) : "")));
   const last = Z.i >= Z.list.length - 1;
   document.getElementById("qact").innerHTML = `<button class="btn" data-act="qnext" data-focus>${last && (Z.reviewStarted || !Z.wrong.length) ? "اعرض النتيجة" : "التالي"}</button>`;
   document.querySelector('[data-act="qnext"]').focus({ preventScroll: true });

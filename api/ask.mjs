@@ -1,7 +1,7 @@
 // «اسأل المعلم الآلي»: الموقع بيبعت هنا سؤال الطالب ومعاه اللي قدامه في الدرس (القاعدة أو السؤال أو الإجابة النموذجية)،
 // والدالة دي بتكلّم Claude بالمفتاح السري (ANTHROPIC_API_KEY في إعدادات Vercel) وترجّع الرد. المفتاح عمره ما بيوصل للمتصفح.
 import Anthropic from "@anthropic-ai/sdk";
-import { logEvent, logTutor, cors } from "./_db.mjs";
+import { sql, ensureTable, LESSONS, logEvent, logTutor, cors } from "./_db.mjs";
 import { requireStudent } from "./_auth.mjs";
 
 const client = new Anthropic();
@@ -223,6 +223,49 @@ function tooMany(ip){
 
 const clip = (s, n) => String(s ?? "").slice(0, n);
 
+/* ---------- محادثات الطالب المحفوظة (طلب المعلم ١٧ ديسمبر بالليل) ----------
+   كل سؤال بيتسجّل في tutor_log برقم محادثته (thread) ومكانه (spot). الطالب بيشوف محادثاته هو بس (student_id من كوكي الدخول):
+   - op=spots: الأماكن اللي ليه فيها محادثة في درس (عشان زرار المعلم الآلي يبقى «أكمل محادثتك»)
+   - op=thread: محادثة واحدة، برقمها أو بآخر محادثة في مكان معيّن، ومعاها تصحيحات المعلم
+   - op=list: كل محادثاته لصفحة «محادثاتي» (chats.html)
+   الأسئلة القديمة اللي قبل كده مالهاش thread: كل سؤال منها محادثة لوحده رقمها r ورقم الصف. */
+const THREAD_RE = /^[a-z0-9]{2,40}$/; // r5 لأقدم سؤال، وc وبعدها ١٥ حرف للجديد
+const newThread = () => "c" + crypto.randomUUID().replace(/-/g, "").slice(0, 15);
+const PLACE_TITLE = { home: "الصفحة الرئيسية", rule: "تحت القاعدة", drill: "في التدريبات", exam: "نموذج امتحان" };
+const lessonTitle = id => (!id || id === "home" ? "الصفحة الرئيسية" : LESSONS[id] || id);
+async function chats(op, body, me, res){
+  res.setHeader("Cache-Control", "no-store");
+  if (!sql) return res.status(500).json({ error: "تعذّر تحميل المحادثات الآن." });
+  await ensureTable();
+  if (op === "spots") {
+    const rows = await sql`SELECT DISTINCT spot FROM tutor_log WHERE student_id = ${me} AND lesson = ${clip(body?.lessonId, 64)} AND spot IS NOT NULL AND thread IS NOT NULL`;
+    return res.status(200).json({ spots: rows.map(r => r.spot) });
+  }
+  if (op === "thread") {
+    let t = clip(body?.thread, 40);
+    if (!t && body?.spot) {
+      const [row] = await sql`SELECT thread FROM tutor_log WHERE student_id = ${me} AND lesson = ${clip(body?.lessonId, 64)} AND spot = ${clip(body.spot, 64)} AND thread IS NOT NULL ORDER BY ts DESC LIMIT 1`;
+      t = row?.thread || "";
+    }
+    const rows = THREAD_RE.test(t) ? await sql`SELECT id, ts, lesson, place, spot, spot_title, context, message, reply, correction FROM tutor_log
+      WHERE student_id = ${me} AND COALESCE(thread, 'r' || id::text) = ${t} ORDER BY ts DESC LIMIT 40` : [];
+    if (!rows.length) return res.status(200).json({ thread: null, messages: [] });
+    rows.reverse();
+    const last = rows[rows.length - 1];
+    return res.status(200).json({ thread: t, lesson: last.lesson || "home", lessonTitle: lessonTitle(last.lesson), place: last.place || "home", spot: last.spot, title: last.spot_title || PLACE_TITLE[last.place] || "",
+      context: last.context || "", messages: rows.map(r => ({ q: r.message, a: r.reply, fix: r.correction || null, ts: r.ts })) });
+  }
+  if (op === "list") {
+    const rows = await sql`SELECT COALESCE(thread, 'r' || id::text) AS t, MAX(ts) AS last, COUNT(*)::int AS n, COUNT(correction)::int AS fixes,
+        (array_agg(message ORDER BY ts))[1] AS first, (array_agg(lesson ORDER BY ts DESC))[1] AS lesson,
+        (array_agg(place ORDER BY ts DESC))[1] AS place, (array_agg(spot_title ORDER BY ts DESC))[1] AS title
+      FROM tutor_log WHERE student_id = ${me} GROUP BY 1 ORDER BY 2 DESC LIMIT 150`;
+    return res.status(200).json({ chats: rows.map(r => ({ thread: r.t, lesson: r.lesson || "home", lessonTitle: lessonTitle(r.lesson), title: r.title || PLACE_TITLE[r.place] || "",
+      first: clip(r.first, 160), n: r.n, fixes: r.fixes, last: r.last })) });
+  }
+  return res.status(400).json({ error: "op?" });
+}
+
 export default async function handler(req, res){
   cors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
@@ -231,10 +274,14 @@ export default async function handler(req, res){
   // المعلم الآلي للطلاب اللي داخلين بكودهم بس (ده كمان بيقفل تكلفته قدام أي حد بره المنصة)
   const s = await requireStudent(req, res);
   if (!s) return;
-  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "أرسلت أسئلة كثيرة، حاول مرة أخرى بعد قليل." });
-
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  const op = String(req.query?.op || body?.op || "");
+  if (op) {
+    try { return await chats(op, body, s.studentId, res); }
+    catch (e) { console.error("chats:", e.message); return res.status(500).json({ error: "تعذّر تحميل المحادثات الآن." }); }
+  }
+  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "أرسلت أسئلة كثيرة، حاول مرة أخرى بعد قليل." });
   const message = clip(body?.message, 600).trim();
   if (!message) return res.status(400).json({ error: "اكتب سؤالك أولًا." });
   const lesson = clip(body?.lesson, 100);
@@ -243,6 +290,8 @@ export default async function handler(req, res){
     .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string")
     .map(m => ({ role: m.role, content: clip(m.text, 1500) }));
   while (history.length && history[0].role !== "user") history.shift();
+  // المحادثة اللي السؤال ده منها: نفس الرقم لو الطالب بيكمّل، ورقم جديد لو أول سؤال
+  const thread = THREAD_RE.test(String(body?.thread || "")) ? body.thread : newThread();
 
   // نعدّ السؤال، ونصه ورده بيتحفظوا تحت في tutor_log عشان المعلم يشوفهم
   logEvent({ device: s.device, studentId: s.studentId, kind: "tutor", lesson: body?.lessonId, detail: body?.place }).catch(e => console.error("log:", e.message));
@@ -269,9 +318,9 @@ export default async function handler(req, res){
     const u = response.usage || {};
     // اللي بيتسجّل: التوكنز «بسعرها» عشان التكلفة في الإحصائيات تطلع صح: الكتابة في الـ cache بـ ١٫٢٥ من السعر، والقراية منه بـ ٠٫٠٥ (Opus 5.5)
     const inputTokens = (u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0);
-    try { await logTutor({ device: s.device, studentId: s.studentId, name: s.student.name, lesson: body?.lessonId, place: body?.place, context, message, reply, model: response.model, inputTokens, outputTokens: u.output_tokens }); }
+    try { await logTutor({ device: s.device, studentId: s.studentId, name: s.student.name, lesson: body?.lessonId, place: body?.place, context, message, reply, model: response.model, inputTokens, outputTokens: u.output_tokens, thread, spot: body?.spot, spotTitle: body?.spotTitle }); }
     catch (e) { console.error("tutor_log:", e.message); }
-    return res.status(200).json({ reply });
+    return res.status(200).json({ reply, thread });
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "المعلم الآلي مشغول الآن، حاول مرة أخرى بعد دقيقة." });
     if (error instanceof Anthropic.AuthenticationError) { console.error("bad ANTHROPIC_API_KEY"); return res.status(500).json({ error: "المعلم الآلي غير متاح الآن." }); }

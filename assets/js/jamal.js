@@ -8,6 +8,8 @@ document.title = "درس " + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
 const app = document.getElementById("app");
+// الأماكن اللي الطالب ليه فيها محادثة مع المعلم الآلي في الدرس ده (tutor.js)
+window.BayanTutor?.spots(L.id);
 const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const md = s => s == null ? "" : esc(s)
@@ -93,18 +95,20 @@ function tutorBox(context, place, o){
   if (!TUTOR_ON) return "";
   o = o || {};
   const key = "t" + (++tutorN);
-  TUTOR[key] = { context, place, history: [], chip: o.chip };
-  return `<div class="tutor" id="${key}"${o.hidden ? " hidden" : ""}>${o.lead ? `<p class="tutor-lead">${esc(o.lead)}</p>` : ""}<button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}">اسأل المعلم الآلي</button></div>`;
+  // o.spot: مكان الصندوق (ثابت)، وo.title: اسمه اللي بيظهر للطالب في صفحة «محادثاتي». المحادثة بتتحفظ بيهم (tutor.js)
+  TUTOR[key] = { context, place, history: [], chip: o.chip, spot: o.spot, title: o.title, thread: null };
+  return `<div class="tutor" id="${key}"${o.hidden ? " hidden" : ""}>${o.lead ? `<p class="tutor-lead">${esc(o.lead)}</p>` : ""}<button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${o.spot ? ` data-spot="${esc(o.spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, o.spot) : "اسأل المعلم الآلي"}</button></div>`;
 }
 function tutorOpen(key){
   const st = TUTOR[key];
   document.getElementById(key).innerHTML = `<div class="tutor-chat enter">
-      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة مواطن الجمال فقط · تصل أسئلتك إلى معلمك</span></div>
+      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة مواطن الجمال فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">${esc(st.chip || "لم أفهم، اشرح لي بطريقة أسهل")}</button></div>
       <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="اكتب سؤالك، أو موطن جمال وجدته"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">أرسل</button></div>
     </div>`;
   document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
+  window.BayanTutor?.restore(document.getElementById(key), st, L.id); // محادثته السابقة هنا (لو فيه)
 }
 const bubble = (who, html) => `<div class="tmsg ${who}">${html}</div>`;
 async function tutorSend(key, text){
@@ -121,11 +125,15 @@ async function tutorSend(key, text){
   try {
     const context = typeof st.context === "function" ? st.context() : st.context;
     const r = await fetch(TUTOR_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context, history: st.history, message: text }) });
+      body: JSON.stringify({ lesson: L.title, lessonId: L.id, place: st.place, device: window.deviceId, name: window.Opine?.name() || "", context, history: st.history, message: text,
+        spot: st.spot, spotTitle: st.title, thread: st.thread || "" }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.reply) throw new Error(data.error || "");
     reply = data.reply;
     st.history.push({ role: "user", text }, { role: "assistant", text: reply });
+    // المحادثة اتحفظت على السيرفر (tutor.js): السؤال الجاي في نفس المحادثة
+    st.thread = data.thread || st.thread;
+    window.BayanTutor?.remember(L.id, st.spot);
   } catch (e) {
     reply = null;
     // رسالة الدالة لو رجعت رد، غير كده (النت قاطع مثلًا) رسالة عامة بالعربي
@@ -217,7 +225,7 @@ function home(){
       <span class="tx"><b>الملخص</b><span>ملف ملخص الدرس (PDF)</span></span>
     </a>` : ""}
   </div>
-  ${tutorBox(homeContext, "rule", { lead: "هل لديك سؤال في مواطن الجمال؟", chip: "كيف أستخرج مواطن الجمال من بيت؟" })}
+  ${tutorBox(homeContext, "rule", { lead: "هل لديك سؤال في مواطن الجمال؟", chip: "كيف أستخرج مواطن الجمال من بيت؟", spot: "lesson", title: "صفحة الدرس" })}
   <div class="foot"><a class="btn" href="./">→ العودة للرئيسية</a></div>`);
 }
 const isDone = i => !!(P.verses[L.verses[i].id] || {}).done;
@@ -333,7 +341,7 @@ function openSection(){
   flow().insertAdjacentHTML("beforeend", `<section class="card jsec enter" id="sec${n}">
       <div class="jsec-h"><span class="chip lv-brand">السؤال ${nth(n)}</span><h2>${esc(secTitle(sec))}</h2></div>
       <div id="secb${n}"></div>
-      ${tutorBox(() => secContext(n), "drill", { hidden: true })}
+      ${tutorBox(() => secContext(n), "drill", { hidden: true, spot: `v:${S.v.id}:s${n}`, title: `${vLabel(S.vi)} · ${secTitle(sec)}` })}
     </section>`);
   S.ii = 0;
   openItem();
@@ -431,7 +439,7 @@ function finish(btn){
       ${byKey.length ? `<ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc(secLabel(x.s))}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
       ${more.length ? `${byKey.length ? `<div class="kind jmore-h">وبالإضافة إلى ذلك:</div>` : ""}
       <ul class="jlist jmore">${more.map(m => `<li><span class="lb">${esc(m.label)}</span><p>${md(m.answer)}</p></li>`).join("")}</ul>` : ""}
-      ${tutorBox(endContext, "drill", { lead: `هل وجدت موطن جمال آخر في ${v.whole ? "النص" : "البيت"}؟ اكتبه للمعلم الآلي ليخبرك أهو صحيح أم لا.`, chip: "اشرح لي مواطن الجمال هذه بطريقة أسهل" })}
+      ${tutorBox(endContext, "drill", { spot: `v:${v.id}:end`, title: `${vLabel(S.vi)} · مواطن الجمال`, lead: `هل وجدت موطن جمال آخر في ${v.whole ? "النص" : "البيت"}؟ اكتبه للمعلم الآلي ليخبرك أهو صحيح أم لا.`, chip: "اشرح لي مواطن الجمال هذه بطريقة أسهل" })}
       <div class="actions" style="justify-content:center">
         ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>${nextT}</button>` : ""}
         ${asked ? `<button class="btn ghost" data-verse="${S.vi}">${v.whole ? "أعِد النص كله" : "أعِد البيت"}</button>` : ""}

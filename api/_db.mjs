@@ -103,6 +103,12 @@ export function ensureTable(){
     await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS student_id INTEGER`;
     await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS student_id INTEGER`;
     await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS student_id INTEGER`;
+    // محادثات الطالب مع المعلم الآلي (طلب المعلم ١٧ ديسمبر بالليل): كل سؤال بيتسجّل برقم محادثته (thread) ومكانه في الصفحة (spot)
+    // واسم المكان للطالب (spot_title)، عشان يرجع للمحادثة في نفس المكان أو من صفحة «محادثاتي» (chats.html)
+    await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS thread TEXT`;
+    await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS spot TEXT`;
+    await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS spot_title TEXT`;
+    await sql`CREATE INDEX IF NOT EXISTS tutor_log_student_ts ON tutor_log (student_id, ts)`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;
@@ -126,12 +132,13 @@ export async function logEvent({ device, studentId, kind, lesson, detail }){
   return true;
 }
 
-export async function logTutor({ device, studentId, name, lesson, place, context, message, reply, model, inputTokens, outputTokens }){
+export async function logTutor({ device, studentId, name, lesson, place, context, message, reply, model, inputTokens, outputTokens, thread, spot, spotTitle }){
   if (!sql) return false;
   await ensureTable();
   const int = n => (Number.isFinite(n) ? Math.round(n) : null);
-  await sql`INSERT INTO tutor_log (device, student_id, name, lesson, place, context, message, reply, model, input_tokens, output_tokens)
-    VALUES (${clip(device, 64)}, ${studentId ?? null}, ${clip(String(name || "").trim(), 80) || null}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 1500)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)})`;
+  // context بيتحفظ كله (لحد ٥٠٠٠ حرف زي اللي الدالة بتقبله)، عشان الطالب لما يكمّل محادثته من صفحة «محادثاتي» المعلم الآلي يلاقي نفس اللي كان قدامه
+  await sql`INSERT INTO tutor_log (device, student_id, name, lesson, place, context, message, reply, model, input_tokens, output_tokens, thread, spot, spot_title)
+    VALUES (${clip(device, 64)}, ${studentId ?? null}, ${clip(String(name || "").trim(), 80) || null}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 5000)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)}, ${clip(thread, 40)}, ${clip(spot, 64)}, ${clip(String(spotTitle || "").trim(), 120) || null})`;
   return true;
 }
 

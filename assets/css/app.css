@@ -527,3 +527,28 @@ a.tile:not(.video){--acc:var(--brand)}
 .who b{color:var(--ink)}
 .who-out{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer}
 .who + .sig{margin-top:12px}
+
+/* محادثات الطالب مع المعلم الآلي (tutor.js وchats.html، طلب المعلم ١٧ ديسمبر بالليل) */
+.tutor-all{color:var(--lv-exam);font-weight:700;text-decoration:none;white-space:nowrap}
+.tutor-all:hover{text-decoration:underline}
+.tutor-past{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px}
+.tutor-past .chip{border:0;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700}
+.tmsg.fix{background:var(--mint-soft);justify-self:end;border-inline-start:3px solid var(--mint)}
+.tmsg.fix span{display:block;font-size:12.5px;font-weight:700;color:var(--mint)}
+.hchats{border-inline-start-color:var(--lv-exam);background:color-mix(in srgb, var(--ink) 5%, var(--surface))}
+.hask + .hchats, .hchats + .fbk{margin-top:14px}
+.hchats .fbk-open{text-decoration:none;color:var(--ink)}
+.hchats .fbk-open .ic{background:var(--ink);color:var(--brand-ink)}
+.chats-intro{margin:4px 0 6px;font-size:14.5px}
+.chats-group{margin-top:22px}
+.chats-group h2{font-size:15px;font-weight:700;color:var(--brand);margin-bottom:10px}
+.chat + .chat{margin-top:12px}
+.chat .lesson{width:100%;font:inherit;text-align:start;cursor:pointer}
+.chat .lesson .tx b{font-size:16px}
+.chat .lesson .tx .q{display:block;color:var(--ink);font-size:14.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .lesson .tx .m{display:block;margin-top:4px}
+.chat .lesson .tx .m .fixed{color:var(--mint);font-weight:700}
+.chat .lesson .ar{flex:none;color:var(--muted);transition:transform .2s}
+.chat.open .lesson .ar{transform:rotate(180deg)}
+.chat-body{margin-top:8px}
+.chat-body .tutor-chat .actions{margin-top:10px}

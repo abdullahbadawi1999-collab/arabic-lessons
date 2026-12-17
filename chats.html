@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيان | محادثاتي مع المعلم الآلي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#F8F1E5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1510" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<!-- «محادثاتي مع المعلم الآلي» (طلب المعلم ١٧ ديسمبر بالليل): كل أسئلة الطالب للمعلم الآلي من الدروس والرئيسية،
+     متجمّعة بالدرس، والأحدث فوق. يفتح أي محادثة يقراها (ومعاها تصحيح المعلم لو فيه) ويكمّلها من هنا. البيانات من /api/ask (op=list وop=thread). -->
+<div class="wrap" id="app">
+  <div class="top">
+    <a class="icon-btn" href="./">→ الرئيسية</a>
+    <div class="name">محادثاتي مع المعلم الآلي</div>
+  </div>
+  <p class="note chats-intro">كل أسئلتك للمعلم الآلي محفوظة هنا، من الدروس ومن الصفحة الرئيسية. افتح أي محادثة لتقرأها أو تكملها.</p>
+  <div id="chats"><p class="note">جارٍ تحميل محادثاتك…</p></div>
+  <footer class="sig">بيان · تعليم متمكن</footer>
+</div>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/track.js"></script>
+<script src="assets/js/tutor.js"></script>
+<script>
+(function(){
+  "use strict";
+  const T = window.BayanTutor, box = document.getElementById("chats");
+  const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
+  const esc = T.esc, bubble = T.bubble;
+  const count = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالان" : ar(n) + (n <= 10 ? " أسئلة" : " سؤالًا");
+  const day = ts => { try { return new Date(ts).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (e) { return ""; } };
+  const meta = c => `${count(c.n)} · آخر سؤال ${esc(day(c.last))}${c.fixes ? ` · <span class="fixed">فيها تصحيح من المعلم</span>` : ""}`;
+  const CHATS = {};
+
+  function item(c){
+    CHATS[c.thread] = c;
+    return `<div class="chat" id="c-${esc(c.thread)}">
+      <button type="button" class="lesson" data-open="${esc(c.thread)}" aria-expanded="false">
+        <span class="tx"><b>${esc(c.title || "المعلم الآلي")}</b><span class="q">«${esc(c.first)}»</span><span class="m">${meta(c)}</span></span>
+        <span class="ar" aria-hidden="true">▾</span>
+      </button>
+      <div class="chat-body" hidden></div>
+    </div>`;
+  }
+  function list(chats){
+    if (!chats.length) {
+      box.innerHTML = `<div class="card" style="margin-top:18px"><h2 class="title">لا توجد محادثات بعد</h2>
+        <p class="body">عندما تسأل المعلم الآلي في أي درس أو في الصفحة الرئيسية، ستجد محادثتك محفوظة هنا، ويمكنك الرجوع إليها في أي وقت.</p>
+        <div class="actions"><a class="btn" href="./">العودة إلى الرئيسية</a></div></div>`;
+      return;
+    }
+    // متجمّعة بالدرس، والدرس اللي فيه آخر سؤال فوق
+    const groups = new Map();
+    chats.forEach(c => { if (!groups.has(c.lesson)) groups.set(c.lesson, { title: c.lessonTitle, items: [] }); groups.get(c.lesson).items.push(c); });
+    box.innerHTML = [...groups.values()].map(g => `<section class="chats-group"><h2>${esc(g.title)}</h2>${g.items.map(item).join("")}</section>`).join("");
+  }
+
+  async function open(id, btn){
+    const wrap = btn.closest(".chat"), body = wrap.querySelector(".chat-body");
+    const show = body.hidden;
+    body.hidden = !show; wrap.classList.toggle("open", show); btn.setAttribute("aria-expanded", String(show));
+    if (!show || body.dataset.ready) return;
+    body.dataset.ready = "1";
+    body.innerHTML = `<p class="note">جارٍ تحميل المحادثة…</p>`;
+    let d = null;
+    try { d = await T.call({ op: "thread", thread: id }); } catch (e) {}
+    if (!d || !d.thread) { body.innerHTML = `<p class="note">تعذّر تحميل المحادثة الآن. حاول مرة أخرى.</p>`; delete body.dataset.ready; return; }
+    const st = { d, history: T.historyOf(d.messages), busy: false };
+    body.innerHTML = `<div class="tutor-chat">
+        <div class="tutor-log" aria-live="polite">${T.pastHTML(d.messages)}</div>
+        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك لتكمل المحادثة"></textarea><button class="btn" type="button">أرسل</button></div>
+        ${d.lesson && d.lesson !== "home" ? `<div class="actions"><a class="btn ghost" href="lesson.html?id=${encodeURIComponent(d.lesson)}">افتح درس ${esc(d.lessonTitle)}</a></div>` : ""}
+      </div>`;
+    const input = body.querySelector(".tutor-input"), send = body.querySelector(".tutor-row .btn");
+    send.addEventListener("click", () => ask(st, body, id));
+    input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(st, body, id); } });
+  }
+
+  // إكمال المحادثة من هنا: نفس الدرس والمكان واللي كان قدام الطالب ساعتها (context المحفوظ)
+  async function ask(st, body, id){
+    const input = body.querySelector(".tutor-input"), send = body.querySelector(".tutor-row .btn"), log = body.querySelector(".tutor-log");
+    const text = input.value.trim();
+    if (!text || st.busy) return;
+    input.value = "";
+    log.insertAdjacentHTML("beforeend", bubble("me", esc(text)) + bubble("bot wait", "يكتب…"));
+    st.busy = true; send.disabled = true;
+    const d = st.d;
+    try {
+      const r = await T.call({ lesson: d.lessonTitle, lessonId: d.lesson, place: d.place, device: window.deviceId, context: d.context,
+        history: st.history.slice(-8), message: text, spot: d.spot || "", spotTitle: d.title, thread: d.thread });
+      if (!r.reply) throw new Error("");
+      st.history.push({ role: "user", text }, { role: "assistant", text: r.reply });
+      log.querySelector(".wait").outerHTML = bubble("bot", T.fmt(r.reply));
+      const c = CHATS[id];
+      if (c) { c.n++; c.last = new Date().toISOString(); body.closest(".chat").querySelector(".m").innerHTML = meta(c); }
+    } catch (e) {
+      log.querySelector(".wait").outerHTML = bubble("bot err", esc((e && e.message) || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
+    }
+    st.busy = false; send.disabled = false;
+  }
+
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-open]");
+    if (b) open(b.dataset.open, b);
+  });
+
+  if (!T.on()) { box.innerHTML = ""; return; }
+  T.call({ op: "list" })
+    .then(d => list(d.chats || []))
+    .catch(() => { box.innerHTML = `<p class="note">تعذّر تحميل محادثاتك الآن. حدِّث الصفحة.</p>`; });
+})();
+</script>
+</body>
+</html>
