@@ -3,8 +3,11 @@
     "api/ask.mjs": {
       "maxDuration": 60
     },
-    "api/stats.mjs": {
+    "api/admin.mjs": {
       "includeFiles": "lessons/*.json"
     }
-  }
+  },
+  "redirects": [
+    { "source": "/api/stats", "destination": "/api/admin", "permanent": false }
+  ]
 }

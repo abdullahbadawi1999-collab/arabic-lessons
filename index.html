@@ -39,6 +39,7 @@
   </section>
   <footer class="sig">بيان · تعليم متمكن</footer>
 </div>
+<script src="assets/js/auth.js"></script>
 <script src="assets/js/track.js"></script>
 <script src="assets/js/opine.js"></script>
 <script>
@@ -104,6 +105,8 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
   const msg = form.querySelector("#fbk-msg"), name = form.querySelector("#fbk-name"), send = form.querySelector("button"), st = form.querySelector(".fbk-status");
   // لو الطالب كتب اسمه قبل كده (هنا أو للمعلم الآلي أو تحت مجموعة) بيلاقيه مكتوب
   name.value = window.Opine?.name() || "";
+  // الطالب داخل بكوده (auth.js): المعلم بيعرفه من الكود، فخانة الاسم بتستخبى
+  if (window.BAYAN_AUTH) { name.previousElementSibling.remove(); name.remove(); name.value = ""; }
   open.addEventListener("click", () => {
     const show = form.hidden;
     form.hidden = !show; open.setAttribute("aria-expanded", String(show)); box.classList.toggle("on", show);
@@ -121,7 +124,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name.value.trim()) window.Opine?.setName(name.value);
         msg.value = "";
-        st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك." + (window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : ""); st.className = "fbk-status good";
+        st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك." + (window.BAYAN_AUTH ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : ""); st.className = "fbk-status good";
       })
       .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية."; st.className = "fbk-status bad"; })
       .finally(() => { send.disabled = false; });

@@ -1,13 +1,18 @@
 // عدّاد الزيارات: الموقع بيبعت هنا لما حد يفتح الصفحة الرئيسية أو درس أو مجموعة أو نموذج امتحان.
+// بيتسجّل باسم الطالب اللي داخل بكوده (كوكي الدخول)، ومن غير دخول مبيتسجّلش حاجة.
 import { logEvent, cors } from "./_db.mjs";
+import { getSession, bodyOf } from "./_auth.mjs";
 
 export default async function handler(req, res){
   cors(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-  let body = req.body;
-  // sendBeacon بيبعت النص كـ text/plain
-  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
-  try { await logEvent(body || {}); } catch (e) { console.error("hit:", e.message); }
+  // sendBeacon بيبعت النص كـ text/plain، وbodyOf بيفكّه
+  const body = bodyOf(req);
+  try {
+    const s = await getSession(req);
+    if (!s.ok) return res.status(401).end();
+    await logEvent({ ...body, device: s.device, studentId: s.studentId });
+  } catch (e) { console.error("hit:", e.message); }
   return res.status(204).end();
 }

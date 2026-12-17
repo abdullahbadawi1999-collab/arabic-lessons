@@ -22,7 +22,8 @@ const KEY = "lesson:" + L.id + ":v1";
 let P = { discoverDone: false, discoverAt: 0, groups: {}, tags: {} };
 try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 delete P.teacher; // كان بيتحفظ من وضع المعلم القديم
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+// t: وقت آخر حفظ. التقدّم بيتبعت كمان للسيرفر باسم الطالب (auth.js → BayanSync)، عشان يلاقيه على جهازه التاني
+const save = () => { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} window.BayanSync?.push(L.id, P); };
 
 /* ---------- الاكتشاف: تسطيح الشاشات ---------- */
 const FLAT = [];
@@ -474,8 +475,11 @@ home();
   const id = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9-]/gi, "");
   const app = document.getElementById("app");
   if (!id) { location.href = "./"; return; }
-  fetch("lessons/" + id + ".json", { cache: "no-cache" })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(L => L.type === "jamal" && window.startJamal ? window.startJamal(L) : start(L)) // درس مواطن الجمال ليه صفحة مختلفة (jamal.js)
+  // ملف الدرس وتقدّم الطالب من السيرفر بيتجابوا مع بعض، والأحدث (على الجهاز ولا على السيرفر) هو اللي بيكمّل منه
+  Promise.all([
+    fetch("lessons/" + id + ".json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    window.BayanSync ? window.BayanSync.pull(id) : null,
+  ])
+    .then(([L]) => L.type === "jamal" && window.startJamal ? window.startJamal(L) : start(L)) // درس مواطن الجمال ليه صفحة مختلفة (jamal.js)
     .catch(() => { app.innerHTML = '<div class="card" style="margin-top:24px"><h2 class="title">الدرس ده مش موجود</h2><p class="body">ارجع لقايمة الدروس واختار درس تاني.</p><div class="actions"><a class="btn" href="./">→ العودة للرئيسية</a></div></div>'; });
 })();

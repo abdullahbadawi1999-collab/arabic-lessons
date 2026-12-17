@@ -1,0 +1,92 @@
+// الدخول بالكود (طلب المعلم ١٧ ديسمبر). الملف ده بيتحمّل أول حاجة في index.html وlesson.html:
+// - على رابط GitHub القديم: بيحوّل للمنصة على Vercel (صفحة الدخول).
+// - على Vercel: بيسأل /api/auth?op=me «الطالب ده لسه مسموح له؟». لو اتوقف بتظهر شاشة «حسابك متوقف»، ولو جهازه اتمسح
+//   أو الكود اتغيّر بيرجع لصفحة الدخول. ولو تمام: window.student فيه اسمه وفصله، وفي آخر الرئيسية «مش انت؟ اخرج».
+// - BayanSync: تقدّم الطالب في الدروس بيتحفظ على السيرفر كمان (/api/progress)، عشان يلاقيه على جهازه التاني.
+(function(){
+  "use strict";
+  const HOME = "https://arabic-lessons-nine.vercel.app";
+  if (/github\.io$/.test(location.hostname)) {
+    const lesson = /lesson\.html$/.test(location.pathname) ? "/lesson.html" + location.search : "";
+    location.replace(HOME + (lesson ? "/login.html?next=" + encodeURIComponent(lesson) : "/"));
+    return;
+  }
+  // الطالب داخل بكود: خانات «اسمك» بتستخبى (opine.js والرئيسية)، والاسم بيتاخد من الكود
+  window.BAYAN_AUTH = location.protocol !== "file:";
+  if (!window.BAYAN_AUTH) return;
+
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const post = (path, body, keepalive) => fetch("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}), keepalive: !!keepalive });
+  const ready = fn => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+  const here = () => location.pathname + location.search;
+
+  function blocked(){
+    ready(() => {
+      const g = document.createElement("div");
+      g.className = "gate";
+      g.setAttribute("role", "alertdialog");
+      g.innerHTML = '<div class="card"><h2 class="title">حسابك متوقف</h2><p class="body">مش هتقدر تكمّل في المنصة دلوقتي. كلّم المعلم.</p></div>';
+      document.body.appendChild(g);
+      document.getElementById("app")?.setAttribute("inert", "");
+    });
+  }
+  function footer(st){
+    ready(() => {
+      const sig = document.querySelector("footer.sig");
+      if (!sig || document.querySelector(".who")) return;
+      sig.insertAdjacentHTML("beforebegin", `<p class="who">داخل باسم <b>${esc(st.name)}</b> · ${esc(st.cls)} · <button type="button" class="who-out">مش انت؟ اخرج</button></p>`);
+      document.querySelector(".who-out").addEventListener("click", () => {
+        post("auth?op=logout").catch(() => {}).finally(() => location.replace("/login.html"));
+      });
+    });
+  }
+
+  window.bayanMe = post("auth?op=me")
+    .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })))
+    .then(({ status, j }) => {
+      if (status === 200 && j.ok) {
+        window.student = { name: j.name, cls: j.cls };
+        try { if (j.device) localStorage.setItem("device:v1", j.device); } catch (e) {}
+        footer(window.student);
+        document.dispatchEvent(new CustomEvent("bayan:me", { detail: window.student }));
+        return window.student;
+      }
+      if (j.why === "blocked") { blocked(); return null; }
+      if (status === 401) location.replace("/login.html" + (here() !== "/" ? "?next=" + encodeURIComponent(here()) : ""));
+      return null; // مشكلة في السيرفر: الصفحة بتكمّل عادي
+    })
+    .catch(() => null);
+
+  /* ---------- التقدّم على السيرفر ---------- */
+  const KEY = id => "lesson:" + id + ":v1";
+  const readLocal = id => { try { return JSON.parse(localStorage.getItem(KEY(id)) || "null"); } catch (e) { return null; } };
+  const pending = {};
+  let timer = null;
+  function flush(keepalive){
+    clearTimeout(timer); timer = null;
+    for (const id of Object.keys(pending)) {
+      const data = pending[id]; delete pending[id];
+      post("progress", { op: "set", lesson: id, data }, keepalive).catch(function(){});
+    }
+  }
+  window.BayanSync = {
+    // قبل ما الدرس يبدأ: لو نسخة السيرفر أحدث من اللي على الجهاز بتتحط مكانها، ولو اللي على الجهاز أحدث بيتبعت. مش بيستنى أكتر من ٢٫٥ ثانية
+    pull(id){
+      const work = post("progress", { op: "get", lesson: id }).then(r => (r.ok ? r.json() : null)).then(j => {
+        // تقدّم قديم من قبل الأكواد ملوش وقت (t)، فبيتحسب ١: بيتبعت للسيرفر لو مفيش هناك حاجة، ومبيغلبش أي حفظ جديد
+        const local = readLocal(id), server = j && j.data;
+        const lt = local ? local.t || 1 : 0, st = server ? server.t || 1 : 0;
+        if (st > lt) { try { localStorage.setItem(KEY(id), JSON.stringify(server)); } catch (e) {} }
+        else if (lt > st) { pending[id] = local; flush(); }
+      }).catch(function(){});
+      return Promise.race([work, new Promise(r => setTimeout(r, 2500))]);
+    },
+    // بعد كل حفظ على الجهاز: بيتبعت بعد ثانيتين من آخر تغيير
+    push(id, data){
+      pending[id] = data;
+      clearTimeout(timer); timer = setTimeout(flush, 2000);
+    },
+  };
+  addEventListener("pagehide", () => flush(true));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(true); });
+})();

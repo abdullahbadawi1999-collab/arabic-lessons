@@ -61,7 +61,8 @@ function under(el){
 const KEY = "lesson:" + L.id + ":v1";
 let P = { verses: {} };
 try { const raw = localStorage.getItem(KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+// t: وقت آخر حفظ. التقدّم بيتبعت كمان للسيرفر باسم الطالب (auth.js → BayanSync)، عشان يلاقيه على جهازه التاني
+const save = () => { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} window.BayanSync?.push(L.id, P); };
 
 // back: «home» (صفحة الدرس) أو «drills» (التدريبات) أو «group» (أبيات المجموعة المفتوحة)
 function topbar(title, sub, back, extra){

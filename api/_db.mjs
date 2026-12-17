@@ -65,6 +65,44 @@ export function ensureTable(){
       device TEXT PRIMARY KEY,
       num INTEGER NOT NULL
     )`;
+    // ===== أكواد الطلاب (طلب المعلم ١٧ ديسمبر): المنصة مبتتفتحش غير بكود، والكود على جهازين بس =====
+    // class: 3A / 3B / 3C / 3D، و3Z لأي طالب من بره المدرسة، وTEST لأكواد التجربة (مش بتتعد في الإحصائيات)
+    // ver: بيزيد مع «كود جديد» من الإدارة، فأي دخول قديم بالكود القديم بيبطل
+    await sql`CREATE TABLE IF NOT EXISTS students (
+      id SERIAL PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      name_ar TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      class TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      ver INTEGER NOT NULL DEFAULT 1,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      last_seen TIMESTAMPTZ
+    )`;
+    // أجهزة كل طالب: device هو نفس الرقم العشوائي اللي الجهاز بيحفظه (device:v1)، فأسئلة الجهاز ورسايله القديمة بتتربط بالطالب.
+    // removed_at: المعلم مسح الجهاز من الإدارة، فبيطلع منه ومبيتحسبش من الجهازين
+    await sql`CREATE TABLE IF NOT EXISTS student_devices (
+      id SERIAL PRIMARY KEY,
+      student_id INTEGER NOT NULL REFERENCES students(id),
+      device TEXT NOT NULL,
+      label TEXT,
+      first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+      last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+      removed_at TIMESTAMPTZ
+    )`;
+    await sql`CREATE INDEX IF NOT EXISTS student_devices_student ON student_devices (student_id)`;
+    // تقدّم الطالب في كل درس (نفس اللي بيتحفظ على الجهاز)، عشان يلاقيه على جهازه التاني
+    await sql`CREATE TABLE IF NOT EXISTS progress (
+      student_id INTEGER NOT NULL REFERENCES students(id),
+      lesson TEXT NOT NULL,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (student_id, lesson)
+    )`;
+    // كل حدث وسؤال ورسالة بيتسجّل معاه الطالب. صفوف الأجهزة القديمة بتاخد الطالب أول ما يدخل بكوده من نفس الجهاز (linkDevice)
+    await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS student_id INTEGER`;
+    await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS student_id INTEGER`;
+    await sql`ALTER TABLE feedback ADD COLUMN IF NOT EXISTS student_id INTEGER`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;
@@ -79,21 +117,21 @@ export const costUSD = (model, inTok, outTok) => { const [i, o] = PRICES[model] 
 export const KINDS = ["visit", "lesson", "video", "discover", "group", "groupdone", "discoverdone", "exam", "tutor"];
 const clip = (s, n) => (s == null ? null : String(s).slice(0, n));
 
-export async function logEvent({ device, kind, lesson, detail }){
+export async function logEvent({ device, studentId, kind, lesson, detail }){
   if (!sql || !KINDS.includes(kind)) return false;
   const d = clip(device, 64);
   if (!d) return false;
   await ensureTable();
-  await sql`INSERT INTO events (device, kind, lesson, detail) VALUES (${d}, ${kind}, ${clip(lesson, 64)}, ${clip(detail, 64)})`;
+  await sql`INSERT INTO events (device, student_id, kind, lesson, detail) VALUES (${d}, ${studentId ?? null}, ${kind}, ${clip(lesson, 64)}, ${clip(detail, 64)})`;
   return true;
 }
 
-export async function logTutor({ device, name, lesson, place, context, message, reply, model, inputTokens, outputTokens }){
+export async function logTutor({ device, studentId, name, lesson, place, context, message, reply, model, inputTokens, outputTokens }){
   if (!sql) return false;
   await ensureTable();
   const int = n => (Number.isFinite(n) ? Math.round(n) : null);
-  await sql`INSERT INTO tutor_log (device, name, lesson, place, context, message, reply, model, input_tokens, output_tokens)
-    VALUES (${clip(device, 64)}, ${clip(String(name || "").trim(), 80) || null}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 1500)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)})`;
+  await sql`INSERT INTO tutor_log (device, student_id, name, lesson, place, context, message, reply, model, input_tokens, output_tokens)
+    VALUES (${clip(device, 64)}, ${studentId ?? null}, ${clip(String(name || "").trim(), 80) || null}, ${clip(lesson, 64)}, ${clip(place, 16)}, ${clip(context, 1500)}, ${clip(message, 600)}, ${clip(reply, 4000)}, ${clip(model, 64)}, ${int(inputTokens)}, ${int(outputTokens)})`;
   return true;
 }
 
