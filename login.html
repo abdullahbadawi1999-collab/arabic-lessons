@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بيان | ادخل الرمز</title>
+<title>بيان | أدخل الرمز</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,16 +20,16 @@
   <div class="unit">تعليم متمكن</div></div>
 
   <form class="card login" id="login" novalidate>
-    <label for="code" class="title">ادخل الرمز الذي استلمته من معلمك</label>
+    <label for="code" class="title">أدخل الرمز الذي استلمته من معلمك</label>
     <input id="code" name="code" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="الرمز" aria-describedby="login-st">
-    <button class="btn" type="submit">ادخل</button>
+    <button class="btn" type="submit">دخول</button>
     <p class="login-st" id="login-st" role="status" aria-live="polite"></p>
   </form>
 
   <div class="card login done" id="welcome" hidden>
     <h2 class="title"></h2>
     <p class="login-dev"></p>
-    <div class="actions"><a class="btn" id="go" href="./">يلا نبدأ</a></div>
+    <div class="actions"><a class="btn" id="go" href="./">ابدأ الآن</a></div>
   </div>
 
   <footer class="sig">بيان · تعليم متمكن</footer>
@@ -59,9 +59,9 @@
   // لو داخل خلاص على الجهاز ده، يكمّل على طول
   post("me").then(({ status, j }) => {
     if (status === 200 && j.ok) location.replace(next);
-    else if (j.why === "blocked") say("حسابك متوقف. كلّم المعلم.", true);
-    else if (j.why === "removed") say("الجهاز ده اتشال من حسابك. لو عايز تدخل منه، اكتب الكود تاني.", false);
-    else if (j.why === "changed") say("الكود بتاعك اتغيّر. اكتب الكود الجديد اللي أخدته من المعلم.", false);
+    else if (j.why === "blocked") say("حسابك موقوف. تواصل مع معلمك.", true);
+    else if (j.why === "removed") say("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فأدخل الرمز مرة أخرى.", false);
+    else if (j.why === "changed") say("تغيّر رمزك. أدخل الرمز الجديد الذي استلمته من معلمك.", false);
   }).catch(function(){});
 
   function say(t, bad){ st.textContent = t; st.className = "login-st" + (bad ? " bad" : ""); }
@@ -69,18 +69,18 @@
   form.addEventListener("submit", e => {
     e.preventDefault();
     const code = input.value.trim();
-    if (!code) { say("اكتب الكود الأول.", true); input.focus(); return; }
-    btn.disabled = true; say("لحظة…", false);
+    if (!code) { say("اكتب الرمز أولًا.", true); input.focus(); return; }
+    btn.disabled = true; say("انتظر لحظة…", false);
     post("login", { code, device: deviceId() }).then(({ status, j }) => {
       if (status !== 200 || !j.ok) throw new Error(j && j.error || "");
       try { if (j.device) localStorage.setItem("device:v1", j.device); } catch (e) {}
       form.hidden = true;
-      welcome.querySelector(".title").textContent = "أهلًا يا " + j.name;
-      welcome.querySelector(".login-dev").innerHTML = "الكود ده بيشتغل على <b>جهازين بس</b>، وده الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + ". متدّيش الكود بتاعك لحد.";
+      welcome.querySelector(".title").textContent = "أهلًا بك يا " + j.name;
+      welcome.querySelector(".login-dev").innerHTML = "هذا الرمز يعمل على <b>جهازين فقط</b>، وهذا هو الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + ". لا تُعطِ رمزك لأحد.";
       welcome.hidden = false;
       document.getElementById("go").focus();
     }).catch(err => {
-      say((err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش ندخّلك دلوقتي، اتأكد من النت وجرّب تاني.", true);
+      say((err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الدخول الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", true);
       btn.disabled = false; input.focus(); input.select();
     });
   });

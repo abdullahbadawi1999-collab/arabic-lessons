@@ -231,12 +231,12 @@ export default async function handler(req, res){
   // المعلم الآلي للطلاب اللي داخلين بكودهم بس (ده كمان بيقفل تكلفته قدام أي حد بره المنصة)
   const s = await requireStudent(req, res);
   if (!s) return;
-  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "كفاية كده لحد دلوقتي، جرّب تاني بعد شوية." });
+  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "أرسلت أسئلة كثيرة، حاول مرة أخرى بعد قليل." });
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   const message = clip(body?.message, 600).trim();
-  if (!message) return res.status(400).json({ error: "اكتب سؤالك الأول." });
+  if (!message) return res.status(400).json({ error: "اكتب سؤالك أولًا." });
   const lesson = clip(body?.lesson, 100);
   const context = clip(body?.context, 5000);
   const history = (Array.isArray(body?.history) ? body.history : []).slice(-8)
@@ -273,10 +273,10 @@ export default async function handler(req, res){
     catch (e) { console.error("tutor_log:", e.message); }
     return res.status(200).json({ reply });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "المعلم الآلي مشغول دلوقتي، جرّب تاني بعد دقيقة." });
-    if (error instanceof Anthropic.AuthenticationError) { console.error("bad ANTHROPIC_API_KEY"); return res.status(500).json({ error: "المعلم الآلي مش متاح دلوقتي." }); }
-    if (error instanceof Anthropic.APIError) { console.error(`API error ${error.status}:`, error.message); return res.status(502).json({ error: "المعلم الآلي مش متاح دلوقتي، جرّب تاني بعد شوية." }); }
+    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "المعلم الآلي مشغول الآن، حاول مرة أخرى بعد دقيقة." });
+    if (error instanceof Anthropic.AuthenticationError) { console.error("bad ANTHROPIC_API_KEY"); return res.status(500).json({ error: "المعلم الآلي غير متاح الآن." }); }
+    if (error instanceof Anthropic.APIError) { console.error(`API error ${error.status}:`, error.message); return res.status(502).json({ error: "المعلم الآلي غير متاح الآن، حاول مرة أخرى بعد قليل." }); }
     console.error(error);
-    return res.status(500).json({ error: "المعلم الآلي مش متاح دلوقتي." });
+    return res.status(500).json({ error: "المعلم الآلي غير متاح الآن." });
   }
 }

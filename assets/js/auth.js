@@ -25,7 +25,7 @@
       const g = document.createElement("div");
       g.className = "gate";
       g.setAttribute("role", "alertdialog");
-      g.innerHTML = '<div class="card"><h2 class="title">حسابك متوقف</h2><p class="body">مش هتقدر تكمّل في المنصة دلوقتي. كلّم المعلم.</p></div>';
+      g.innerHTML = '<div class="card"><h2 class="title">حسابك موقوف</h2><p class="body">لا يمكنك متابعة استخدام المنصة الآن. تواصل مع معلمك.</p></div>';
       document.body.appendChild(g);
       document.getElementById("app")?.setAttribute("inert", "");
     });
@@ -34,7 +34,7 @@
     ready(() => {
       const sig = document.querySelector("footer.sig");
       if (!sig || document.querySelector(".who")) return;
-      sig.insertAdjacentHTML("beforebegin", `<p class="who">داخل باسم <b>${esc(st.name)}</b> · ${esc(st.cls)} · <button type="button" class="who-out">مش انت؟ اخرج</button></p>`);
+      sig.insertAdjacentHTML("beforebegin", `<p class="who">مسجَّل باسم <b>${esc(st.name)}</b> · ${esc(st.cls)} · <button type="button" class="who-out">لستَ أنت؟ سجّل الخروج</button></p>`);
       document.querySelector(".who-out").addEventListener("click", () => {
         post("auth?op=logout").catch(() => {}).finally(() => location.replace("/login.html"));
       });

@@ -7,7 +7,7 @@ import { next } from "@vercel/functions";
 // قفل المنصة على الطلاب: لازم يبقى زي CLOSED_FOR_STUDENTS في api/_closed.mjs بالظبط (لو اتغيّر هنا يتغيّر هناك).
 // مكتوب هنا تاني لأن Vercel مبيشغّلش الـ middleware لو استورد ملف من api/.
 const CLOSED_FOR_STUDENTS = true;
-const CLOSED_MSG = "المنصة مقفولة شوية. هترجع قريب إن شاء الله.";
+const CLOSED_MSG = "المنصة مغلقة الآن لإضافات جديدة، وستفتح قريبًا.";
 const isClosed = () => CLOSED_FOR_STUDENTS && (process.env.VERCEL_ENV === "production" || process.env.BAYAN_FORCE_CLOSED === "1");
 
 export const config = {
@@ -65,7 +65,7 @@ export default async function middleware(request){
   if (url.pathname === "/login.html") return next();
   if (await valid(readCookie(request.headers.get("cookie"), COOKIE), process.env.SESSION_SECRET)) return next();
   if (/\.json$/i.test(url.pathname)) {
-    return new Response(JSON.stringify({ error: "لازم تدخل بالكود بتاعك الأول." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    return new Response(JSON.stringify({ error: "يجب أن تدخل برمزك أولًا." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
   const to = new URL("/login.html", url);
   const back = url.pathname + url.search;

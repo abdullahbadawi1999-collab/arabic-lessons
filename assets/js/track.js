@@ -45,39 +45,39 @@
   // الطالب يقدر يرد على رد المعلم أو تصحيحه من المربع نفسه (طلب المعلم ٧ ديسمبر): ردّه بيروح «ملاحظات الطلاب» في صفحة الإحصائيات
   // ومعاه هو بيرد على إيه، والمعلم يقدر يرد عليه تاني، فيظهرله المربع ده من جديد
   const reForm = (kind, rid) => '<form class="tnote-re" data-kind="' + kind + '" data-id="' + rid + '" novalidate>'
-    + '<label>عايز ترد على المعلم؟ <span>(اختياري)</span></label>'
+    + '<label>أتريد الرد على المعلم؟ <span>(اختياري)</span></label>'
     + '<textarea rows="2" maxlength="2000" placeholder="اكتب ردك هنا…" aria-label="ردك على المعلم"></textarea>'
-    + '<div class="tnote-re-row"><button class="btn ghost" type="submit">ابعت ردك</button><span class="tnote-re-st" role="status" aria-live="polite"></span></div></form>';
+    + '<div class="tnote-re-row"><button class="btn ghost" type="submit">أرسل ردك</button><span class="tnote-re-st" role="status" aria-live="polite"></span></div></form>';
   const studentName = () => { try { return localStorage.getItem("studentName:v1") || ""; } catch (e) { return ""; } };
   function sendRe(form){
     const ta = form.querySelector("textarea"), st = form.querySelector(".tnote-re-st"), b = form.querySelector("button"), text = ta.value.trim();
-    if (!text) { st.textContent = "اكتب ردك الأول."; st.className = "tnote-re-st bad"; ta.focus(); return Promise.resolve(false); }
-    b.disabled = true; ta.disabled = true; st.textContent = "بيتبعت…"; st.className = "tnote-re-st";
+    if (!text) { st.textContent = "اكتب ردك أولًا."; st.className = "tnote-re-st bad"; ta.focus(); return Promise.resolve(false); }
+    b.disabled = true; ta.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "tnote-re-st";
     return fetch(window.API_BASE + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device: id, name: studentName(), message: text, re: { kind: form.dataset.kind, id: Number(form.dataset.id) } }) })
       .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok || !j.ok) throw new Error(j && j.error || ""); }))
-      .then(() => { form.outerHTML = '<div class="tnote-re sent" role="status">✓ وصل ردك للمعلم.</div>'; return true; })
+      .then(() => { form.outerHTML = '<div class="tnote-re sent" role="status">✓ وصل ردك إلى المعلم.</div>'; return true; })
       .catch(err => {
-        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية.";
+        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.";
         st.className = "tnote-re-st bad"; b.disabled = false; ta.disabled = false; return false;
       });
   }
   function show(notes, replies){
     const box = document.createElement("div");
     box.className = "tnote-back";
-    const title = !notes.length ? "رد من المعلم" : !replies.length ? "تصحيح من المعلم" : "رسايل من المعلم";
+    const title = !notes.length ? "رد من المعلم" : !replies.length ? "تصحيح من المعلم" : "رسائل من المعلم";
     box.innerHTML = '<div class="tnote" role="dialog" aria-modal="true" aria-labelledby="tnote-h">'
       + '<h2 id="tnote-h">' + title + '</h2>'
-      + (replies.length ? '<p class="tnote-sub">المعلم قرا ' + (replies.length > 1 ? "رسايلك ليه، وردّ عليك:" : "رسالتك ليه، وردّ عليك:") + '</p>'
+      + (replies.length ? '<p class="tnote-sub">قرأ المعلم ' + (replies.length > 1 ? "رسائلك إليه، وردّ عليك:" : "رسالتك إليه، وردّ عليك:") + '</p>'
         + replies.map(r => '<div class="tnote-item">'
           + '<div class="tnote-q"><span>رسالتك:</span>' + md(r.message) + '</div>'
           + '<div class="tnote-fix"><span>رد المعلم:</span>' + md(r.reply) + '</div>' + reForm("reply", r.id) + '</div>').join("") : '')
-      + (notes.length ? '<p class="tnote-sub">المعلم راجع ' + (notes.length > 1 ? "أسئلة سألتها" : "سؤال سألته") + ' للمعلم الآلي، وكتبلك التصحيح ده:</p>'
+      + (notes.length ? '<p class="tnote-sub">راجع المعلم ' + (notes.length > 1 ? "أسئلة طرحتها" : "سؤالًا طرحته") + ' على المعلم الآلي، وكتب لك هذا التصحيح:</p>'
         + notes.map(n => '<div class="tnote-item">'
           + '<div class="tnote-q"><span>سؤالك' + (n.lesson ? " في درس «" + esc(n.lesson) + "»" : "") + ':</span>' + md(n.message) + '</div>'
           + (n.reply ? '<div class="tnote-bot"><span>رد المعلم الآلي:</span>' + md(n.reply) + '</div>' : '')
           + '<div class="tnote-fix"><span>تصحيح المعلم:</span>' + md(n.correction) + '</div>' + reForm("correction", n.id) + '</div>').join("") : '')
-      + '<div class="actions"><button class="btn tnote-ok" type="button">تمام، فهمت</button></div></div>';
+      + '<div class="actions"><button class="btn tnote-ok" type="button">حسنًا، فهمت</button></div></div>';
     document.body.appendChild(box);
     box.addEventListener("submit", function(e){ e.preventDefault(); sendRe(e.target); });
     const ok = box.querySelector(".tnote-ok");

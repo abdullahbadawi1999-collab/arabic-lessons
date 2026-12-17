@@ -27,9 +27,9 @@
   // place: الرسالة اتبعتت منين، زي «اسم الفاعل · متوسط · … · ٨ من ١٠»
   function box(place){
     return `<form class="opine enter" data-place="${esc(place)}" novalidate>
-      <div class="opine-head"><span class="ic" aria-hidden="true">${PEN}</span><div><b>رأيك في بيان؟</b><span>اختياري · رأيك بيوصل للمعلم على طول</span></div></div>
-      <textarea rows="2" maxlength="2000" placeholder="إيه اللي عجبك؟ وإيه اللي محتاج يتحسّن؟" aria-label="رأيك في منصة بيان"></textarea>
-      <div class="opine-row">${AUTH() ? "" : `<input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}">`}<button class="btn" type="submit">ابعت</button></div>
+      <div class="opine-head"><span class="ic" aria-hidden="true">${PEN}</span><div><b>ما رأيك في بيان؟</b><span>اختياري · يصل رأيك إلى المعلم مباشرة</span></div></div>
+      <textarea rows="2" maxlength="2000" placeholder="ما الذي أعجبك؟ وما الذي يحتاج إلى تحسين؟" aria-label="رأيك في منصة بيان"></textarea>
+      <div class="opine-row">${AUTH() ? "" : `<input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}">`}<button class="btn" type="submit">أرسل</button></div>
       <div class="opine-st" role="status" aria-live="polite"></div>
     </form>`;
   }
@@ -39,19 +39,19 @@
     e.preventDefault();
     const msg = form.querySelector("textarea"), nameIn = form.querySelector("input"), btn = form.querySelector("button"), st = form.querySelector(".opine-st");
     const text = msg.value.trim(), name = nameIn ? nameIn.value.trim() : "";
-    if (!text) { st.textContent = "اكتب رأيك الأول."; st.className = "opine-st bad"; msg.focus(); return; }
-    btn.disabled = true; st.textContent = "بيتبعت…"; st.className = "opine-st";
+    if (!text) { st.textContent = "اكتب رأيك أولًا."; st.className = "opine-st bad"; msg.focus(); return; }
+    btn.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "opine-st";
     post("/feedback", { device: window.deviceId, name, message: text, place: form.dataset.place })
       .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name) setName(name);
         // المعلم يقدر يرد من صفحة الإحصائيات، والرد بيظهر على نفس الجهاز (track.js)
-        const hint = AUTH() ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : "";
-        form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span><span>وصل رأيك للمعلم، شكرًا!${hint}</span></div>`;
+        const hint = AUTH() ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة من هذا الجهاز." : "";
+        form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span><span>وصل رأيك إلى المعلم، شكرًا لك!${hint}</span></div>`;
       })
       .catch(err => {
-        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية.";
+        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.";
         st.className = "opine-st bad"; btn.disabled = false;
       });
   });
@@ -59,7 +59,7 @@
   /* ---------- «أخبر المعلم باسمك» تحت رد المعلم الآلي ---------- */
   function nameLine(edit){
     const n = getName();
-    if (n && !edit) return `<div class="tname saved"><span>المعلم هيعرف إن أسئلتك منك يا <b>${esc(n)}</b></span><button type="button" class="tname-edit" data-tname="edit">تغيير</button></div>`;
+    if (n && !edit) return `<div class="tname saved"><span>سيعرف المعلم أن أسئلتك منك يا <b>${esc(n)}</b></span><button type="button" class="tname-edit" data-tname="edit">تغيير</button></div>`;
     return `<div class="tname${edit ? " edit" : ""}"><label>أخبر المعلم باسمك <span>(اختياري)</span></label>
       <div class="tname-row"><input type="text" maxlength="80" autocomplete="off" placeholder="اكتب اسمك" aria-label="اسمك" value="${esc(n)}"><button type="button" class="btn ghost" data-tname="save">حفظ</button></div></div>`;
   }

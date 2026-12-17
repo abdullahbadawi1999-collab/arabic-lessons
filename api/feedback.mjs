@@ -21,11 +21,11 @@ export default async function handler(req, res){
   let place = String(body?.place || "").trim().slice(0, 160) || null;
   // re: الطالب بيرد على رد المعلم أو تصحيحه من مربع «رد من المعلم» ({ kind: "reply" | "correction", id })
   const reKind = ["reply", "correction"].includes(body?.re?.kind) ? body.re.kind : null, reId = Number(body?.re?.id);
-  if (!message) return res.status(400).json({ error: "اكتب ملاحظتك الأول." });
+  if (!message) return res.status(400).json({ error: "اكتب ملاحظتك أولًا." });
   const s = await requireStudent(req, res);
   if (!s) return;
   const device = s.device, me = s.studentId, name = s.student.name;
-  if (tooMany("s" + me)) return res.status(429).json({ error: "بعتّ رسايل كتير، جرّب تاني بعد شوية." });
+  if (tooMany("s" + me)) return res.status(429).json({ error: "أرسلت رسائل كثيرة، حاول مرة أخرى بعد قليل." });
   try {
     // بنتأكد إن الرد أو التصحيح ده فعلًا اتبعت للطالب ده، وبناخد نص المعلم زي ما هو دلوقتي (لو اتعدّل بعدين، الصفحة بتوري اللي الطالب رد عليه)
     let re = null;
@@ -40,6 +40,6 @@ export default async function handler(req, res){
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error("feedback:", e.message);
-    return res.status(500).json({ error: "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية." });
+    return res.status(500).json({ error: "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل." });
   }
 }

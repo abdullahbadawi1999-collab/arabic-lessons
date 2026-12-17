@@ -32,18 +32,18 @@ async function linkDevice(studentId, device){
 }
 
 const MSG = {
-  wrong: "الكود ده مش صح. اتأكد منه وجرّب تاني.",
-  blocked: "حسابك متوقف. كلّم المعلم.",
-  full: `الكود ده اتفتح على جهازين قبل كده. لو غيّرت موبايلك، كلّم المعلم يشيل الجهاز القديم.`,
-  many: "جرّبت أكواد غلط كتير. استنى ربع ساعة وجرّب تاني.",
-  later: "مقدرناش ندخّلك دلوقتي، جرّب تاني بعد شوية.",
+  wrong: "الرمز غير صحيح. تأكد منه وحاول مرة أخرى.",
+  blocked: "حسابك موقوف. تواصل مع معلمك.",
+  full: "فُتح هذا الرمز على جهازين من قبل. إن غيّرت هاتفك، فتواصل مع معلمك ليحذف الجهاز القديم.",
+  many: "أدخلت رموزًا خاطئة كثيرة. انتظر ربع ساعة ثم حاول مرة أخرى.",
+  later: "تعذّر الدخول الآن، حاول مرة أخرى بعد قليل.",
 };
 
 async function login(req, res, body){
   const ip = ipOf(req), devKey = ip + "|" + String(body.device || "").slice(0, 64);
   if (recentFails(devKey).length >= 10 || recentFails(ip).length >= 100) return res.status(429).json({ error: MSG.many });
   const code = String(body.code || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
-  if (!code) return res.status(400).json({ error: "اكتب الكود الأول." });
+  if (!code) return res.status(400).json({ error: "اكتب الرمز أولًا." });
   if (!process.env.SESSION_SECRET) { console.error("auth: SESSION_SECRET missing"); return res.status(500).json({ error: MSG.later }); }
   const [st] = await sql`SELECT id, name_ar, class, status, ver FROM students WHERE code = ${code}`;
   if (!st) { addFail(ip); addFail(devKey); return res.status(401).json({ error: MSG.wrong }); }

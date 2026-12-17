@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بيان | منصة دروس العربي التفاعلية</title>
+<title>بيان | منصة دروس اللغة العربية التفاعلية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
@@ -16,25 +16,25 @@
 <div class="wrap" id="app">
   <div class="hero home"><h1>بيان</h1>
   <div class="unit">تعليم متمكن</div></div>
-  <div id="list"><p class="note">بيحمّل الدروس…</p></div>
+  <div id="list"><p class="note">جارٍ تحميل الدروس…</p></div>
   <section class="fbk hask" id="hask">
     <button class="fbk-open" type="button" aria-expanded="false" aria-controls="hask-body"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z"/><path class="d" d="M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z"/></svg></span><span class="tx"><b>اسأل المعلم الآلي</b></span></button>
     <div id="hask-body" class="hask-body" hidden>
       <div class="tutor-chat">
-        <div class="tutor-head"><b>المعلم الآلي</b><span>بيرد على أسئلة النحو ومواطن الجمال بس · أسئلتك بتوصل لمعلمك</span></div>
+        <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو ومواطن الجمال فقط · تصل أسئلتك إلى معلمك</span></div>
         <div class="tutor-log" aria-live="polite"></div>
-        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك في النحو، أو اكتب بيت واسأل عن مواطن الجمال فيه"></textarea><button class="btn" type="button">ابعت</button></div>
+        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك في النحو، أو اكتب بيتًا واسأل عن مواطن الجمال فيه"></textarea><button class="btn" type="button">أرسل</button></div>
       </div>
     </div>
   </section>
   <section class="fbk" id="fbk">
-    <button class="fbk-open" type="button" aria-expanded="false" aria-controls="fbk-form"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 19l1-4.2L16.6 4.3a2 2 0 012.9 0l.2.2a2 2 0 010 2.9L9.2 18z"/><path class="d" d="M17.6 15.6l2.4 2.4-2.4 2.4-2.4-2.4z"/></svg></span><span class="tx"><b>قول ملاحظاتك</b></span></button>
+    <button class="fbk-open" type="button" aria-expanded="false" aria-controls="fbk-form"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 19l1-4.2L16.6 4.3a2 2 0 012.9 0l.2.2a2 2 0 010 2.9L9.2 18z"/><path class="d" d="M17.6 15.6l2.4 2.4-2.4 2.4-2.4-2.4z"/></svg></span><span class="tx"><b>أرسل ملاحظاتك</b></span></button>
     <form id="fbk-form" class="fbk-form" hidden>
-      <label for="fbk-msg">قول أي ملحوظة عندك عايز تقولها للمدرس مسؤول منصة بيان</label>
+      <label for="fbk-msg">اكتب أي ملاحظة تريد إيصالها إلى المعلم المسؤول عن منصة بيان</label>
       <textarea id="fbk-msg" rows="4" maxlength="2000" placeholder="اكتب رسالتك هنا…"></textarea>
       <label for="fbk-name">الاسم <span class="fbk-opt">(اختياري)</span></label>
-      <input id="fbk-name" type="text" maxlength="80" autocomplete="off" placeholder="ممكن تسيبه فاضي">
-      <div class="fbk-row"><button class="btn" type="submit">ابعت</button><span class="fbk-status" role="status" aria-live="polite"></span></div>
+      <input id="fbk-name" type="text" maxlength="80" autocomplete="off" placeholder="يمكنك تركه فارغًا">
+      <div class="fbk-row"><button class="btn" type="submit">أرسل</button><span class="fbk-status" role="status" aria-live="polite"></span></div>
     </form>
   </section>
   <footer class="sig">بيان · تعليم متمكن</footer>
@@ -52,7 +52,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
     :l.ready
     ?`<a class="lesson" href="lesson.html?id=${encodeURIComponent(l.id)}"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b></span></a>`
     :`<div class="lesson soon"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b><span>${esc(l.desc)}</span></span></div>`).join("")}`).join("")}</section>`).join("");
-}).catch(()=>{document.getElementById("list").innerHTML='<p class="note">مقدرناش نحمّل قايمة الدروس. حدّث الصفحة.</p>';});
+}).catch(()=>{document.getElementById("list").innerHTML='<p class="note">تعذّر تحميل قائمة الدروس. حدِّث الصفحة.</p>';});
 
 // «اسأل المعلم الآلي» من الصفحة الرئيسية: سؤال في النحو أو في مواطن الجمال من غير درس معيّن (نفس دالة /ask اللي جوه الدروس، بتعليمات SYSTEM_HOME)
 (function(){
@@ -77,7 +77,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
     const text = input.value.trim();
     if (!text || busy) return;
     input.value = "";
-    log.insertAdjacentHTML("beforeend", bubble("me", esc(text)) + bubble("bot wait", "بيكتب…"));
+    log.insertAdjacentHTML("beforeend", bubble("me", esc(text)) + bubble("bot wait", "يكتب…"));
     busy = true; send.disabled = true;
     let reply = null;
     try {
@@ -89,7 +89,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
       history.push({ role: "user", text }, { role: "assistant", text: reply });
     } catch (e) {
       const msg = e instanceof TypeError ? "" : e.message;
-      log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي مش متاح دلوقتي، اتأكد من النت وجرّب تاني."));
+      log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
     }
     if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
     if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
@@ -115,8 +115,8 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
   form.addEventListener("submit", e => {
     e.preventDefault();
     const text = msg.value.trim();
-    if (!text) { st.textContent = "اكتب ملاحظتك الأول."; st.className = "fbk-status bad"; msg.focus(); return; }
-    send.disabled = true; st.textContent = "بيتبعت…"; st.className = "fbk-status";
+    if (!text) { st.textContent = "اكتب ملاحظتك أولًا."; st.className = "fbk-status bad"; msg.focus(); return; }
+    send.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "fbk-status";
     fetch(window.API_BASE + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device: window.deviceId, name: name.value.trim(), message: text, place: "الصفحة الرئيسية" }) })
       .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
@@ -124,9 +124,9 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name.value.trim()) window.Opine?.setName(name.value);
         msg.value = "";
-        st.textContent = "وصلت، شكرًا! المعلم هيقرا رسالتك." + (window.BAYAN_AUTH ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : ""); st.className = "fbk-status good";
+        st.textContent = "وصلت رسالتك، شكرًا لك! سيقرؤها المعلم." + (window.BAYAN_AUTH ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة من هذا الجهاز." : ""); st.className = "fbk-status good";
       })
-      .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش نبعت دلوقتي، جرّب تاني بعد شوية."; st.className = "fbk-status bad"; })
+      .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل."; st.className = "fbk-status bad"; })
       .finally(() => { send.disabled = false; });
   });
 })();

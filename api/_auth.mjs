@@ -94,7 +94,7 @@ export async function requireStudent(req, res){
   let s;
   try { s = await getSession(req); } catch (e) { console.error("session:", e.message); s = { ok: false, why: "db" }; }
   if (s.ok) return s;
-  res.status(s.why === "db" ? 500 : 401).json({ error: s.why === "blocked" ? "حسابك متوقف. كلّم المعلم." : "لازم تدخل بالكود بتاعك الأول.", why: s.why });
+  res.status(s.why === "db" ? 500 : 401).json({ error: s.why === "blocked" ? "حسابك موقوف. تواصل مع معلمك." : "يجب أن تدخل برمزك أولًا.", why: s.why });
   return null;
 }
 
