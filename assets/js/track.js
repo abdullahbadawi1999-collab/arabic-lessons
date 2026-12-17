@@ -1,15 +1,16 @@
 // عدّاد الزيارات: كل جهاز بياخد رقم عشوائي (من غير أي اسم ولا بيانات شخصية)، وبنبعت للدالة على Vercel
 // لما حد يفتح الرئيسية أو درس أو مجموعة أو نموذج امتحان. لو فيه أي مشكلة بيسكت ومش بيأثر على الموقع.
 (function(){
-  window.API_BASE = location.hostname.endsWith(".vercel.app") ? "/api" : "https://arabic-lessons-nine.vercel.app/api";
+  // المنصة كلها على Vercel دلوقتي ومقفولة بالكود (auth.js)، فالدوال على نفس الرابط وكوكي الدخول بتتبعت معاها لوحدها
+  window.API_BASE = window.BAYAN_AUTH || location.hostname.endsWith(".vercel.app") ? "/api" : "https://arabic-lessons-nine.vercel.app/api";
   let id = null, on = true;
   try {
     const o = localStorage.getItem("apiBase"); // للتجربة بس
     if (o) window.API_BASE = o;
     id = localStorage.getItem("device:v1");
     if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem("device:v1", id); }
-    // بنعدّ على رابط الطلاب (GitHub) بس: مش وقت التجربة على الجهاز، ولا على نسخة Vercel اللي Vercel بيفتحها لوحده وقت النشر
-    on = location.hostname.endsWith("github.io") || !!localStorage.getItem("trackTest");
+    // بعد الأكواد كل صفحة بتتفتح على نفس رابط الدوال وبكوكي الطالب، فبنعدّ دايمًا (نسخ التجربة كمان، وطلاب TEST مش بيتعدّوا في الإحصائيات)
+    on = !!window.BAYAN_AUTH || !!localStorage.getItem("trackTest");
   } catch (e) { id = "anon"; }
   window.deviceId = id;
   window.track = function(kind, lesson, detail){

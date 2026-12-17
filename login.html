@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيان | ادخل بالكود بتاعك</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#F8F1E5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1510" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<!-- صفحة الدخول بالكود (طلب المعلم ١٧ ديسمبر). المنصة كلها مقفولة (middleware.js) على اللي مدخلش من هنا. -->
+<div class="wrap" id="app">
+  <div class="hero home"><h1>بيان</h1>
+  <div class="unit">تعليم متمكن</div></div>
+
+  <form class="card login" id="login" novalidate>
+    <label for="code" class="title">ادخل بالكود بتاعك</label>
+    <p class="body">الكود اللي أخدته من المعلم، زي <span dir="ltr">ahmed4827kq</span></p>
+    <input id="code" name="code" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="الكود" aria-describedby="login-st">
+    <button class="btn" type="submit">ادخل</button>
+    <p class="login-st" id="login-st" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="card login done" id="welcome" hidden>
+    <h2 class="title"></h2>
+    <p class="login-dev"></p>
+    <div class="actions"><a class="btn" id="go" href="./">يلا نبدأ</a></div>
+  </div>
+
+  <footer class="sig">بيان · تعليم متمكن</footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
+  const form = document.getElementById("login"), input = document.getElementById("code"), st = document.getElementById("login-st");
+  const btn = form.querySelector("button"), welcome = document.getElementById("welcome");
+  // يرجع للصفحة اللي كان فاتحها (lesson.html?id=…)، وبس جوه المنصة نفسها
+  const want = new URLSearchParams(location.search).get("next") || "";
+  const next = /^\/(?!\/)[^\s\\]*$/.test(want) ? want : "./";
+  document.getElementById("go").href = next;
+
+  // رقم الجهاز اللي بيتحفظ عليه (نفس رقمه من قبل الأكواد)، عشان أسئلته ورسايله القديمة تتربط باسمه
+  function deviceId(){
+    try {
+      let id = localStorage.getItem("device:v1");
+      if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem("device:v1", id); }
+      return id;
+    } catch (e) { return ""; }
+  }
+  const post = (op, body) => fetch("/api/auth?op=" + op, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+    .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })));
+
+  // لو داخل خلاص على الجهاز ده، يكمّل على طول
+  post("me").then(({ status, j }) => {
+    if (status === 200 && j.ok) location.replace(next);
+    else if (j.why === "blocked") say("حسابك متوقف. كلّم المعلم.", true);
+    else if (j.why === "removed") say("الجهاز ده اتشال من حسابك. لو عايز تدخل منه، اكتب الكود تاني.", false);
+    else if (j.why === "changed") say("الكود بتاعك اتغيّر. اكتب الكود الجديد اللي أخدته من المعلم.", false);
+  }).catch(function(){});
+
+  function say(t, bad){ st.textContent = t; st.className = "login-st" + (bad ? " bad" : ""); }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const code = input.value.trim();
+    if (!code) { say("اكتب الكود الأول.", true); input.focus(); return; }
+    btn.disabled = true; say("لحظة…", false);
+    post("login", { code, device: deviceId() }).then(({ status, j }) => {
+      if (status !== 200 || !j.ok) throw new Error(j && j.error || "");
+      try { if (j.device) localStorage.setItem("device:v1", j.device); } catch (e) {}
+      form.hidden = true;
+      welcome.querySelector(".title").textContent = "أهلًا يا " + j.name;
+      welcome.querySelector(".login-dev").innerHTML = "الكود ده بيشتغل على <b>جهازين بس</b>، وده الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + ". متدّيش الكود بتاعك لحد.";
+      welcome.hidden = false;
+      document.getElementById("go").focus();
+    }).catch(err => {
+      say((err && /[؀-ۿ]/.test(err.message) && err.message) || "مقدرناش ندخّلك دلوقتي، اتأكد من النت وجرّب تاني.", true);
+      btn.disabled = false; input.focus(); input.select();
+    });
+  });
+  input.focus();
+})();
+</script>
+</body>
+</html>

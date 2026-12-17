@@ -1,0 +1,59 @@
+// قفل المنصة (طلب المعلم ١٧ ديسمبر): Vercel بيشغّل الملف ده قبل أي صفحة أو ملف درس.
+// اللي معاهوش كوكي دخول سليمة (bayan_s) بيروح لصفحة الدخول بالكود، وملف الـ JSON بيرجع 401.
+// بنتأكد من التوقيع بس (من غير قاعدة بيانات عشان الموقع ميبطّأش). الطالب الموقوف أو اللي جهازه اتمسح
+// بيطلع عن طريق /api/auth?op=me، اللي بيشيل الكوكي بتاعته أول ما يفتح أي صفحة.
+// طريقة التوقيع لازم تفضل زي api/_auth.mjs بالظبط.
+import { next } from "@vercel/functions";
+
+export const config = {
+  runtime: "nodejs",
+  // كل حاجة ماعدا الدوال (ليها حمايتها) وملفات الشكل وصفحة الدخول نفسها
+  matcher: ["/((?!api/|assets/|login\\.html|favicon\\.ico).*)"],
+};
+
+const COOKIE = "bayan_s";
+const enc = new TextEncoder();
+
+function readCookie(header, name){
+  for (const part of String(header || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      try { return decodeURIComponent(part.slice(i + 1).trim()); } catch { return null; }
+    }
+  }
+  return null;
+}
+
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function fromB64url(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  return atob(s + "=".repeat((4 - s.length % 4) % 4));
+}
+
+async function valid(token, secret){
+  if (!token || !secret) return false;
+  const [body, sig] = token.split(".");
+  if (!body || !sig) return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const want = b64url(await crypto.subtle.sign("HMAC", key, enc.encode(body)));
+  if (want.length !== sig.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ sig.charCodeAt(i);
+  if (diff) return false;
+  try {
+    const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(fromB64url(body), c => c.charCodeAt(0))));
+    return typeof p.exp === "number" && p.exp * 1000 > Date.now();
+  } catch { return false; }
+}
+
+export default async function middleware(request){
+  const url = new URL(request.url);
+  if (await valid(readCookie(request.headers.get("cookie"), COOKIE), process.env.SESSION_SECRET)) return next();
+  if (/\.json$/i.test(url.pathname)) {
+    return new Response(JSON.stringify({ error: "لازم تدخل بالكود بتاعك الأول." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+  const to = new URL("/login.html", url);
+  const back = url.pathname + url.search;
+  if (back !== "/" && back !== "/index.html") to.searchParams.set("next", back);
+  return new Response(null, { status: 302, headers: { location: to.pathname + to.search, "cache-control": "no-store" } });
+}

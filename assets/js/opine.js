@@ -1,22 +1,24 @@
 // خانتين اختياريين للطالب (طلب المعلم ٥ ديسمبر):
 // ١) «رأيك في بيان؟» تحت نتيجة «اكتشف القاعدة» وكل مجموعة تدريب وكل بيت في مواطن الجمال. الرسالة بتروح لنفس مكان «قول ملاحظاتك»
 //    (‏/api/feedback) ومعاها اتبعتت منين، وبتظهر للمعلم في صفحة الإحصائيات.
-// ٢) «أخبر المعلم باسمك» تحت أول رد من المعلم الآلي. الاسم بيتحفظ على الجهاز، وبيتبعت مع كل سؤال، وبيتحط جنب أسئلته القديمة كمان (‏/api/name).
+// ٢) «أخبر المعلم باسمك» تحت أول رد من المعلم الآلي. الاسم بيتحفظ على الجهاز وبيتبعت مع كل سؤال.
+//    من ١٧ ديسمبر الطالب بيدخل بكود، فالمعلم بيعرف اسمه من الكود والخانتين دول مش بيظهروا (AUTH تحت).
 // الاسم واحد للاتنين: اللي يكتبه في خانة منهم بيلاقيه مكتوب في التانية.
 (function(){
   const KEY = "studentName:v1";
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const api = p => (window.API_BASE || "https://arabic-lessons-nine.vercel.app/api") + p;
   const post = (p, body) => fetch(api(p), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // الطالب داخل بكوده (auth.js): المعلم بيعرفه من الكود، فخانات «اسمك» و«أخبر المعلم باسمك» مش بتظهر
+  const AUTH = () => !!window.BAYAN_AUTH;
   const PEN = `<svg class="bi" viewBox="0 0 24 24"><path d="M5 19l1-4.2L16.6 4.3a2 2 0 012.9 0l.2.2a2 2 0 010 2.9L9.2 18z"/><path class="d" d="M17.6 15.6l2.4 2.4-2.4 2.4-2.4-2.4z"/></svg>`;
 
   function getName(){ try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
-  // بيحفظ الاسم على الجهاز، ويبعته للسيرفر عشان يتحط جنب أسئلة الجهاز ده للمعلم الآلي، ويحدّث أي خانة اسم مفتوحة في الصفحة
+  // بيحفظ الاسم على الجهاز، ويحدّث أي خانة اسم مفتوحة في الصفحة
   function setName(n){
     n = String(n || "").replace(/\s+/g, " ").trim().slice(0, 80);
     if (!n || n === getName()) return;
     try { localStorage.setItem(KEY, n); } catch (e) { return; }
-    if (window.deviceId && window.deviceId !== "anon") post("/name", { device: window.deviceId, name: n }).catch(() => {});
     document.querySelectorAll("[data-opine-name]").forEach(i => { if (!i.value.trim()) i.value = n; });
     document.querySelectorAll(".tname:not(.edit)").forEach(el => { el.outerHTML = nameLine(); });
   }
@@ -27,7 +29,7 @@
     return `<form class="opine enter" data-place="${esc(place)}" novalidate>
       <div class="opine-head"><span class="ic" aria-hidden="true">${PEN}</span><div><b>رأيك في بيان؟</b><span>اختياري · رأيك بيوصل للمعلم على طول</span></div></div>
       <textarea rows="2" maxlength="2000" placeholder="إيه اللي عجبك؟ وإيه اللي محتاج يتحسّن؟" aria-label="رأيك في منصة بيان"></textarea>
-      <div class="opine-row"><input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}"><button class="btn" type="submit">ابعت</button></div>
+      <div class="opine-row">${AUTH() ? "" : `<input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}">`}<button class="btn" type="submit">ابعت</button></div>
       <div class="opine-st" role="status" aria-live="polite"></div>
     </form>`;
   }
@@ -36,7 +38,7 @@
     if (!form) return;
     e.preventDefault();
     const msg = form.querySelector("textarea"), nameIn = form.querySelector("input"), btn = form.querySelector("button"), st = form.querySelector(".opine-st");
-    const text = msg.value.trim(), name = nameIn.value.trim();
+    const text = msg.value.trim(), name = nameIn ? nameIn.value.trim() : "";
     if (!text) { st.textContent = "اكتب رأيك الأول."; st.className = "opine-st bad"; msg.focus(); return; }
     btn.disabled = true; st.textContent = "بيتبعت…"; st.className = "opine-st";
     post("/feedback", { device: window.deviceId, name, message: text, place: form.dataset.place })
@@ -45,7 +47,7 @@
         if (!ok || !j.ok) throw new Error(j && j.error || "");
         if (name) setName(name);
         // المعلم يقدر يرد من صفحة الإحصائيات، والرد بيظهر على نفس الجهاز (track.js)
-        const hint = window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : "";
+        const hint = AUTH() ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " ولو ردّ عليك، ردّه هيظهرلك أول ما تفتح المنصة من الجهاز ده." : "";
         form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span><span>وصل رأيك للمعلم، شكرًا!${hint}</span></div>`;
       })
       .catch(err => {
@@ -63,7 +65,7 @@
   }
   // بتتنادى بعد ما رد المعلم الآلي يوصل: بتحط السطر تحت الرسايل مرة واحدة في كل شات
   function afterReply(log){
-    if (!log || log.parentElement.querySelector(".tname")) return;
+    if (AUTH() || !log || log.parentElement.querySelector(".tname")) return;
     log.insertAdjacentHTML("afterend", nameLine());
   }
   function saveFrom(line){
