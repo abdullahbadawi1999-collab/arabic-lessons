@@ -133,7 +133,7 @@ export async function studentTab({ sql, q, flash, bad }){
       const scores = done.filter(r => r.lesson === l && String(r.detail || "").split(":")[0] === g).map(r => AR(String(r.detail).split(":")[1] || "").replace("/", " من ")).reverse();
       items.push(`<li><b>${esc(meta.groupName(g))}:</b> ${st.best != null ? `أحسن درجة ${AR(st.best)}${total ? " من " + AR(total) : ""}` : st.done ? "خلّصه" : "بدأها"}${st.attempts ? ` · ${count(st.attempts, "محاولة", "محاولة واحدة", "محاولتين", "محاولات")}` : ""}${scores.length ? ` <span class="note">(الدرجات: ${scores.join(" ، ")})</span>` : ""}</li>`);
     }
-    return `<div class="today"><h3>${esc(lessonName(l))}</h3><p class="note">${e ? `فتحه ${count(e.opens, "مرة", "مرة واحدة", "مرتين", "مرات")} · آخر مرة ${esc(ago(e.last))}${Number(e.tutor) ? ` · سأل المعلم الآلي ${count(e.tutor, "سؤال", "سؤال واحد", "سؤالين", "أسئلة")}` : ""}` : ""}</p>${items.length ? `<ul>${items.join("")}</ul>` : ""}</div>`;
+    return `<div class="today"><h3>${esc(lessonName(l))}</h3><p class="note">${e ? `${Number(e.opens) ? `فتحه ${count(e.opens, "مرة", "مرة واحدة", "مرتين", "مرات")} · ` : ""}آخر مرة ${esc(ago(e.last))}${Number(e.tutor) ? ` · سأل المعلم الآلي ${count(e.tutor, "سؤال", "سؤال واحد", "سؤالين", "أسئلة")}` : ""}` : ""}</p>${items.length ? `<ul>${items.join("")}</ul>` : ""}</div>`;
   };
   const blocked = s.status === "blocked";
   return page(s.name_ar, `
@@ -171,8 +171,8 @@ export async function studentTab({ sql, q, flash, bad }){
         <div class="shrink"><label for="cls">الفصل</label><select id="cls" name="cls">${classOptions(s.class)}</select></div></div>
       <p class="note">تغيير الاسم بالإنجليزي مش بيغيّر الكود. لو عايز الكود يتغيّر، دوس «كود جديد».</p>
       <div class="actions"><button>احفظ</button></div></form>
-    ${devices.length ? "" : `<form method="post" action="/api/admin" class="panel danger-zone noprint"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">
-      <p class="note" style="margin-top:0">الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط.</p><button class="small danger" onclick="return confirm(${jsq("تمسح " + s.name_ar + " وكوده خالص؟")})">امسح الطالب</button></form>`}`,
+    ${devices.length && s.class !== "TEST" ? "" : `<form method="post" action="/api/admin" class="panel danger-zone noprint"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">
+      <p class="note" style="margin-top:0">${s.class === "TEST" && devices.length ? "ده طالب تجربة: مسحه بيمسح كوده وأجهزته وتقدّمه وأسئلته ورسايله خالص." : "الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط."}</p><button class="small danger" onclick="return confirm(${jsq("تمسح " + s.name_ar + " وكوده خالص؟")})">امسح الطالب</button></form>`}`,
     { tab: "student", flash, bad });
 }
 
@@ -239,7 +239,14 @@ export async function studentAction(action, { sql, f }){
   }
   if (action === "delete") {
     const [{ n }] = await sql`SELECT COUNT(*) AS n FROM student_devices WHERE student_id = ${id}`;
-    if (Number(n)) return { to: profile, flash: "الطالب ده دخل قبل كده، فمينفعش يتمسح. تقدر توقفه.", bad: true };
+    if (Number(n) && s.class !== "TEST") return { to: profile, flash: "الطالب ده دخل قبل كده، فمينفعش يتمسح. تقدر توقفه.", bad: true };
+    // طالب التجربة (TEST) بيتمسح بكل حاجته، عشان التجربة متسيبش أثر في القاعدة
+    if (Number(n)) {
+      await sql`DELETE FROM events WHERE student_id = ${id}`;
+      await sql`DELETE FROM tutor_log WHERE student_id = ${id}`;
+      await sql`DELETE FROM feedback WHERE student_id = ${id}`;
+    }
+    await sql`DELETE FROM student_devices WHERE student_id = ${id}`;
     await sql`DELETE FROM progress WHERE student_id = ${id}`;
     await sql`DELETE FROM students WHERE id = ${id}`;
     return { to: "/api/admin?tab=students&cls=" + s.class, flash: `اتمسح ${s.name_ar}.` };

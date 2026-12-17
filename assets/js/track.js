@@ -9,8 +9,8 @@
     if (o) window.API_BASE = o;
     id = localStorage.getItem("device:v1");
     if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem("device:v1", id); }
-    // بنعدّ على رابط الطلاب بس (arabic-lessons-nine.vercel.app): مش وقت التجربة على الجهاز، ولا على نسخ Vercel التجريبية
-    on = location.hostname === "arabic-lessons-nine.vercel.app" || location.hostname.endsWith("github.io") || !!localStorage.getItem("trackTest");
+    // بعد الأكواد كل صفحة بتتفتح على نفس رابط الدوال وبكوكي الطالب، فبنعدّ دايمًا (نسخ التجربة كمان، وطلاب TEST مش بيتعدّوا في الإحصائيات)
+    on = !!window.BAYAN_AUTH || !!localStorage.getItem("trackTest");
   } catch (e) { id = "anon"; }
   window.deviceId = id;
   window.track = function(kind, lesson, detail){
