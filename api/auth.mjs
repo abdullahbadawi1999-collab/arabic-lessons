@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { sql, ensureTable } from "./_db.mjs";
 import { getSession, touch, setStudentCookie, clearCookie, STUDENT_COOKIE, MAX_DEVICES, ipOf, bodyOf } from "./_auth.mjs";
+import { isClosed, CLOSED_MSG } from "./_closed.mjs";
 
 // محاولات الكود الغلط في ربع الساعة: ١٠ من نفس الجهاز، و١٠٠ من نفس الـ IP.
 // الفصل كله ممكن يبقى على نفس الشبكة (نفس الـ IP)، فطالب بيغلط كتير بيتقفل هو بس مش الفصل كله.
@@ -87,6 +88,7 @@ export default async function handler(req, res){
   const body = bodyOf(req);
   const op = String(req.query?.op || body.op || "");
   if (op === "logout") { clearCookie(res, STUDENT_COOKIE); return res.status(200).json({ ok: true }); }
+  if (isClosed()) return res.status(503).json({ error: CLOSED_MSG, why: "closed" });
   if (!sql) return res.status(500).json({ error: MSG.later });
   try {
     await ensureTable();

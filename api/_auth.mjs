@@ -3,6 +3,7 @@
 // الكوكي فيها رقم الطالب ورقم جهازه وver بتاعه بس، والتأكد إن الطالب مش موقوف وجهازه ما اتمسحش بيحصل هنا من القاعدة (getSession).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql, ensureTable } from "./_db.mjs";
+import { isClosed, CLOSED_MSG } from "./_closed.mjs";
 
 export const STUDENT_COOKIE = "bayan_s";
 export const ADMIN_COOKIE = "bayan_admin";
@@ -89,6 +90,7 @@ export async function touch(s){
 
 // للدوال اللي محتاجة طالب داخل: لو مفيش بيرد هو بـ 401 وبيرجّع null
 export async function requireStudent(req, res){
+  if (isClosed()) { res.status(503).json({ error: CLOSED_MSG, why: "closed" }); return null; }
   let s;
   try { s = await getSession(req); } catch (e) { console.error("session:", e.message); s = { ok: false, why: "db" }; }
   if (s.ok) return s;

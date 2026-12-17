@@ -4,11 +4,12 @@
 // بيطلع عن طريق /api/auth?op=me، اللي بيشيل الكوكي بتاعته أول ما يفتح أي صفحة.
 // طريقة التوقيع لازم تفضل زي api/_auth.mjs بالظبط.
 import { next } from "@vercel/functions";
+import { isClosed, CLOSED_MSG } from "./api/_closed.mjs";
 
 export const config = {
   runtime: "nodejs",
-  // كل حاجة ماعدا الدوال (ليها حمايتها) وملفات الشكل وصفحة الدخول نفسها
-  matcher: ["/((?!api/|assets/|login\\.html|favicon\\.ico).*)"],
+  // كل حاجة ماعدا الدوال (ليها حمايتها) وملفات الشكل
+  matcher: ["/((?!api/|assets/|favicon\\.ico).*)"],
 };
 
 const COOKIE = "bayan_s";
@@ -46,8 +47,18 @@ async function valid(token, secret){
   } catch { return false; }
 }
 
+const go = path => new Response(null, { status: 302, headers: { location: path, "cache-control": "no-store" } });
+
 export default async function middleware(request){
   const url = new URL(request.url);
+  // المنصة مقفولة على الطلاب (api/_closed.mjs): كل صفحة بتروح لصفحة القفل، حتى لو الطالب داخل بكوده
+  if (isClosed()) {
+    if (url.pathname === "/closed.html") return next();
+    if (/\.json$/i.test(url.pathname)) return new Response(JSON.stringify({ error: CLOSED_MSG }), { status: 503, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    return go("/closed.html");
+  }
+  if (url.pathname === "/closed.html") return go("/");
+  if (url.pathname === "/login.html") return next();
   if (await valid(readCookie(request.headers.get("cookie"), COOKIE), process.env.SESSION_SECRET)) return next();
   if (/\.json$/i.test(url.pathname)) {
     return new Response(JSON.stringify({ error: "لازم تدخل بالكود بتاعك الأول." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -55,5 +66,5 @@ export default async function middleware(request){
   const to = new URL("/login.html", url);
   const back = url.pathname + url.search;
   if (back !== "/" && back !== "/index.html") to.searchParams.set("next", back);
-  return new Response(null, { status: 302, headers: { location: to.pathname + to.search, "cache-control": "no-store" } });
+  return go(to.pathname + to.search);
 }
