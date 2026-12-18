@@ -118,6 +118,70 @@
     if (b.k === "text") return b.t.length > 140 ? `<div class="card g-passage"><div class="ptext">${esc(b.t)}</div></div>` : `<p class="g-tx">${esc(b.t)}</p>`;
     return "";
   }
+  /* القطعة قدام الطالب طول ما بيحل أسئلتها (طلب المعلم ١٩ ديسمبر).
+     كل قسم بيتقسم لوحدات: النصوص اللي قبل مجموعة أسئلة + الأسئلة دي. في القراءة والنصوص والنحو، لو الوحدة فيها قطعة أو أبيات،
+     القطعة بتتحط في لوحة ثابتة: على الحاسوب جنب الأسئلة، وعلى الموبايل فوقها (وتتصغّر بزرار). اللوحة بتمشي مع أسئلتها بس. */
+  const PINNED = new Set(["reading", "nusus", "nahw"]);
+  // في النحو القطعة بتظهر عند الأسئلة اللي عليها بس، والأسئلة المستقلة (اللي ليها جملتها) من غيرها.
+  // اتحددت بقراءة أسئلة النحو في الـ١٢ نموذج (١٩ ديسمبر): السؤال على القطعة لو بيطلب منها أو بيسأل عن كلمة أو جملة منها.
+  const NAHW_ON_TEXT = {
+    1: [19, 20, 21, 22], 2: [19, 20], 3: [19, 20, 21, 22, 23], 4: [19, 20, 21], 5: [19, 20, 23, 24], 6: [19, 20, 21, 22],
+    7: [19, 20, 21, 22, 23, 24], 8: [19, 20, 21, 22], 9: [19, 20], 10: [19, 20, 21, 22], 11: [19, 20, 21, 23], 12: [19, 20, 21, 22, 23],
+  };
+  // أسئلة الوحدة متقسمة مجموعات متتالية: اللي على القطعة (pin) واللي مستقلة. السطر القصير بيروح مع السؤال اللي بعده.
+  function runsOf(m, s, qs){
+    if (s.id !== "nahw" || !NAHW_ON_TEXT[m.n]) return [{ pin: true, items: qs }];
+    const on = new Set(NAHW_ON_TEXT[m.n]), runs = [];
+    let pending = [];
+    for (const b of qs) {
+      if (b.k !== "q") { pending.push(b); continue; }
+      const pin = on.has(b.n), last = runs[runs.length - 1];
+      if (last && last.pin === pin) last.items.push(...pending, b); else runs.push({ pin, items: [...pending, b] });
+      pending = [];
+    }
+    if (pending.length) runs[runs.length - 1].items.push(...pending);
+    return runs;
+  }
+  const hasText = pre => pre.some(b => b.k === "verse" || b.t.length > 140);
+  function unitsOf(s){
+    const out = [];
+    let u = null;
+    for (const b of s.blocks) {
+      if (!u || (b.k !== "q" && u.qs.length)) { u = { pre: [], qs: [] }; out.push(u); }
+      (b.k === "q" ? u.qs : u.pre).push(b);
+    }
+    // سطر قصير بين أسئلة نفس القطعة (زي «أجب عن الأسئلة التالية») مبيفصلش الأسئلة عن قطعتها
+    return out.reduce((acc, x) => {
+      const prev = acc[acc.length - 1];
+      if (prev && hasText(prev.pre) && !hasText(x.pre)) prev.qs.push(...x.pre, ...x.qs); else acc.push(x);
+      return acc;
+    }, []);
+  }
+  function paneHTML(pre){
+    const title = pre[0].k === "text" && pre[0].t.length <= 140 ? pre[0] : null;
+    const body = (title ? pre.slice(1) : pre).map(b => b.k === "verse" ? blockHTML(b) : b.t.length > 140 ? `<div class="ptext">${esc(b.t)}</div>` : `<p class="g-tx">${esc(b.t)}</p>`).join("");
+    return `<aside class="card g-pane"><div class="g-pane-head"><b>${esc(title ? title.t : "النص")}</b><button class="g-pane-tog" type="button" aria-expanded="true">إخفاء النص</button></div><div class="g-pane-body">${body}</div></aside>`;
+  }
+  function sectionHTML(m, s, qHTML){
+    const items = list => list.map(b => b.k === "q" ? qHTML(b) : blockHTML(b)).join("");
+    return unitsOf(s).map(u => {
+      if (!(PINNED.has(s.id) && u.qs.some(b => b.k === "q") && hasText(u.pre))) return u.pre.map(blockHTML).join("") + items(u.qs);
+      const runs = runsOf(m, s, u.qs);
+      return (runs[0].pin ? "" : u.pre.map(blockHTML).join("")) +
+        runs.map(r => r.pin ? `<div class="g-unit">${paneHTML(u.pre)}<div class="g-qs">${items(r.items)}</div></div>` : items(r.items)).join("");
+    }).join("");
+  }
+  // ارتفاع الشريط اللي فوق (فيه العدّاد)، عشان اللوحة تقف تحته بالظبط
+  function paneTop(){ const tb = app.querySelector(".top"); if (tb) app.style.setProperty("--g-top", Math.ceil(tb.getBoundingClientRect().height) + "px"); }
+  window.addEventListener("resize", paneTop);
+  app.addEventListener("click", e => {
+    const t = e.target.closest(".g-pane-tog");
+    if (!t) return;
+    const shut = t.closest(".g-pane").classList.toggle("shut");
+    t.textContent = shut ? "إظهار النص" : "إخفاء النص";
+    t.setAttribute("aria-expanded", String(!shut));
+  });
+
   function qHead(q){
     return `<div class="stem"><span class="xlabel">(${ar(q.n)})</span> ${esc(q.prompt).replace(/\n/g, "<br>")} <span class="g-marks">${marksWord(q.marks)}</span></div>`;
   }
@@ -142,7 +206,7 @@
       <p class="note g-save" id="gsave" role="status"></p>
       <div class="g-over" id="gover" hidden>انتهى الوقت المحدد للامتحان. يمكنك إكمال إجاباتك ثم التسليم، وسيُذكر الوقت الزائد في التصحيح.</div>
       ${m.sections.map(s => `<section class="g-sec"><h2 class="g-h">${esc(s.title)}</h2>
-        ${s.blocks.map(b => b.k === "q" ? `<div class="card g-q" id="q${b.n}">${qHead(b)}${qInput(b, cur.answers[b.n])}</div>` : blockHTML(b)).join("")}
+        ${sectionHTML(m, s, b => `<div class="card g-q" id="q${b.n}">${qHead(b)}${qInput(b, cur.answers[b.n])}</div>`)}
       </section>`).join("")}
       <div class="card g-submit" id="gsubmit">
         <p class="body">عندما تنتهي من الإجابة عن الأسئلة، سلّم الامتحان ليصحّحه المعلم الآلي.</p>
@@ -150,6 +214,7 @@
       </div>`);
     app.addEventListener("click", onExamClick);
     app.addEventListener("input", onExamInput);
+    paneTop();
     tick(); tickTimer = setInterval(tick, 1000);
     beatTimer = setInterval(() => { if (document.visibilityState === "visible") save(); }, 15000);
     if (cur.dirty) save();
