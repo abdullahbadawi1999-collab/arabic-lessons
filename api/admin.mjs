@@ -7,7 +7,7 @@ import { sign, verify, readCookie, setCookie, clearCookie, ADMIN_COOKIE, ipOf } 
 import { page, loginPage, esc } from "./_admin/ui.mjs";
 import { overviewTab, statsTab } from "./_admin/stats.mjs";
 import { messagesTab, messageAction } from "./_admin/messages.mjs";
-import { studentsTab, studentTab, addTab, bulkPreview, batchTab, csv, studentAction } from "./_admin/students.mjs";
+import { studentsTab, studentTab, addTab, bulkPreview, batchTab, pdfTab, csv, studentAction } from "./_admin/students.mjs";
 import { guidanceTab, guidanceOneTab, guidanceAction } from "./_admin/guidance.mjs";
 
 const HOURS = 12;
@@ -81,6 +81,7 @@ export default async function handler(req, res){
       case "student": return html(await studentTab(ctx));
       case "add": return html(addTab(ctx));
       case "batch": return html(await batchTab(ctx));
+      case "pdf": return html(await pdfTab(ctx));
       case "messages": return html(await messagesTab(ctx));
       case "stats": return html(await statsTab(ctx));
       case "guidance": return html(await guidanceTab(ctx));
