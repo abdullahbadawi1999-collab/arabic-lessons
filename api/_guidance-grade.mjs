@@ -97,7 +97,7 @@ const SCHEMA = {
         feedback: { type: "string" },
       },
     },
-    summary: { type: "string" },
+    summary: { type: "string", description: "ملخص للطالب من ٢ لـ ٤ سطور بالعامية: نقط قوته وأهم حاجة يذاكرها. مش كلمة ولا حرف." },
   },
 };
 
@@ -176,7 +176,8 @@ export function buildResult({ m, key, answers, usedSeconds, ai }){
   const overMin = Math.max(0, Math.ceil(usedSeconds / 60) - TIME_LIMIT_MIN);
   return {
     v: 1, model: m.n, total, outOf: rows.reduce((a, r) => a + r.marks, 0), sections, questions: rows,
-    summary: ai?.summary || "", essayNote: ESSAY_NOTE,
+    // الملخص لو جه فاضي أو حرف (حصل في أول تجربة حقيقية: «x») مبيظهرش
+    summary: String(ai?.summary || "").trim().length >= 15 ? ai.summary.trim() : "", essayNote: ESSAY_NOTE,
     usedMinutes: Math.ceil(usedSeconds / 60), overMinutes: overMin,
     overNote: overMin ? `تجاوزت الوقت المحدد (ساعتان ونصف) بـ ${ar(overMin)} دقيقة. في الامتحان الحقيقي الورقة بتتسحب في ميعادها، فدرّب نفسك تخلّص في الوقت.` : "",
   };
@@ -200,7 +201,7 @@ ${examText(m, key)}
 ${key.dictation?.text || ""}
 </dictation_text>`;
   const lines = open.map(q => `(سؤال ${ar(q.n)}) ${clip(answers[q.n], 3000)}`);
-  const user = `صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"}) وسؤال الإملاء.
+  const user = `صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"}) وسؤال الإملاء، وفي الآخر اكتب الملخص (summary) من ٢ لـ ٤ سطور.
 
 <student_answers>
 ${lines.join("\n") || "(مفيش إجابات مقالية)"}

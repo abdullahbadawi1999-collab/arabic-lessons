@@ -320,14 +320,15 @@
     const m = modelData(n), R = d.result;
     stopExam();
     const byN = new Map(R.questions.map(r => [r.n, r]));
-    const secRows = Object.entries(R.sections).map(([k, v]) => `<div><span>${esc(SEC[k] || k)}</span><b>${num(v.score)} من ${num(v.marks)}</b></div>`).join("");
+    // ترتيب الأقسام من النموذج نفسه (القاعدة مبتحفظش ترتيب المفاتيح)
+    const secRows = m.sections.filter(s => R.sections[s.id]).map(s => [s.id, R.sections[s.id]]).map(([k, v]) => `<div><span>${esc(SEC[k] || k)}</span><b>${num(v.score)} من ${num(v.marks)}</b></div>`).join("");
     render(`${topbar("list", m.title)}
       <div class="card enter g-score">
         <span class="chip">تصحيح المعلم الآلي</span>
         <div class="g-total"><b>${num(R.total)}</b><span>من ${ar(R.outOf)}</span></div>
         <div class="g-secs">${secRows}</div>
         ${R.overNote ? `<p class="g-overnote">${esc(R.overNote)}</p>` : ""}
-        ${R.summary ? `<div class="fb good"><b class="h">ملاحظة المعلم الآلي</b>${T.fmt(R.summary)}</div>` : ""}
+        ${R.summary && R.summary.trim().length >= 15 ? `<div class="fb good"><b class="h">ملاحظة المعلم الآلي</b>${T.fmt(R.summary)}</div>` : ""}
         <p class="note">يمكنك مناقشة المعلم الآلي في تصحيح أي سؤال من زر «ناقش التصحيح» تحته. إجاباتك ودرجتك لا تتغير بالمناقشة، والمحادثة تصل إلى معلمك.</p>
       </div>
       ${m.sections.map(s => `<section class="g-sec"><h2 class="g-h">${esc(s.title)} <small>${num(R.sections[s.id]?.score ?? 0)} من ${num(R.sections[s.id]?.marks ?? 0)}</small></h2>

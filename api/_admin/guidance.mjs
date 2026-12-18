@@ -109,9 +109,9 @@ export async function guidanceOneTab({ sql, q, flash, bad }){
   };
   return page(m.title, `${back}${head}
     <div class="cards"><div class="card"><b>${num(R.total)} من ${AR(R.outOf)}</b><span>الدرجة</span></div>
-      ${Object.entries(R.sections).map(([k, v]) => `<div class="card"><b>${num(v.score)} من ${num(v.marks)}</b><span>${esc(SECTION_TITLES[k] || k)}</span></div>`).join("")}</div>
+      ${Object.keys(SECTION_TITLES).filter(k => R.sections[k]).map(k => [k, R.sections[k]]).map(([k, v]) => `<div class="card"><b>${num(v.score)} من ${num(v.marks)}</b><span>${esc(SECTION_TITLES[k] || k)}</span></div>`).join("")}</div>
     ${R.overNote ? `<p class="flash bad">${esc(R.overNote)}</p>` : ""}
-    ${R.summary ? `<div class="panel"><b>ملخص المعلم الآلي للطالب:</b><br>${esc(R.summary).replace(/\n/g, "<br>")}</div>` : ""}
+    ${R.summary && R.summary.trim().length >= 15 ? `<div class="panel"><b>ملخص المعلم الآلي للطالب:</b><br>${esc(R.summary).replace(/\n/g, "<br>")}</div>` : ""}
     ${tools}
     ${m.sections.map(s => `<h2>${esc(s.title)}</h2>${s.blocks.filter(b => b.k === "q").map(qHtml).join("")}`).join("")}
   `, { tab: "guidance", flash, bad });
