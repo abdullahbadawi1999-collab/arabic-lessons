@@ -55,6 +55,9 @@ function marksOf(n, type){
   if (n >= 3 && n <= 10) return READ_OPEN[n];
   return 2;
 }
+// ترتيب أسئلة النحو (طلب المعلم ١٩ ديسمبر): الأسئلة اللي على قطعة النحو الأول، وبعدها الأسئلة المستقلة.
+// الأرقام القديمة بالترتيب الجديد، والأسئلة بتتعاد أرقامها من ١٩ (ومعاها نموذج إجابتها). في الباقي الترتيب كده أصلًا.
+const NAHW_ORDER = { 5: [19, 20, 23, 24, 21, 22], 11: [19, 20, 21, 23, 22, 24] };
 const sectionOfQ = n => (n <= 2 ? "essay" : n <= 10 ? "reading" : n <= 18 ? "nusus" : n <= 24 ? "nahw" : "khatt");
 
 const models = [], keys = {}, problems = [];
@@ -194,6 +197,18 @@ starts.forEach((s, mi) => {
       }
     }
     key.questions[b.n] = k;
+  }
+  if (NAHW_ORDER[m]) {
+    const sec = sections.find(x => x.id === "nahw");
+    const byN = new Map(sec.blocks.filter(b => b.k === "q").map(b => [b.n, b]));
+    const order = NAHW_ORDER[m].map(n => byN.get(n));
+    if (order.some(b => !b) || order.length !== byN.size) problems.push(`نموذج ${m}: ترتيب النحو مش مظبوط`);
+    else {
+      const old = { ...key.questions };
+      let i = 0;
+      sec.blocks = sec.blocks.map(b => (b.k === "q" ? order[i++] : b));
+      order.forEach((b, j) => { const was = b.n; b.n = 19 + j; if (old[was]) key.questions[b.n] = old[was]; else delete key.questions[b.n]; });
+    }
   }
   keys[m] = key;
   models.push({ n: m, title: key.title, sections });
