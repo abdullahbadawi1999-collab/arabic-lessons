@@ -185,6 +185,7 @@ a.lesson:hover{border-color:var(--brand)}
 
 /* exam models */
 .passage .ptext{font-family:var(--ar);font-size:21px;font-weight:600;line-height:2;margin-top:6px}
+.passage .pnote{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
 .passage .kw{color:var(--ink);text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:2px;text-underline-offset:7px}
 .xlabel{color:var(--brand);font-weight:700}
 .xinput{display:block;width:100%;margin-top:12px;font-family:var(--ar);font-size:18px;line-height:1.7;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);resize:vertical}

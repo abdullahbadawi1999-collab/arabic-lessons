@@ -142,6 +142,33 @@ function checkLesson(L, file, r){
   r.note = `${screens} شاشة، ${all.length - reserve - twins} سؤال، ${twins} مثال شبيه، ${reserve} احتياطي` + (L.exams ? `، ${L.exams.length} نموذج امتحان` : "");
 }
 
+/* ---------- صفحة امتحانات بس (type: "exams"، زي lessons/nahw-exams.json) ---------- */
+function checkExams(L, file, r){
+  const want = basename(file, ".json");
+  if (L.id !== want) r.error("id", `الـ id «${L.id}» لازم يبقى زي اسم الملف «${want}»`);
+  for (const k of ["title", "grade", "unit"]) if (typeof L[k] !== "string" || !L[k].trim()) r.error(k, "ناقص أو فاضي");
+  if (!Array.isArray(L.exams) || !L.exams.length) { r.error("exams", "لازم يبقى فيه امتحان واحد على الأقل"); return; }
+  const ids = new Set(), str = v => typeof v === "string" && v.trim();
+  let parts = 0;
+  L.exams.forEach((e, ei) => {
+    const at = `exams[${ei}]`;
+    if (!str(e.id) || !/^[a-z0-9-]+$/.test(e.id)) r.error(`${at}.id`, "ناقص أو شكله مش مسموح");
+    else if (ids.has(e.id)) r.error(`${at}.id`, `id الامتحان «${e.id}» متكرر`);
+    ids.add(e.id);
+    for (const k of ["title", "passage"]) if (!str(e[k])) r.error(`${at}.${k}`, "ناقص أو فاضي");
+    if (!Array.isArray(e.parts) || !e.parts.length) { r.error(`${at}.parts`, "لازم يبقى فيه سؤال واحد على الأقل"); return; }
+    e.parts.forEach((p, pi) => {
+      const pa = `${at}.parts[${pi}]`;
+      for (const k of ["label", "prompt"]) if (!str(p[k])) r.error(`${pa}.${k}`, "ناقص أو فاضي");
+      for (const k of ["answer", "explain"]) if (!Array.isArray(p[k]) || !p[k].length || !p[k].every(str)) r.error(`${pa}.${k}`, "لازم يبقى قايمة سطور مش فاضية");
+      parts++;
+    });
+    // كل كلمة تحتها خط في الفقرة لازم تبقى مقفولة صح
+    if ((e.passage.match(/\[\[/g) || []).length !== (e.passage.match(/\]\]/g) || []).length) r.error(`${at}.passage`, "[[ و ]] مش متساويين");
+  });
+  r.note = `${L.exams.length} امتحان، ${parts} سؤال`;
+}
+
 /* ---------- درس مواطن الجمال (type: "jamal"، الصفحة في assets/js/jamal.js) ---------- */
 // الأسئلة: الأربعة اللي في ملف المعلم والخامس القافية (music). أي موطن تاني بيتكتب في more ويظهر في آخر البيت بس (طلب المعلم ٥ ديسمبر)
 const JKEYS = ["style", "image", "words", "sentences", "music"];
@@ -259,6 +286,7 @@ for (const file of files) {
   if (!L) continue;
   if (!listed.has(basename(file, ".json"))) r.warn("", "الدرس مش موجود في lessons/index.json");
   if (L.type === "jamal") { checkJamal(L, file, r); continue; }
+  if (L.type === "exams") { checkExams(L, file, r); continue; }
   if (!checkSchema(L)) {
     for (const e of checkSchema.errors) if (e.keyword !== "if" && e.keyword !== "propertyNames") r.error(dotted(e.instancePath), schemaMessage(e));
     continue; // قواعد المحتوى محتاجة الشكل يبقى سليم الأول

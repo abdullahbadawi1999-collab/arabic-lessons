@@ -1,6 +1,8 @@
 function start(L){
 "use strict";
-document.title = "درس " + L.title + " | بيان";
+// type: "exams": صفحة امتحانات بس من غير اكتشاف ولا تدريبات (نماذج امتحانات المحافظات، lessons/nahw-exams.json، ١٨ ديسمبر)
+const ONLY_EXAMS = L.type === "exams";
+document.title = (ONLY_EXAMS ? "" : "درس ") + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
 const app = document.getElementById("app");
@@ -29,11 +31,11 @@ const save = () => { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stri
 
 /* ---------- الاكتشاف: تسطيح الشاشات ---------- */
 const FLAT = [];
-L.discover.forEach(st => st.screens.forEach(sc => FLAT.push(Object.assign({ stage: st.stage }, sc))));
+(L.discover || []).forEach(st => st.screens.forEach(sc => FLAT.push(Object.assign({ stage: st.stage }, sc))));
 const RULES = FLAT.filter(s => s.type === "rule");
-const groups = L.drill.groups;
+const groups = L.drill?.groups || [];
 // الدرجة اللي الطالب بيعدّي بيها المجموعة: بتاع المجموعة نفسها، ولو مش موجود drill.unlockScore. كل المجموعات مفتوحة دايمًا.
-const unlockOf = g => g.unlockScore ?? L.drill.unlockScore;
+const unlockOf = g => g.unlockScore ?? L.drill?.unlockScore;
 // لون المجموعة: مجموعات التعلّم بالترتيب أخضر ثم أصفر ثم لون الـ brand، واللي من غير قاعدة (showRule: false) بلون الصعب
 let learnN = 0;
 const LV = new Map(groups.map(g => [g, g.showRule ? (["lv-easy", "lv-med"][learnN++] || "lv-brand") : "lv-hard"]));
@@ -46,7 +48,7 @@ const partName = i => "أسئلة الجزء " + (ORD[i] || ar(i + 1));
 /* ---------- عناصر مشتركة ---------- */
 function topbar(title, sub, back){
   return `<div class="top">
-    <button class="icon-btn" data-act="${back || "home"}" aria-label="رجوع">→ ${back === "home" || !back ? "الرئيسية" : "رجوع"}</button>
+    <button class="icon-btn" data-act="${back || "home"}" aria-label="رجوع">→ ${back === "home" || back === "site" || !back ? "الرئيسية" : "رجوع"}</button>
     <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
   </div>`;
 }
@@ -136,6 +138,7 @@ function patternBlock(p){
     ${p.caption ? `<div class="pattern-cap">${md(p.caption)}</div>` : ""}`;
 }
 function home(){
+  if (ONLY_EXAMS) return examsList();
   const doneG = groups.filter(g => (P.groups[g.id] || {}).best >= unlockOf(g)).length;
   render(`
   <div class="hero enter">
@@ -254,8 +257,9 @@ function groupsView(){
 const EXAMS = L.exams || [];
 const lines = a => a.map(l => `<p>${md(l)}</p>`).join("");
 function examsList(){
-  render(`${topbar(L.title, "نماذج امتحان", "groups")}
-    <div class="meta"><span>اقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة بجانبه</span></div>
+  // صفحة الامتحانات بس: الرجوع للرئيسية بتاعة المنصة (site)
+  render(`${ONLY_EXAMS ? topbar(L.title, L.unit, "site") : topbar(L.title, "نماذج امتحان", "groups")}
+    <div class="meta"><span>${ONLY_EXAMS ? "اختر امتحانًا، واقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة وسببها" : "اقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة بجانبه"}</span></div>
     ${EXAMS.map((e, i) => `<button class="grp enter lv-exam" data-exam="${i}" ${i === 0 ? "data-focus" : ""}>
         <span class="lv"></span>
         <span class="tx"><b style="color:var(--ink)">${esc(e.title)}</b><span>${esc(e.passage.replace(/\[\[|\]\]|\*\*|[{}]/g, "").slice(0, 70))}…</span></span>
@@ -266,9 +270,10 @@ function examsList(){
 function examView(i){
   const e = EXAMS[i];
   track("exam", L.id, e.id);
-  render(`${topbar(L.title, "نماذج امتحان · " + e.title, "exams")}
+  const NEXT = ONLY_EXAMS ? ["الامتحان التالي", "الامتحان السابق", "كل الامتحانات"] : ["السؤال التالي", "السؤال السابق", "كل النماذج"];
+  render(`${topbar(L.title, (ONLY_EXAMS ? "" : "نماذج امتحان · ") + e.title, "exams")}
     <div class="meta"><span>${esc(e.title)}</span>${e.source ? `<span>${esc(e.source)}</span>` : ""}</div>
-    <div class="card enter passage"><div class="kind">اقرأ الفقرة الآتية، ثم أجب:</div><div class="ptext">«${md(e.passage)}»</div></div>
+    <div class="card enter passage"><div class="kind">اقرأ الفقرة الآتية، ثم أجب:</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>
     ${e.parts.map((p, pi) => `<div class="card enter xpart">
       <div class="stem"><span class="xlabel">(${esc(p.label)})</span> ${md(p.prompt).replace(/\n/g, "<br>")}</div>
       <textarea class="xinput" rows="2" placeholder="اكتب إجابتك هنا"></textarea>
@@ -280,9 +285,9 @@ function examView(i){
       </div>
     </div>`).join("")}
     <div class="actions">
-      ${i + 1 < EXAMS.length ? `<button class="btn" data-exam="${i + 1}">السؤال التالي</button>` : ""}
-      ${i > 0 ? `<button class="btn ghost" data-exam="${i - 1}">السؤال السابق</button>` : ""}
-      <button class="btn ghost" data-act="exams">كل النماذج</button>
+      ${i + 1 < EXAMS.length ? `<button class="btn" data-exam="${i + 1}">${NEXT[0]}</button>` : ""}
+      ${i > 0 ? `<button class="btn ghost" data-exam="${i - 1}">${NEXT[1]}</button>` : ""}
+      <button class="btn ghost" data-act="exams">${NEXT[2]}</button>
     </div>`);
 }
 function toggleModel(b){
@@ -462,7 +467,8 @@ app.addEventListener("click", e => {
   if (a === "tutor") return tutorOpen(b.dataset.tkey);
   if (a === "tsend") return tutorSend(b.dataset.tkey);
   if (a === "tquick") return tutorSend(b.dataset.tkey, b.textContent);
-  if (a === "home") home();
+  if (a === "site") location.href = "./";
+  else if (a === "home") home();
   else if (a === "discover") { track("discover", L.id); discover(P.discoverDone ? 0 : (P.discoverAt || 0)); }
   else if (a === "dnext") dNext();
   else if (a === "dprev") discover(D.i - 1);
