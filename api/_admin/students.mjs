@@ -1,5 +1,6 @@
 // قسم «الطلاب» في إدارة منصة بيان (طلب المعلم ١٧ ديسمبر): الجدول، وإضافة طالب أو فصل كامل، وورقة الأكواد للطباعة،
 // وملف كل طالب (بياناته، والإيقاف، و«كود جديد»، وأجهزته، ودروسه ودرجاته، وأسئلته ورسايله)، وتصدير Excel.
+// ١٩ ديسمبر (طلب المعلم): تصدير الأسامي بالأكواد PDF (للكل أو لفصل)، ومسح أي طالب، ومسح فصل كامل.
 import { esc, AR, page, CLASSES, ALL_CLASSES, CLASS_NOTE, lessonName, lessonMeta, ago, when, day, count } from "./ui.mjs";
 import { suggestEn, clientScript, uniqueCode } from "./names.mjs";
 import { chatHtml, noteHtml, whoFor } from "./messages.mjs";
@@ -22,6 +23,20 @@ export async function allStudents(sql){
     GROUP BY s.id ORDER BY s.class, s.name_ar`;
 }
 
+// مسح طلاب خالص (طالب واحد أو فصل كامل): كودهم وأجهزتهم وتقدّمهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم وحلول النماذج.
+// أي دخول مفتوح بكودهم بيطلع أول ما يفتح صفحة (getSession مبيلاقيش الطالب). تكلفة أسئلتهم بتتشال من إحصائيات التكلفة كمان.
+async function wipeStudents(sql, ids){
+  if (!ids.length) return;
+  await sql`DELETE FROM events WHERE student_id = ANY(${ids}::int[])`;
+  await sql`DELETE FROM tutor_log WHERE student_id = ANY(${ids}::int[])`;
+  await sql`DELETE FROM feedback WHERE student_id = ANY(${ids}::int[])`;
+  // جدول النماذج الاسترشادية ممكن ميبقاش اتعمل لسه في القاعدة (42P01)، فمسحه ميوقفش المسح
+  try { await sql`DELETE FROM guidance_attempts WHERE student_id = ANY(${ids}::int[])`; } catch (e) { if (e.code !== "42P01") throw e; }
+  await sql`DELETE FROM student_devices WHERE student_id = ANY(${ids}::int[])`;
+  await sql`DELETE FROM progress WHERE student_id = ANY(${ids}::int[])`;
+  await sql`DELETE FROM students WHERE id = ANY(${ids}::int[])`;
+}
+
 /* ---------- جدول الطلاب ---------- */
 export async function studentsTab({ sql, q, flash, bad }){
   const all = await allStudents(sql);
@@ -35,7 +50,7 @@ export async function studentsTab({ sql, q, flash, bad }){
   const perClass = c => all.filter(s => s.class === c).length;
   return page("الطلاب", `
     <h1>الطلاب</h1>
-    <div class="actions noprint"><a class="btn" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
+    <div class="actions noprint"><a class="btn" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=pdf${cls ? "&cls=" + cls : ""}">الأسامي والأكواد PDF${cls ? " (" + cls + ")" : ""}</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
     <div class="chips" aria-label="الفصل"><a href="${link("cls", "")}"${!cls ? ' aria-current="true"' : ""}>الكل (${AR(all.length)})</a>${ALL_CLASSES.map(c => `<a href="${link("cls", c)}"${cls === c ? ' aria-current="true"' : ""}>${c} (${AR(perClass(c))})</a>`).join("")}</div>
     <div class="chips" aria-label="الحالة"><a href="${link("st", "")}"${!st ? ' aria-current="true"' : ""}>أي حالة</a><a href="${link("st", "new")}"${st === "new" ? ' aria-current="true"' : ""}>لسه ما دخلوش</a><a href="${link("st", "idle")}"${st === "idle" ? ' aria-current="true"' : ""}>مدخلوش من أسبوع</a><a href="${link("st", "blocked")}"${st === "blocked" ? ' aria-current="true"' : ""}>موقوفين</a></div>
     <form method="get" action="/api/admin" class="row noprint" style="margin:8px 0 12px"><input type="hidden" name="tab" value="students">${cls ? `<input type="hidden" name="cls" value="${cls}">` : ""}${st ? `<input type="hidden" name="st" value="${st}">` : ""}
@@ -43,7 +58,83 @@ export async function studentsTab({ sql, q, flash, bad }){
     ${rows.length ? `<div class="scroll"><table><tr><th>الاسم</th><th>الفصل</th><th>الكود</th><th>الحالة</th><th>الأجهزة</th><th>آخر دخول</th></tr>
       ${rows.map(s => `<tr><td><a href="/api/admin?tab=student&id=${s.id}"><b>${esc(s.name_ar)}</b></a><div class="note">${esc(s.name_en)}</div></td><td>${esc(s.class)}</td><td><span class="code">${esc(s.code)}</span></td>
         <td>${statusTag(s)}</td><td>${AR(s.devs)} من ${AR(MAX_DEVICES)}</td><td>${esc(Number(s.devs_ever) ? ago(s.last_seen) : "—")}</td></tr>`).join("")}</table></div>`
-      : `<p class="note">${all.length ? "مفيش طلاب بالشكل ده." : "لسه مفيش طلاب. دوس «إضافة طلاب» وابدأ بفصل."}</p>`}`, { tab: "students", flash, bad });
+      : `<p class="note">${all.length ? "مفيش طلاب بالشكل ده." : "لسه مفيش طلاب. دوس «إضافة طلاب» وابدأ بفصل."}</p>`}
+    ${cls && perClass(cls) ? `<form method="post" action="/api/admin" class="panel danger-zone noprint" style="margin-top:28px"
+        onsubmit="return confirm(${jsq(`تمسح فصل ${cls} كله (${count(perClass(cls), "طالب", "طالب واحد", "طالبين", "طلاب")}) خالص؟ مفيش رجوع.`)})">
+      <input type="hidden" name="action" value="delete_class"><input type="hidden" name="cls" value="${esc(cls)}">
+      <h3>امسح فصل ${esc(cls)} كله</h3>
+      <p class="note">ده بيمسح كل طلاب الفصل (${count(perClass(cls), "طالب", "طالب واحد", "طالبين", "طلاب")}، مش اللي ظاهرين في البحث بس) خالص: أكوادهم وأجهزتهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم وحلول النماذج. ومفيش رجوع فيه. لو عايز تمنع طالب من الدخول بس، وقّفه من ملفه.</p>
+      <div class="row"><div><label for="cc">اكتب اسم الفصل (<span dir="ltr">${esc(cls)}</span>) عشان تأكد</label><input id="cc" name="confirm" dir="ltr" autocomplete="off" required></div>
+        <div class="shrink"><button class="danger">امسح الفصل</button></div></div>
+    </form>` : ""}`, { tab: "students", flash, bad });
+}
+
+/* ---------- الأسامي بالأكواد PDF (طلب المعلم ١٩ ديسمبر): للكل (كل فصل من أول صفحة) أو لفصل واحد ---------- */
+// الصفحات متقسمة هنا بمقاس A4، و«نزّل PDF» بيصوّر كل صفحة في المتصفح (html2canvas) ويحطها في ملف (jsPDF)،
+// عشان العربي يطلع زي ما هو على الشاشة. ولو المكتبات مقدرتش تتحمّل، «اطبع» بيعمل نفس الصفحات (ومنه «حفظ كـ PDF»).
+const PER_PAGE = 22;
+export async function pdfTab({ sql, q }){
+  const cls = ALL_CLASSES.includes(q.cls) ? q.cls : "";
+  const all = await allStudents(sql);
+  // «الكل» من غير أكواد التجربة (TEST)
+  const groups = (cls ? [cls] : CLASSES).map(c => [c, all.filter(s => s.class === c)]).filter(([, l]) => l.length);
+  const pages = [];
+  for (const [c, list] of groups) for (let i = 0; i < list.length; i += PER_PAGE) pages.push({ c, list: list.slice(i, i + PER_PAGE), from: i, total: list.length });
+  const today = new Date().toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" });
+  const host = "arabic-lessons-nine.vercel.app";
+  const file = "bayan-codes-" + (cls || "all") + ".pdf";
+  const has = c => all.some(s => s.class === c);
+  const chip = (c, label) => `<a href="/api/admin?tab=pdf${c ? "&cls=" + c : ""}"${c === cls ? ' aria-current="true"' : ""}>${label}</a>`;
+  const sheet = (p, i) => `<section class="pg">
+      <header class="pg-h"><div class="pg-brand">بيان</div><div><b>أسماء طلاب فصل <bdi>${esc(p.c)}</bdi> وأكوادهم</b><span>${count(p.total, "طالب", "طالب واحد", "طالبين", "طلاب")} · ${esc(today)}</span></div></header>
+      <p class="pg-site">رابط المنصة: <b dir="ltr">${host}</b></p>
+      <table class="pg-t"><tr><th>م</th><th>اسم الطالب</th><th>الكود</th></tr>
+      ${p.list.map((s, j) => `<tr><td class="n">${AR(p.from + j + 1)}</td><td>${esc(s.name_ar)}${s.status === "blocked" ? ` <span class="tag off">موقوف</span>` : ""}</td><td><span class="code">${esc(s.code)}</span></td></tr>`).join("")}</table>
+      <footer class="pg-f">منصة بيان · صفحة ${AR(i + 1)} من ${AR(pages.length)}</footer>
+    </section>`;
+  return page("الأسامي والأكواد PDF", `
+    <style>
+      .pgs{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:16px}
+      .pg{width:794px;height:1123px;flex:none;background:#fff;color:#2B2A22;padding:52px 60px 36px;display:flex;flex-direction:column;border:1px solid var(--line)}
+      .pg-h{display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--palm);padding-bottom:12px}.pg-brand{font-family:"Aref Ruqaa",serif;font-size:46px;color:var(--brand);line-height:1.2}
+      .pg-h b{display:block;font-size:21px}.pg-h span{color:var(--muted);font-size:14px}.pg-site{color:var(--muted);font-size:14px;margin:10px 0 14px}
+      .pg-t{border-radius:10px}.pg-t th,.pg-t td{padding:6px 14px;font-size:15.5px;line-height:1.5;vertical-align:middle}.pg-t td.n{width:52px;color:var(--muted)}.pg-t th:last-child{width:210px}.pg-t .code{font-size:16.5px}
+      .pg-f{margin-top:auto;text-align:center;color:var(--muted);font-size:12.5px}
+      @media print{@page{size:A4;margin:0}.pgs{zoom:1!important;gap:0;margin:0}.pg{border:0;break-after:page}}
+    </style>
+    <p class="note noprint"><a href="/api/admin?tab=students${cls ? "&cls=" + cls : ""}">→ الطلاب</a></p>
+    <h1 class="noprint">الأسامي والأكواد PDF</h1>
+    <div class="chips noprint" aria-label="الفصل">${chip("", "كل الفصول")}${CLASSES.filter(has).map(c => chip(c, c)).join("")}${has("TEST") ? chip("TEST", "TEST (تجربة)") : ""}</div>
+    ${pages.length ? `<p class="note noprint">${cls ? `فصل ${esc(cls)}` : "كل الفصول، وكل فصل بيبدأ من صفحة جديدة"} · ${count(pages.length, "صفحة", "صفحة واحدة", "صفحتين", "صفحات")}.${cls ? "" : " أكواد التجربة (TEST) مش معاهم."}</p>
+    <div class="actions noprint"><button type="button" id="dl">نزّل PDF</button><button type="button" class="ghost" onclick="print()">اطبع</button><span class="note" id="dlst" role="status" aria-live="polite"></span></div>
+    <div class="pgs">${pages.map(sheet).join("")}</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>(function(){
+      const wrap = document.querySelector(".pgs"), btn = document.getElementById("dl"), st = document.getElementById("dlst");
+      // على الموبايل الصفحات بتصغر عشان تبان كلها، والتصوير بيرجعها لمقاسها
+      const fit = () => { wrap.style.zoom = Math.min(1, (wrap.parentElement.clientWidth - 4) / 796); };
+      fit(); addEventListener("resize", fit);
+      btn.addEventListener("click", async () => {
+        if (!window.html2canvas || !window.jspdf) { st.textContent = "مكتبة الـ PDF ما اتحمّلتش. دوس «اطبع» واختار «حفظ كـ PDF»."; return; }
+        btn.disabled = true;
+        try {
+          await document.fonts.ready;
+          const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
+          const pages = [...wrap.querySelectorAll(".pg")];
+          for (let i = 0; i < pages.length; i++) {
+            st.textContent = "بيجهّز صفحة " + (i + 1).toLocaleString("ar-EG") + " من " + pages.length.toLocaleString("ar-EG") + "…";
+            const c = await html2canvas(pages[i], { scale: 2, backgroundColor: "#ffffff", logging: false, onclone: d => { d.querySelector(".pgs").style.zoom = 1; } });
+            if (i) pdf.addPage("a4");
+            pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+          }
+          pdf.save(${JSON.stringify(file)});
+          st.textContent = "اتنزّل الملف ${file}.";
+        } catch (e) { console.error(e); st.textContent = "حصلت مشكلة في تجهيز الملف. دوس «اطبع» واختار «حفظ كـ PDF»."; }
+        finally { btn.disabled = false; }
+      });
+    })();</script>`
+    : `<p class="note">${cls ? `مفيش طلاب في فصل ${esc(cls)}.` : "لسه مفيش طلاب."}</p>`}`, { tab: "pdf" });
 }
 
 /* ---------- إضافة طالب أو فصل كامل ---------- */
@@ -171,8 +262,9 @@ export async function studentTab({ sql, q, flash, bad }){
         <div class="shrink"><label for="cls">الفصل</label><select id="cls" name="cls">${classOptions(s.class)}</select></div></div>
       <p class="note">تغيير الاسم بالإنجليزي مش بيغيّر الكود. لو عايز الكود يتغيّر، دوس «كود جديد».</p>
       <div class="actions"><button>احفظ</button></div></form>
-    ${devices.length && s.class !== "TEST" ? "" : `<form method="post" action="/api/admin" class="panel danger-zone noprint"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">
-      <p class="note" style="margin-top:0">${s.class === "TEST" && devices.length ? "ده طالب تجربة: مسحه بيمسح كوده وأجهزته وتقدّمه وأسئلته ورسايله خالص." : "الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط."}</p><button class="small danger" onclick="return confirm(${jsq("تمسح " + s.name_ar + " وكوده خالص؟")})">امسح الطالب</button></form>`}`,
+    <form method="post" action="/api/admin" class="panel danger-zone noprint"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">
+      <p class="note" style="margin-top:0">${devices.length ? "مسح الطالب بيمسح كوده وأجهزته ودرجاته ومحادثاته مع المعلم الآلي ورسايله وحلول النماذج خالص، ومفيش رجوع فيه. لو عايز تمنعه من الدخول بس، دوس «وقّف الطالب» فوق." : "الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط."}</p>
+      <button class="small danger" onclick="return confirm(${jsq("تمسح " + s.name_ar + " وكوده" + (devices.length ? " وكل درجاته ومحادثاته ورسايله" : "") + " خالص؟ مفيش رجوع.")})">امسح الطالب</button></form>`,
     { tab: "student", flash, bad });
 }
 
@@ -192,7 +284,7 @@ export async function csv({ sql, q, res }){
 /* ---------- الأزرار (كلها POST وبعدها بيرجع للصفحة) ---------- */
 // بترجّع { to, flash, bad } أو { html } (معاينة الفصل)
 export async function studentAction(action, { sql, f }){
-  if (!["add_one", "bulk_create", "edit", "block", "allow", "newcode", "device_remove", "delete"].includes(action)) return null;
+  if (!["add_one", "bulk_create", "edit", "block", "allow", "newcode", "device_remove", "delete", "delete_class"].includes(action)) return null;
   const id = Number(f("id"));
   const one = async () => { const [s] = Number.isInteger(id) ? await sql`SELECT * FROM students WHERE id = ${id}` : []; return s; };
   const profile = `/api/admin?tab=student&id=${id}`;
@@ -213,6 +305,17 @@ export async function studentAction(action, { sql, f }){
     }
     if (!made.length) return { to: "/api/admin?tab=add&cls=" + cls, flash: "مفيش أسامي تتضاف.", bad: true };
     return { to: "/api/admin?tab=batch&ids=" + made.join(","), flash: made.length === 1 ? "اتضاف الطالب، وده كوده." : "اتضاف " + count(made.length, "طالب", "طالب واحد", "طالبين", "طلاب") + "، ودي أكوادهم." };
+  }
+
+  // مسح فصل كامل: لازم المعلم يكتب اسم الفصل في الخانة، زيادة على confirm في الصفحة
+  if (action === "delete_class") {
+    const cls = ALL_CLASSES.includes(f("cls")) ? f("cls") : null;
+    if (!cls) return { to: "/api/admin?tab=students", flash: "الفصل ده مش معروف.", bad: true };
+    if (f("confirm").trim().toUpperCase() !== cls) return { to: "/api/admin?tab=students&cls=" + cls, flash: `اكتب ${cls} في الخانة بالظبط عشان الفصل يتمسح. ماتمسحش حاجة.`, bad: true };
+    const ids = (await sql`SELECT id FROM students WHERE class = ${cls}`).map(r => Number(r.id));
+    if (!ids.length) return { to: "/api/admin?tab=students&cls=" + cls, flash: `مفيش طلاب في ${cls}.`, bad: true };
+    await wipeStudents(sql, ids);
+    return { to: "/api/admin?tab=students", flash: `اتمسح فصل ${cls} كله (${count(ids.length, "طالب", "طالب واحد", "طالبين", "طلاب")}).` };
   }
 
   const s = await one();
@@ -238,17 +341,8 @@ export async function studentAction(action, { sql, f }){
     return { to: profile, flash: "اتمسح الجهاز. الطالب يقدر يدخل من جهاز تاني مكانه." };
   }
   if (action === "delete") {
-    const [{ n }] = await sql`SELECT COUNT(*) AS n FROM student_devices WHERE student_id = ${id}`;
-    if (Number(n) && s.class !== "TEST") return { to: profile, flash: "الطالب ده دخل قبل كده، فمينفعش يتمسح. تقدر توقفه.", bad: true };
-    // طالب التجربة (TEST) بيتمسح بكل حاجته، عشان التجربة متسيبش أثر في القاعدة
-    if (Number(n)) {
-      await sql`DELETE FROM events WHERE student_id = ${id}`;
-      await sql`DELETE FROM tutor_log WHERE student_id = ${id}`;
-      await sql`DELETE FROM feedback WHERE student_id = ${id}`;
-    }
-    await sql`DELETE FROM student_devices WHERE student_id = ${id}`;
-    await sql`DELETE FROM progress WHERE student_id = ${id}`;
-    await sql`DELETE FROM students WHERE id = ${id}`;
+    // أي طالب بيتمسح بكل حاجته (طلب المعلم ١٩ ديسمبر؛ قبلها كان اللي لسه ما دخلش وطلاب التجربة بس)
+    await wipeStudents(sql, [id]);
     return { to: "/api/admin?tab=students&cls=" + s.class, flash: `اتمسح ${s.name_ar}.` };
   }
   return null;

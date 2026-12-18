@@ -48,7 +48,7 @@ export function lessonMeta(id){
 }
 
 export const TABS = [["overview", "نظرة سريعة"], ["students", "الطلاب"], ["messages", "الرسايل"], ["stats", "الإحصائيات"]];
-const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || (tab === "student" || tab === "add" || tab === "batch") && k === "students" ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || (tab === "student" || tab === "add" || tab === "batch" || tab === "pdf") && k === "students" ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 export function page(title, body, { tab = "", flash = "", bad = false, bare = false } = {}){
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
