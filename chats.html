@@ -75,7 +75,7 @@
     body.innerHTML = `<div class="tutor-chat">
         <div class="tutor-log" aria-live="polite">${T.pastHTML(d.messages)}</div>
         <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك لتكمل المحادثة"></textarea><button class="btn" type="button">أرسل</button></div>
-        ${d.lesson && d.lesson !== "home" ? `<div class="actions"><a class="btn ghost" href="lesson.html?id=${encodeURIComponent(d.lesson)}">افتح درس ${esc(d.lessonTitle)}</a></div>` : ""}
+        ${d.lesson === "guidance" ? `<div class="actions"><a class="btn ghost" href="guidance.html${/^g\d+:/.test(d.spot || "") ? "#m=" + d.spot.slice(1).split(":")[0] : ""}">افتح تصحيح النموذج</a></div>` : d.lesson && d.lesson !== "home" ? `<div class="actions"><a class="btn ghost" href="lesson.html?id=${encodeURIComponent(d.lesson)}">افتح درس ${esc(d.lessonTitle)}</a></div>` : ""}
       </div>`;
     const input = body.querySelector(".tutor-input"), send = body.querySelector(".tutor-row .btn");
     send.addEventListener("click", () => ask(st, body, id));

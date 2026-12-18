@@ -1,5 +1,5 @@
 // «إدارة منصة بيان» (طلب المعلم ١٧ ديسمبر، مكان صفحة الإحصائيات): الدخول بكلمة السر STATS_KEY (في إعدادات Vercel)،
-// وبعدها كوكي للمعلم ١٢ ساعة. الأقسام في api/_admin: نظرة سريعة، والطلاب وأكوادهم، والرسايل، والإحصائيات.
+// وبعدها كوكي للمعلم ١٢ ساعة. الأقسام في api/_admin: نظرة سريعة، والطلاب وأكوادهم، والرسايل، والإحصائيات، والنماذج الاسترشادية.
 // كل زرار بيبعت POST هنا، وبعده الصفحة بترجع لنفسها (عشان التحديث ميكررش اللي اتعمل).
 import { createHash, timingSafeEqual } from "node:crypto";
 import { sql, ensureTable } from "./_db.mjs";
@@ -8,6 +8,7 @@ import { page, loginPage, esc } from "./_admin/ui.mjs";
 import { overviewTab, statsTab } from "./_admin/stats.mjs";
 import { messagesTab, messageAction } from "./_admin/messages.mjs";
 import { studentsTab, studentTab, addTab, bulkPreview, batchTab, csv, studentAction } from "./_admin/students.mjs";
+import { guidanceTab, guidanceOneTab, guidanceAction } from "./_admin/guidance.mjs";
 
 const HOURS = 12;
 const FLASH = "bayan_flash";
@@ -59,7 +60,7 @@ export default async function handler(req, res){
       await ensureTable();
       const ctx = { sql, f, q, res };
       if (action === "bulk_preview") return html(await bulkPreview(ctx));
-      const r = (await studentAction(action, ctx)) || (await messageAction(action, ctx));
+      const r = (await studentAction(action, ctx)) || (await messageAction(action, ctx)) || (await guidanceAction(action, ctx));
       if (!r) return go(res, "/api/admin", "الزرار ده مش معروف.", true);
       return go(res, r.to, r.flash, r.bad);
     } catch (e) {
@@ -82,6 +83,8 @@ export default async function handler(req, res){
       case "batch": return html(await batchTab(ctx));
       case "messages": return html(await messagesTab(ctx));
       case "stats": return html(await statsTab(ctx));
+      case "guidance": return html(await guidanceTab(ctx));
+      case "guidance_one": return html(await guidanceOneTab(ctx));
       case "csv": return await csv(ctx);
       default: return html(await overviewTab(ctx));
     }

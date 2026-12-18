@@ -109,12 +109,41 @@ export function ensureTable(){
     await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS spot TEXT`;
     await sql`ALTER TABLE tutor_log ADD COLUMN IF NOT EXISTS spot_title TEXT`;
     await sql`CREATE INDEX IF NOT EXISTS tutor_log_student_ts ON tutor_log (student_id, ts)`;
+    // ===== «النماذج الاسترشادية» (البند ١١، طلب المعلم ١٨ ديسمبر) =====
+    // نموذج الإجابة ونص الإملاء لكل نموذج: بيترفعوا من «إدارة منصة بيان» (مش في الريبو، لأنه مفتوح على GitHub)
+    await sql`CREATE TABLE IF NOT EXISTS guidance_keys (
+      model INTEGER PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+    // حل الطالب: مرة واحدة لكل نموذج. status: started (بيحل) / grading (بيتصحح) / graded / failed (التصحيح فشل، ويقدر يعيده)
+    // used_seconds: الوقت وهو فاتح النموذج بس (من نبضات الصفحة). input/output_tokens بسعرها، عشان التكلفة
+    await sql`CREATE TABLE IF NOT EXISTS guidance_attempts (
+      student_id INTEGER NOT NULL REFERENCES students(id),
+      model INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'started',
+      answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+      used_seconds INTEGER NOT NULL DEFAULT 0,
+      last_beat TIMESTAMPTZ,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      submitted_at TIMESTAMPTZ,
+      grading_started_at TIMESTAMPTZ,
+      grade_tries INTEGER NOT NULL DEFAULT 0,
+      graded_at TIMESTAMPTZ,
+      result JSONB,
+      score NUMERIC,
+      error TEXT,
+      ai_model TEXT,
+      input_tokens INTEGER,
+      output_tokens INTEGER,
+      PRIMARY KEY (student_id, model)
+    )`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;
 }
 
-export const LESSONS = { "al-mizan-alsarfi": "الميزان الصرفي", "ism-alfa3il": "اسم الفاعل", "ism-almaf3ol": "اسم المفعول", "siyagh-almubalagha": "صيغ المبالغة", "ism-almakan": "اسم المكان", "ism-alzaman": "اسم الزمان", "ism-alala": "اسم الآلة", "mawatin-aljamal": "كيف أستخرج مواطن الجمال", "nahw-exams": "نماذج امتحان شاملة (نحو فقط)" };
+export const LESSONS = { "al-mizan-alsarfi": "الميزان الصرفي", "ism-alfa3il": "اسم الفاعل", "ism-almaf3ol": "اسم المفعول", "siyagh-almubalagha": "صيغ المبالغة", "ism-almakan": "اسم المكان", "ism-alzaman": "اسم الزمان", "ism-alala": "اسم الآلة", "mawatin-aljamal": "كيف أستخرج مواطن الجمال", "nahw-exams": "نماذج امتحان شاملة (نحو فقط)", "guidance": "النماذج الاسترشادية" };
 
 // سعر الموديلات بالدولار لكل مليون توكن [اللي بيتبعت، اللي بيتكتب] — التفكير بيتحسب مع اللي بيتكتب
 export const PRICES = { "claude-opus-5-5": [4, 20], "claude-opus-5": [5, 25], "claude-opus-4-8": [5, 25], "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };

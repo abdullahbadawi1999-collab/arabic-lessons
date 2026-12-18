@@ -4,10 +4,19 @@
       "maxDuration": 60
     },
     "api/admin.mjs": {
+      "maxDuration": 300,
       "includeFiles": "lessons/*.json"
+    },
+    "api/guidance.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "{lessons/guidance.json,guidance/audio/*.mp3}"
     }
   },
   "redirects": [
-    { "source": "/api/stats", "destination": "/api/admin", "permanent": false }
+    {
+      "source": "/api/stats",
+      "destination": "/api/admin",
+      "permanent": false
+    }
   ]
 }

@@ -63,6 +63,8 @@ export default async function middleware(request){
   }
   if (url.pathname === "/closed.html") return go("/");
   if (url.pathname === "/login.html") return next();
+  // تسجيلات الإملاء بتتسمع من /api/guidance?op=audio بس (للي بدأ النموذج)، مش من الملف نفسه
+  if (url.pathname.startsWith("/guidance/audio/")) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   if (await valid(readCookie(request.headers.get("cookie"), COOKIE), process.env.SESSION_SECRET)) return next();
   if (/\.json$/i.test(url.pathname)) {
     return new Response(JSON.stringify({ error: "يجب أن تدخل برمزك أولًا." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

@@ -52,7 +52,9 @@ const AR="٠١٢٣٤٥٦٧٨٩",ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 track("visit");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
-  document.getElementById("list").innerHTML=c.years.map(y=>`<section class="year"><h2>${esc(y.name)}</h2>${y.units.map(u=>`<div class="unitname">${esc(u.name)}</div>${u.lessons.map((l,i)=>l.ready&&l.url
+  document.getElementById("list").innerHTML=c.years.map(y=>`<section class="year"><h2>${esc(y.name)}</h2>${y.units.map(u=>`<div class="unitname">${esc(u.name)}</div>${u.lessons.map((l,i)=>l.ready&&l.href
+    ?`<a class="lesson" href="${esc(l.href)}"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b></span></a>`
+    :l.ready&&l.url
     ?`<a class="lesson" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b></span></a>`
     :l.ready
     ?`<a class="lesson" href="lesson.html?id=${encodeURIComponent(l.id)}"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b></span></a>`

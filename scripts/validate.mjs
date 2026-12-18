@@ -250,6 +250,31 @@ function checkJamal(L, file, r){
   r.note = `${L.verses.length} بيت، ${steps} خطوة`;
 }
 
+/* ---------- النماذج الاسترشادية (lessons/guidance.json، بيتبني بـ scripts/guidance-build.mjs) ---------- */
+// الملف ده في الريبو المفتوح، فممنوع يبقى فيه أي إجابة أو نص إملاء
+function checkGuidance(L, file, r){
+  if (!Array.isArray(L.models) || L.models.length !== 12) return r.error("models", "لازم ١٢ نموذج");
+  const TYPES = new Set(["essay", "mcq", "open", "handwriting", "dictation"]);
+  let nq = 0;
+  L.models.forEach((m, mi) => {
+    const at = `models[${mi}]`;
+    if (m.n !== mi + 1) r.error(`${at}.n`, "الترقيم لازم من ١ لـ ١٢");
+    const qs = (m.sections || []).flatMap(s => (s.blocks || []).filter(b => b.k === "q"));
+    nq += qs.length;
+    const ns = qs.map(q => q.n).join(",");
+    if (ns !== Array.from({ length: 27 }, (_, i) => i + 1).join(",")) r.error(at, "الأسئلة لازم من ١ لـ ٢٧ بالترتيب");
+    const total = qs.reduce((a, q) => a + (q.marks || 0), 0);
+    if (total !== 40) r.error(at, `مجموع الدرجات ${total} مش ٤٠`);
+    for (const q of qs) {
+      if (!TYPES.has(q.type)) r.error(`${at} س${q.n}`, "نوع السؤال غلط");
+      if (q.type === "mcq" && (!Array.isArray(q.options) || q.options.length !== 4)) r.error(`${at} س${q.n}`, "الاختيار من متعدد لازم ٤ اختيارات");
+      for (const k of ["answer", "key", "choice", "correct", "dictation"]) if (k in q) r.error(`${at} س${q.n}`, `فيه «${k}»: الإجابات مكانها السيرفر بس`);
+    }
+  });
+  if (/الإجابة النموذجية|نص الإملاء|يُقرأ على الطلاب/.test(JSON.stringify(L))) r.error("", "فيه كلام من نموذج الإجابة أو نص الإملاء");
+  r.note = `${L.models.length} نموذج، ${nq} سؤال`;
+}
+
 /* ---------- الفهرس ---------- */
 function checkIndex(){
   const file = join(LESSONS, "index.json"), r = report(file), listed = new Set();
@@ -267,7 +292,9 @@ function checkIndex(){
         if (listed.has(l.id)) r.error(`${at}.id`, `الدرس «${l.id}» متكرر في الفهرس`);
         listed.add(l.id);
         if (l.url != null && !l.url.startsWith("https://")) r.error(`${at}.url`, "لازم يبقى رابط يبدأ بـ https://");
-        if (l.ready && !l.url && !existsSync(join(LESSONS, `${l.id}.json`))) r.error(at, `معلّم ready والملف lessons/${l.id}.json مش موجود`);
+        // href: صفحة في المنصة نفسها (زي guidance.html للنماذج الاسترشادية)
+        if (l.href != null && (!/^[a-z0-9-]+\.html$/.test(l.href) || !existsSync(join(ROOT, l.href)))) r.error(`${at}.href`, `الصفحة ${l.href} مش موجودة`);
+        if (l.ready && !l.url && !l.href && !existsSync(join(LESSONS, `${l.id}.json`))) r.error(at, `معلّم ready والملف lessons/${l.id}.json مش موجود`);
       });
     });
   });
@@ -287,6 +314,7 @@ for (const file of files) {
   if (!listed.has(basename(file, ".json"))) r.warn("", "الدرس مش موجود في lessons/index.json");
   if (L.type === "jamal") { checkJamal(L, file, r); continue; }
   if (L.type === "exams") { checkExams(L, file, r); continue; }
+  if (L.type === "guidance") { checkGuidance(L, file, r); continue; }
   if (!checkSchema(L)) {
     for (const e of checkSchema.errors) if (e.keyword !== "if" && e.keyword !== "propertyNames") r.error(dotted(e.instancePath), schemaMessage(e));
     continue; // قواعد المحتوى محتاجة الشكل يبقى سليم الأول

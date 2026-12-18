@@ -4,6 +4,7 @@ import { esc, AR, page, CLASSES, ALL_CLASSES, CLASS_NOTE, lessonName, lessonMeta
 import { suggestEn, clientScript, uniqueCode } from "./names.mjs";
 import { chatHtml, noteHtml, whoFor } from "./messages.mjs";
 import { LESSONS } from "../_db.mjs";
+import { studentGuidance } from "./guidance.mjs";
 
 const MAX_DEVICES = 2;
 // نص جوه confirm(…) في onclick: JSON عشان أي علامة في الاسم متكسرش الكود، وesc عشان الـ attribute
@@ -158,6 +159,9 @@ export async function studentTab({ sql, q, flash, bad }){
     <h2>الدروس والدرجات</h2>
     ${ids.length ? ids.map(lessonBlock).join("") : `<p class="note">لسه ما فتحش أي درس بالكود.</p>`}
 
+    <h2>النماذج الاسترشادية</h2>
+    ${await studentGuidance(sql, id)}
+
     <h2>رسايله ليك (${AR(notes.length)})</h2>
     ${notes.length ? notes.map(n => noteHtml(n, { who, back })).join("") : `<p class="note">مبعتش رسايل.</p>`}
 
@@ -245,6 +249,7 @@ export async function studentAction(action, { sql, f }){
       await sql`DELETE FROM events WHERE student_id = ${id}`;
       await sql`DELETE FROM tutor_log WHERE student_id = ${id}`;
       await sql`DELETE FROM feedback WHERE student_id = ${id}`;
+      await sql`DELETE FROM guidance_attempts WHERE student_id = ${id}`;
     }
     await sql`DELETE FROM student_devices WHERE student_id = ${id}`;
     await sql`DELETE FROM progress WHERE student_id = ${id}`;
