@@ -107,13 +107,12 @@ starts.forEach((s, mi) => {
       if (/^\(?[٠-٩]|خط النسخ|خط الرقعة|^سادس/.test(raw[i])) break;
       verse.push(raw[i].replace(/^«|»$/g, ""));
     }
-    const dict = raw.find(t => /يُملى|يملى/.test(t)) || "اكتب ما يُملى عليك.";
     kh.blocks = [];
     if (instr) kh.blocks.push({ k: "text", t: clean(instr.replace(/^.*?(?=اكتب)/, "")) });
     verse.forEach(v => kh.blocks.push({ k: "verse", t: clean(v) }));
     kh.blocks.push({ k: "q", n: 25, prompt: "خط النسخ", options: [] });
     kh.blocks.push({ k: "q", n: 26, prompt: "خط الرقعة", options: [] });
-    kh.blocks.push({ k: "q", n: 27, prompt: clean(dict.replace(/^.*?(اكتب)/, "$1")), options: [] });
+    kh.blocks.push({ k: "q", n: 27, prompt: "اكتب ما يُملى عليك.", options: [] }); // من غير عنوان بعده (طلب المعلم ١٨ ديسمبر)
     delete kh.raw;
   }
 
