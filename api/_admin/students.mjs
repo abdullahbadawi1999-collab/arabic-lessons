@@ -17,6 +17,12 @@ const cleanEn = s => String(s || "").replace(/[^A-Za-z ]/g, " ").replace(/\s+/g,
 const statusTag = s => s.status === "blocked" ? `<span class="tag off">موقوف</span>`
   : Number(s.devs_ever) === 0 ? `<span class="tag new">لسه ما دخلش</span>` : `<span class="tag">شغال</span>`;
 
+// بطاقة كود الطالب (ورقة الأكواد بعد الإضافة، والأسامي والأكواد PDF). الكلام اللي جواها للطالب، فبالفصحى،
+// والكود اسمه «الرمز» زي صفحة الدخول (طلب المعلم ١٩ ديسمبر). الكود الطويل بيصغر شوية عشان يفضل في سطر واحد.
+const HOST = "arabic-lessons-nine.vercel.app";
+const slip = s => `<div class="slip"><div class="n">${esc(s.name_ar)}${s.status === "blocked" ? ` <span class="tag off">موقوف</span>` : ""}</div><div class="c">منصة بيان · الفصل <bdi>${esc(s.class)}</bdi></div>
+      <span class="code${String(s.code).length > 15 ? " long" : ""}">${esc(s.code)}</span><p>افتح موقع المنصة <b class="host" dir="ltr">${HOST}</b> واكتب فيه هذا الرمز.</p><p>يعمل على <b>جهازين فقط</b>، فلا تُعطِه لأحد.</p></div>`;
+
 export async function allStudents(sql){
   return sql`SELECT s.id, s.code, s.name_ar, s.name_en, s.class, s.status, s.ver, s.created_at, s.last_seen,
       COUNT(d.id) FILTER (WHERE d.removed_at IS NULL) AS devs, COUNT(d.id) AS devs_ever
@@ -73,9 +79,10 @@ export async function studentsTab({ sql, q, flash, bad }){
 }
 
 /* ---------- الأسامي بالأكواد PDF (طلب المعلم ١٩ ديسمبر): للكل (كل فصل من أول صفحة) أو لفصل واحد ---------- */
+// كل طالب في بطاقة زي ورقة الأكواد (مش صف في جدول): ٣ جنب بعض و٤ صفوف في الصفحة، عشان تتقص وتتوزع.
 // الصفحات متقسمة هنا بمقاس A4، و«نزّل PDF» بيصوّر كل صفحة في المتصفح (html2canvas) ويحطها في ملف (jsPDF)،
 // عشان العربي يطلع زي ما هو على الشاشة. ولو المكتبات مقدرتش تتحمّل، «اطبع» بيعمل نفس الصفحات (ومنه «حفظ كـ PDF»).
-const PER_PAGE = 22;
+const PER_PAGE = 12;
 export async function pdfTab({ sql, q }){
   const cls = ALL_CLASSES.includes(q.cls) ? q.cls : "";
   const all = await allStudents(sql);
@@ -84,24 +91,23 @@ export async function pdfTab({ sql, q }){
   const pages = [];
   for (const [c, list] of groups) for (let i = 0; i < list.length; i += PER_PAGE) pages.push({ c, list: list.slice(i, i + PER_PAGE), from: i, total: list.length });
   const today = new Date().toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" });
-  const host = "arabic-lessons-nine.vercel.app";
   const file = "bayan-codes-" + (cls || "all") + ".pdf";
   const has = c => all.some(s => s.class === c);
   const chip = (c, label) => `<a href="/api/admin?tab=pdf${c ? "&cls=" + c : ""}"${c === cls ? ' aria-current="true"' : ""}>${label}</a>`;
   const sheet = (p, i) => `<section class="pg">
-      <header class="pg-h"><div class="pg-brand">بيان</div><div><b>أسماء طلاب فصل <bdi>${esc(p.c)}</bdi> وأكوادهم</b><span>${count(p.total, "طالب", "طالب واحد", "طالبين", "طلاب")} · ${esc(today)}</span></div></header>
-      <p class="pg-site">رابط المنصة: <b dir="ltr">${host}</b></p>
-      <table class="pg-t"><tr><th>م</th><th>اسم الطالب</th><th>الكود</th></tr>
-      ${p.list.map((s, j) => `<tr><td class="n">${AR(p.from + j + 1)}</td><td>${esc(s.name_ar)}${s.status === "blocked" ? ` <span class="tag off">موقوف</span>` : ""}</td><td><span class="code">${esc(s.code)}</span></td></tr>`).join("")}</table>
+      <header class="pg-h"><div class="pg-brand">بيان</div><div><b>طلاب فصل <bdi>${esc(p.c)}</bdi> ورموز دخولهم</b><span>عدد الطلاب: ${AR(p.total)} · ${esc(today)}</span></div></header>
+      <div class="pg-g">${p.list.map(slip).join("")}</div>
       <footer class="pg-f">منصة بيان · صفحة ${AR(i + 1)} من ${AR(pages.length)}</footer>
     </section>`;
   return page("الأسامي والأكواد PDF", `
     <style>
       .pgs{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:16px}
-      .pg{width:794px;height:1123px;flex:none;background:#fff;color:#2B2A22;padding:52px 60px 36px;display:flex;flex-direction:column;border:1px solid var(--line)}
+      .pg{width:794px;height:1123px;flex:none;background:#fff;color:#2B2A22;padding:40px 36px 26px;display:flex;flex-direction:column;border:1px solid var(--line)}
       .pg-h{display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--palm);padding-bottom:12px}.pg-brand{font-family:"Aref Ruqaa",serif;font-size:46px;color:var(--brand);line-height:1.2}
-      .pg-h b{display:block;font-size:21px}.pg-h span{color:var(--muted);font-size:14px}.pg-site{color:var(--muted);font-size:14px;margin:10px 0 14px}
-      .pg-t{border-radius:10px}.pg-t th,.pg-t td{padding:6px 14px;font-size:15.5px;line-height:1.5;vertical-align:middle}.pg-t td.n{width:52px;color:var(--muted)}.pg-t th:last-child{width:210px}.pg-t .code{font-size:16.5px}
+      .pg-h b{display:block;font-size:21px}.pg-h span{color:var(--muted);font-size:14px}
+      .pg-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:226px;gap:10px;margin-top:18px}
+      .pg .slip{display:flex;flex-direction:column;align-items:flex-start;padding:14px 14px 12px;border-color:#B9AC98;overflow:hidden}
+      .pg .slip .code{font-size:19px;margin:10px 0 6px}.pg .slip .code.long{font-size:16px}.pg .slip p{line-height:1.55}.pg .slip p:last-child{margin-top:auto}
       .pg-f{margin-top:auto;text-align:center;color:var(--muted);font-size:12.5px}
       @media print{@page{size:A4;margin:0}.pgs{zoom:1!important;gap:0;margin:0}.pg{border:0;break-after:page}}
     </style>
@@ -188,13 +194,12 @@ export async function batchTab({ sql, q, flash }){
   const ids = String(q.ids || "").split(",").map(Number).filter(Number.isInteger).slice(0, 200);
   const rows = ids.length ? await sql`SELECT id, code, name_ar, class FROM students WHERE id = ANY(${ids}::int[])` : [];
   rows.sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
-  const host = "arabic-lessons-nine.vercel.app";
+  const host = HOST;
   return page("الأكواد", `
     <h1 class="noprint">${rows.length === 1 ? "كود الطالب" : "أكواد " + count(rows.length, "طالب", "طالب واحد", "طالبين", "طلاب")}</h1>
     <p class="note noprint">اطبع الورقة دي وقصّها، أو ابعت لكل طالب كوده. كل طالب يفتح <b dir="ltr">${host}</b> ويكتب الكود.</p>
     <div class="actions noprint"><button type="button" onclick="print()">اطبع</button><a class="btn ghost" href="/api/admin?tab=students${rows[0] ? "&cls=" + esc(rows[0].class) : ""}">ارجع للطلاب</a></div>
-    <div class="sheet" style="margin-top:14px">${rows.map(s => `<div class="slip"><div class="n">${esc(s.name_ar)}</div><div class="c">منصة بيان · فصل ${esc(s.class)}</div>
-      <span class="code">${esc(s.code)}</span><p>ادخل على <b dir="ltr">${host}</b> واكتب الكود ده.</p><p>الكود بيشتغل على <b>جهازين بس</b>. متدّيهوش لحد.</p></div>`).join("")}</div>`,
+    <div class="sheet" style="margin-top:14px">${rows.map(slip).join("")}</div>`,
     { tab: "batch", flash });
 }
 

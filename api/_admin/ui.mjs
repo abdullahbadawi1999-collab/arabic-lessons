@@ -96,7 +96,7 @@ details.chat .chat-meta{margin:0}details.chat .q{font-size:15.5px;font-weight:60
 .today{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0}.today h3{margin:0;font-size:17px}.today p{margin:0 0 6px}.today ul{margin:0;padding-inline-start:20px}.today li{margin:3px 0}.today ul ul{font-size:14.5px}
 .login{max-width:380px;margin:12vh auto 0;text-align:center}.login .brand{justify-content:center;margin-bottom:6px}.login .brand span{font-size:54px}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.slip{background:#fff;border:1.5px dashed var(--line);border-radius:14px;padding:14px 16px;break-inside:avoid}
-.slip .n{font-weight:700;font-size:17px}.slip .c{color:var(--muted);font-size:13px}.slip .code{display:inline-block;font-size:22px;margin:8px 0;padding:4px 12px}.slip p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.slip .n{font-weight:700;font-size:17px}.slip .c{color:var(--muted);font-size:13px}.slip .code{display:inline-block;font-size:22px;margin:8px 0;padding:4px 12px}.slip p{margin:4px 0 0;font-size:13px;color:var(--muted)}.slip .host{display:block;color:var(--ink)}
 .prev input{padding:6px 9px}.prev td{vertical-align:middle}
 .danger-zone{border-color:var(--rose-soft)}
 /* «مراسلة الطلاب» (chat.mjs): قايمة المحادثات، والمحادثة نفسها (رسايلك على اليمين ورسايل الطالب على الشمال) */
@@ -105,7 +105,8 @@ a.chatrow{display:block;text-decoration:none;color:inherit}a.chatrow:hover{borde
 .bub{max-width:85%;border-radius:12px;padding:8px 12px;font-size:15px;justify-self:end;background:var(--brand-soft)}.bub.me{justify-self:start;background:var(--palm-soft)}
 .bub .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:2px}.bub .meta form{margin:0}.bub .meta button.link{font-size:12px;padding:0}
 .mday{justify-self:center;font-size:12.5px;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 12px}
-@media print{.top,.noprint,.flash{display:none!important}body{background:#fff}main{padding:0;max-width:none}.slip{border-color:#999}}`;
+@media print{@page{size:A4;margin:10mm}.top,.noprint,.flash{display:none!important}body{background:#fff}main{padding:0;max-width:none}.slip{border-color:#999}
+  .sheet{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.slip{padding:12px 14px}.slip .code{font-size:18px}.slip .code.long{font-size:15.5px}}`;
 
 // صفحة الدخول للمعلم (بنفس كلمة السر STATS_KEY اللي كانت لصفحة الإحصائيات)
 export const loginPage = (msg = "") => page("دخول", `<form method="post" action="/api/admin" class="panel login">
