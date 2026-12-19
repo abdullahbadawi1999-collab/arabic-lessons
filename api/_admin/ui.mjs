@@ -48,7 +48,7 @@ export function lessonMeta(id){
 }
 
 export const TABS = [["overview", "نظرة سريعة"], ["students", "الطلاب"], ["messages", "الرسايل"], ["guidance", "النماذج"], ["stats", "الإحصائيات"]];
-const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || ((tab === "student" || tab === "add" || tab === "batch" || tab === "pdf") && k === "students" || tab === "guidance_one" && k === "guidance") ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || ((tab === "student" || tab === "add" || tab === "batch" || tab === "pdf") && k === "students" || tab === "guidance_one" && k === "guidance" || tab === "chat" && k === "messages") ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 export function page(title, body, { tab = "", flash = "", bad = false, bare = false } = {}){
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -99,6 +99,12 @@ details.chat .chat-meta{margin:0}details.chat .q{font-size:15.5px;font-weight:60
 .slip .n{font-weight:700;font-size:17px}.slip .c{color:var(--muted);font-size:13px}.slip .code{display:inline-block;font-size:22px;margin:8px 0;padding:4px 12px}.slip p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .prev input{padding:6px 9px}.prev td{vertical-align:middle}
 .danger-zone{border-color:var(--rose-soft)}
+/* «مراسلة الطلاب» (chat.mjs): قايمة المحادثات، والمحادثة نفسها (رسايلك على اليمين ورسايل الطالب على الشمال) */
+a.chatrow{display:block;text-decoration:none;color:inherit}a.chatrow:hover{border-color:var(--palm)}.chatrow .last{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread{display:grid;gap:8px}.thread .empty{text-align:center}
+.bub{max-width:85%;border-radius:12px;padding:8px 12px;font-size:15px;justify-self:end;background:var(--brand-soft)}.bub.me{justify-self:start;background:var(--palm-soft)}
+.bub .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:2px}.bub .meta form{margin:0}.bub .meta button.link{font-size:12px;padding:0}
+.mday{justify-self:center;font-size:12.5px;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 12px}
 @media print{.top,.noprint,.flash{display:none!important}body{background:#fff}main{padding:0;max-width:none}.slip{border-color:#999}}`;
 
 // صفحة الدخول للمعلم (بنفس كلمة السر STATS_KEY اللي كانت لصفحة الإحصائيات)

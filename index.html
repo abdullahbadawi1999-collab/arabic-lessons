@@ -31,15 +31,10 @@
   <section class="fbk hchats" id="hchats">
     <a class="fbk-open" href="chats.html"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.25"/><path d="M4.2 4.6v3.3h3.3"/><path d="M12 8.3V12l2.6 1.7"/><path class="d" d="M12 10.6l1.4 1.4-1.4 1.4-1.4-1.4z"/></svg></span><span class="tx"><b>محادثاتي مع المعلم الآلي</b><span>أسئلتك السابقة وردودها محفوظة هنا، ويمكنك إكمالها</span></span></a>
   </section>
-  <section class="fbk" id="fbk">
-    <button class="fbk-open" type="button" aria-expanded="false" aria-controls="fbk-form"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 19l1-4.2L16.6 4.3a2 2 0 012.9 0l.2.2a2 2 0 010 2.9L9.2 18z"/><path class="d" d="M17.6 15.6l2.4 2.4-2.4 2.4-2.4-2.4z"/></svg></span><span class="tx"><b>أرسل ملاحظاتك</b></span></button>
-    <form id="fbk-form" class="fbk-form" hidden>
-      <label for="fbk-msg">اكتب أي ملاحظة تريد إيصالها إلى المعلم المسؤول عن منصة بيان</label>
-      <textarea id="fbk-msg" rows="4" maxlength="2000" placeholder="اكتب رسالتك هنا…"></textarea>
-      <label for="fbk-name">الاسم <span class="fbk-opt">(اختياري)</span></label>
-      <input id="fbk-name" type="text" maxlength="80" autocomplete="off" placeholder="يمكنك تركه فارغًا">
-      <div class="fbk-row"><button class="btn" type="submit">أرسل</button><span class="fbk-status" role="status" aria-live="polite"></span></div>
-    </form>
+  <!-- «مراسلة المعلم» (طلب المعلم ١٩ ديسمبر، مكان «أرسل ملاحظاتك»): محادثة الطالب مع المعلم في messages.html،
+       وعليها عدد رسايل المعلم اللي لسه ما اتقرتش (من /api/chat op=unread) -->
+  <section class="fbk hmsg" id="hmsg">
+    <a class="fbk-open" href="messages.html"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M4.5 6h15A1.5 1.5 0 0121 7.5v9a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 16.5v-9A1.5 1.5 0 014.5 6z"/><path d="M3.6 7l8.4 6.2L20.4 7"/><path class="d" d="M12 14.6l1.3 1.3-1.3 1.3-1.3-1.3z"/></svg></span><span class="tx"><b>مراسلة المعلم</b></span><span class="badge" hidden></span></a>
   </section>
   <footer class="sig">بيان · تعليم متمكن</footer>
 </div>
@@ -111,36 +106,20 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 })();
 
-// «قول ملاحظاتك»: الرسالة بتروح للمعلم وبتظهر في صفحة الإحصائيات
+// «مراسلة المعلم»: عدد رسايل المعلم الجديدة على الزرار (بيستخبى لو صفر). لو فيه أي مشكلة الزرار بيفضل من غير رقم
 (function(){
-  const box = document.getElementById("fbk"), open = box.querySelector(".fbk-open"), form = box.querySelector("form");
-  const msg = form.querySelector("#fbk-msg"), name = form.querySelector("#fbk-name"), send = form.querySelector("button"), st = form.querySelector(".fbk-status");
-  // لو الطالب كتب اسمه قبل كده (هنا أو للمعلم الآلي أو تحت مجموعة) بيلاقيه مكتوب
-  name.value = window.Opine?.name() || "";
-  // الطالب داخل بكوده (auth.js): المعلم بيعرفه من الكود، فخانة الاسم بتستخبى
-  if (window.BAYAN_AUTH) { name.previousElementSibling.remove(); name.remove(); name.value = ""; }
-  open.addEventListener("click", () => {
-    const show = form.hidden;
-    form.hidden = !show; open.setAttribute("aria-expanded", String(show)); box.classList.toggle("on", show);
-    if (show) msg.focus();
-  });
-  form.addEventListener("submit", e => {
-    e.preventDefault();
-    const text = msg.value.trim();
-    if (!text) { st.textContent = "اكتب ملاحظتك أولًا."; st.className = "fbk-status bad"; msg.focus(); return; }
-    send.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "fbk-status";
-    fetch(window.API_BASE + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device: window.deviceId, name: name.value.trim(), message: text, place: "الصفحة الرئيسية" }) })
-      .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
-      .then(({ ok, j }) => {
-        if (!ok || !j.ok) throw new Error(j && j.error || "");
-        if (name.value.trim()) window.Opine?.setName(name.value);
-        msg.value = "";
-        st.textContent = "وصلت رسالتك، شكرًا لك! سيقرؤها المعلم." + (window.BAYAN_AUTH ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة." : window.deviceId && window.deviceId !== "anon" ? " وإن ردّ عليك، فسيظهر لك ردّه عند فتح المنصة من هذا الجهاز." : ""); st.className = "fbk-status good";
-      })
-      .catch(err => { st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل."; st.className = "fbk-status bad"; })
-      .finally(() => { send.disabled = false; });
-  });
+  const badge = document.querySelector("#hmsg .badge");
+  if (!badge || !window.BAYAN_AUTH) return;
+  fetch(window.API_BASE + "/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "unread" }) })
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => {
+      const n = Number(j && j.unread) || 0;
+      if (!n) return;
+      badge.textContent = ar(n > 99 ? "99+" : n);
+      badge.setAttribute("aria-label", n === 1 ? "رسالة جديدة واحدة" : n === 2 ? "رسالتان جديدتان" : ar(n) + (n <= 10 ? " رسائل جديدة" : " رسالة جديدة"));
+      badge.hidden = false;
+    })
+    .catch(function(){});
 })();
 </script>
 </body>

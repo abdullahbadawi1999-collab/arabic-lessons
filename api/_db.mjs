@@ -138,6 +138,19 @@ export function ensureTable(){
       output_tokens INTEGER,
       PRIMARY KEY (student_id, model)
     )`;
+    // ===== «مراسلة المعلم» (طلب المعلم ١٩ ديسمبر): محادثة نص واحدة متصلة بين المعلم وكل طالب، مكان «أرسل ملاحظاتك» في الرئيسية =====
+    // from_teacher: الرسالة من المعلم (من الإدارة) ولا من الطالب. seen_at: لرسالة المعلم = الطالب فتح صفحة المراسلة وشافها
+    // (والمعلم بيشوف «شافها»)، ولرسالة الطالب = المعلم فتح المحادثة في الإدارة (للعدّ في الإدارة بس، الطالب مبيشوفهاش)
+    await sql`CREATE TABLE IF NOT EXISTS teacher_chat (
+      id BIGSERIAL PRIMARY KEY,
+      ts TIMESTAMPTZ NOT NULL DEFAULT now(),
+      student_id INTEGER NOT NULL REFERENCES students(id),
+      from_teacher BOOLEAN NOT NULL,
+      body TEXT NOT NULL,
+      device TEXT,
+      seen_at TIMESTAMPTZ
+    )`;
+    await sql`CREATE INDEX IF NOT EXISTS teacher_chat_student ON teacher_chat (student_id, id)`;
     return true;
   })().catch(e => { ready = null; throw e; });
   return ready;

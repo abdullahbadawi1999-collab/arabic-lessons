@@ -554,6 +554,21 @@ a.tile:not(.video){--acc:var(--brand)}
 .chat-body{margin-top:8px}
 .chat-body .tutor-chat .actions{margin-top:10px}
 
+/* ===== «مراسلة المعلم» (١٩ ديسمبر): الزرار في الرئيسية مكان «قول ملاحظاتك» (بلونه)، وصفحة messages.html ===== */
+.hmsg .fbk-open{text-decoration:none;color:var(--ink)}
+/* عدد رسايل المعلم اللي لسه ما اتقرتش */
+.badge{flex:none;min-width:28px;height:28px;padding:0 8px;border-radius:99px;display:inline-grid;place-items:center;background:var(--rose);color:var(--brand-ink);font-weight:700;font-size:15px;line-height:1}
+.mchat{border-color:var(--palm);margin-top:10px}
+.mchat .tutor-log{margin-bottom:10px}
+.mchat .tutor-row{position:sticky;bottom:0;background:var(--surface);padding-block:8px 2px}
+.mchat .tutor-input:focus{border-color:var(--palm)}
+.tmsg.teacher{background:var(--mint-soft);justify-self:end;border-inline-start:3px solid var(--mint)}
+.tmsg .who{display:block;font-size:12.5px;font-weight:700;color:var(--mint)}
+.tmsg .t{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.mday{justify-self:center;font-size:12.5px;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 12px;margin-block:4px}
+.mchat-empty{color:var(--muted);font-size:14.5px;text-align:center;margin:10px 0}
+.mchat-st{font-size:14px;margin:6px 0 0}.mchat-st:empty{display:none}.mchat-st.bad{color:var(--rose)}
+
 /* ===== «النماذج الاسترشادية» (guidance.html، البند ١١، ١٨ ديسمبر) ===== */
 a.icon-btn{text-decoration:none;color:inherit}
 .g-intro{margin:14px 2px 12px;font-size:14.5px;line-height:1.8}

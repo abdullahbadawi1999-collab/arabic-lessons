@@ -3,6 +3,7 @@
 import { LESSONS, costUSD } from "../_db.mjs";
 import { esc, AR, page, CLASSES, CLASS_NOTE, lessonName, lessonMeta, count } from "./ui.mjs";
 import { money, egp, EGP_RATE, PLACES, testIds } from "./messages.mjs";
+import { chatUnreadTotal } from "./chat.mjs";
 
 async function costs(sql, T){
   const rows = await sql`SELECT model,
@@ -38,13 +39,14 @@ export async function overviewTab({ sql, flash, bad }){
   const byClass = new Map(classes.map(r => [r.class, r]));
   const [{ waiting }] = await sql`SELECT COUNT(*) AS waiting FROM feedback WHERE reply IS NULL AND ts > now() - interval '30 days'
     AND (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[])`;
+  const chatNew = await chatUnreadTotal(sql);
   const C = await costs(sql, T);
   const total = classes.reduce((a, r) => a + Number(r.total), 0), fresh = classes.reduce((a, r) => a + Number(r.fresh), 0);
   return page("نظرة سريعة", `
     <h1>إدارة منصة بيان</h1>
     <div class="cards" style="margin-top:12px">
       ${card(act.today, "طالب دخل النهارده")}${card(act.week, "طالب دخل في آخر ٧ أيام")}${card(total, "طالب عنده كود", "/api/admin?tab=students")}
-      ${card(waiting, "رسالة مستنية ردك", "/api/admin?tab=messages&wait=1")}${card(act.tutor_today, "سؤال للمعلم الآلي النهارده", "/api/admin?tab=messages")}
+      ${card(chatNew, chatNew === 1 ? "رسالة جديدة في المراسلة" : "رسايل جديدة في المراسلة", "/api/admin?tab=messages#chat")}${card(waiting, "رسالة مستنية ردك", "/api/admin?tab=messages&wait=1")}${card(act.tutor_today, "سؤال للمعلم الآلي النهارده", "/api/admin?tab=messages")}
       <div class="card"><b>${C.month.n ? money(C.month.usd) : "—"}</b><span>تكلفة المعلم الآلي الشهر ده${C.month.n ? ` · ${egp(C.month.usd)}` : ""}</span></div>
     </div>
     ${fresh ? `<p class="note" style="margin-top:10px"><a href="/api/admin?tab=students&st=new">${count(fresh, "طالب", "طالب واحد", "طالبين", "طلاب")} لسه ما دخلوش بالكود</a>.</p>` : ""}

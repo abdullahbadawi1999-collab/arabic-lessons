@@ -1,5 +1,5 @@
 // قسم «الطلاب» في إدارة منصة بيان (طلب المعلم ١٧ ديسمبر): الجدول، وإضافة طالب أو فصل كامل، وورقة الأكواد للطباعة،
-// وملف كل طالب (بياناته، والإيقاف، و«كود جديد»، وأجهزته، ودروسه ودرجاته، وأسئلته ورسايله)، وتصدير Excel.
+// وملف كل طالب (بياناته، والإيقاف، و«كود جديد»، وأجهزته، ودروسه ودرجاته، وأسئلته ورسايله، و«راسله» للمراسلة)، وتصدير Excel.
 // ١٩ ديسمبر (طلب المعلم): تصدير الأسامي بالأكواد PDF (للكل أو لفصل)، ومسح أي طالب، ومسح فصل كامل.
 import { esc, AR, page, CLASSES, ALL_CLASSES, CLASS_NOTE, lessonName, lessonMeta, ago, when, day, count } from "./ui.mjs";
 import { suggestEn, clientScript, uniqueCode } from "./names.mjs";
@@ -24,7 +24,7 @@ export async function allStudents(sql){
     GROUP BY s.id ORDER BY s.class, s.name_ar`;
 }
 
-// مسح طلاب خالص (طالب واحد أو فصل كامل): كودهم وأجهزتهم وتقدّمهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم وحلول النماذج.
+// مسح طلاب خالص (طالب واحد أو فصل كامل): كودهم وأجهزتهم وتقدّمهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم و«مراسلة المعلم» وحلول النماذج.
 // أي دخول مفتوح بكودهم بيطلع أول ما يفتح صفحة (getSession مبيلاقيش الطالب). تكلفة أسئلتهم بتتشال من إحصائيات التكلفة كمان.
 async function wipeStudents(sql, ids){
   if (!ids.length) return;
@@ -33,6 +33,8 @@ async function wipeStudents(sql, ids){
   await sql`DELETE FROM feedback WHERE student_id = ANY(${ids}::int[])`;
   // جدول النماذج الاسترشادية ممكن ميبقاش اتعمل لسه في القاعدة (42P01)، فمسحه ميوقفش المسح
   try { await sql`DELETE FROM guidance_attempts WHERE student_id = ANY(${ids}::int[])`; } catch (e) { if (e.code !== "42P01") throw e; }
+  // «مراسلة المعلم» (١٩ ديسمبر): نفس الحكاية لو الجدول لسه ما اتعملش
+  try { await sql`DELETE FROM teacher_chat WHERE student_id = ANY(${ids}::int[])`; } catch (e) { if (e.code !== "42P01") throw e; }
   await sql`DELETE FROM student_devices WHERE student_id = ANY(${ids}::int[])`;
   await sql`DELETE FROM progress WHERE student_id = ANY(${ids}::int[])`;
   await sql`DELETE FROM students WHERE id = ANY(${ids}::int[])`;
@@ -64,7 +66,7 @@ export async function studentsTab({ sql, q, flash, bad }){
         onsubmit="return confirm(${jsq(`تمسح فصل ${cls} كله (${count(perClass(cls), "طالب", "طالب واحد", "طالبين", "طلاب")}) خالص؟ مفيش رجوع.`)})">
       <input type="hidden" name="action" value="delete_class"><input type="hidden" name="cls" value="${esc(cls)}">
       <h3>امسح فصل ${esc(cls)} كله</h3>
-      <p class="note">ده بيمسح كل طلاب الفصل (${count(perClass(cls), "طالب", "طالب واحد", "طالبين", "طلاب")}، مش اللي ظاهرين في البحث بس) خالص: أكوادهم وأجهزتهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم وحلول النماذج. ومفيش رجوع فيه. لو عايز تمنع طالب من الدخول بس، وقّفه من ملفه.</p>
+      <p class="note">ده بيمسح كل طلاب الفصل (${count(perClass(cls), "طالب", "طالب واحد", "طالبين", "طلاب")}، مش اللي ظاهرين في البحث بس) خالص: أكوادهم وأجهزتهم ودرجاتهم ومحادثاتهم مع المعلم الآلي ورسايلهم ومراسلتك معاهم وحلول النماذج. ومفيش رجوع فيه. لو عايز تمنع طالب من الدخول بس، وقّفه من ملفه.</p>
       <div class="row"><div><label for="cc">اكتب اسم الفصل (<span dir="ltr">${esc(cls)}</span>) عشان تأكد</label><input id="cc" name="confirm" dir="ltr" autocomplete="off" required></div>
         <div class="shrink"><button class="danger">امسح الفصل</button></div></div>
     </form>` : ""}`, { tab: "students", flash, bad });
@@ -210,6 +212,7 @@ export async function studentTab({ sql, q, flash, bad }){
   const chats = await sql`SELECT id, ts, device, student_id, name, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens
     FROM tutor_log WHERE student_id = ${id} ORDER BY ts DESC LIMIT 60`;
   const notes = await sql`SELECT id, ts, device, student_id, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback WHERE student_id = ${id} ORDER BY ts DESC LIMIT 60`;
+  const [mc] = await sql`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE NOT from_teacher AND seen_at IS NULL)::int AS fresh, MAX(ts) AS last FROM teacher_chat WHERE student_id = ${id}`;
   const who = await whoFor(sql, [...chats, ...notes]);
   const back = `/api/admin?tab=student&id=${id}`;
 
@@ -233,6 +236,7 @@ export async function studentTab({ sql, q, flash, bad }){
     <h1>${esc(s.name_ar)} <span class="tag gray">${esc(s.class)}</span> ${blocked ? `<span class="tag off">موقوف</span>` : ""}</h1>
     <p class="note">${esc(s.name_en)} · الكود <span class="code">${esc(s.code)}</span> · اتضاف ${esc(day(s.created_at))} · آخر دخول: ${esc(devices.length ? ago(s.last_seen) : "لسه ما دخلش")}</p>
     <div class="actions noprint">
+      <a class="btn small" href="/api/admin?tab=chat&id=${id}">راسله</a>
       <a class="btn ghost small" href="/api/admin?tab=batch&ids=${id}">اطبع الكود</a>
       <form method="post" action="/api/admin"><input type="hidden" name="action" value="${blocked ? "allow" : "block"}"><input type="hidden" name="id" value="${id}">
         <button class="small ${blocked ? "" : "danger"}"${blocked ? "" : ` onclick="return confirm(${jsq("توقف " + s.name_ar + "؟ هيطلع من المنصة على طول ومش هيقدر يدخل لحد ما تسمح له.")})"`}>${blocked ? "اسمح له يدخل تاني" : "وقّف الطالب"}</button></form>
@@ -253,6 +257,9 @@ export async function studentTab({ sql, q, flash, bad }){
     <h2>النماذج الاسترشادية</h2>
     ${await studentGuidance(sql, id)}
 
+    <h2>المراسلة</h2>
+    <p class="note">${mc.n ? `${count(mc.n, "رسالة", "رسالة واحدة", "رسالتين", "رسايل")} بينكم، آخرها ${esc(ago(mc.last))}${mc.fresh ? ` · <span class="tag new">${count(mc.fresh, "رسالة جديدة", "رسالة جديدة", "رسالتين جداد", "رسايل جديدة")}</span>` : ""}. <a href="/api/admin?tab=chat&id=${id}">افتح المحادثة</a>` : `لسه مفيش رسايل بينكم. <a href="/api/admin?tab=chat&id=${id}">ابعتله رسالة</a>`}</p>
+
     <h2>رسايله ليك (${AR(notes.length)})</h2>
     ${notes.length ? notes.map(n => noteHtml(n, { who, back })).join("") : `<p class="note">مبعتش رسايل.</p>`}
 
@@ -267,7 +274,7 @@ export async function studentTab({ sql, q, flash, bad }){
       <p class="note">تغيير الاسم بالإنجليزي مش بيغيّر الكود. لو عايز الكود يتغيّر، دوس «كود جديد».</p>
       <div class="actions"><button>احفظ</button></div></form>
     <form method="post" action="/api/admin" class="panel danger-zone noprint"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">
-      <p class="note" style="margin-top:0">${devices.length ? "مسح الطالب بيمسح كوده وأجهزته ودرجاته ومحادثاته مع المعلم الآلي ورسايله وحلول النماذج خالص، ومفيش رجوع فيه. لو عايز تمنعه من الدخول بس، دوس «وقّف الطالب» فوق." : "الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط."}</p>
+      <p class="note" style="margin-top:0">${devices.length ? "مسح الطالب بيمسح كوده وأجهزته ودرجاته ومحادثاته مع المعلم الآلي ورسايله ومراسلتك معاه وحلول النماذج خالص، ومفيش رجوع فيه. لو عايز تمنعه من الدخول بس، دوس «وقّف الطالب» فوق." : "الطالب ده لسه ما دخلش بالكود خالص، فتقدر تمسحه لو اتضاف بالغلط."}</p>
       <button class="small danger" onclick="return confirm(${jsq("تمسح " + s.name_ar + " وكوده" + (devices.length ? " وكل درجاته ومحادثاته ورسايله" : "") + " خالص؟ مفيش رجوع.")})">امسح الطالب</button></form>`,
     { tab: "student", flash, bad });
 }
