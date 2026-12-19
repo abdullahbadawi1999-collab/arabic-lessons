@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql, ensureTable, logEvent } from "./_db.mjs";
 import { requireStudent, bodyOf, limiter } from "./_auth.mjs";
-import { guidanceData, modelOf, questionsOf, keyOf, startGrading, TIME_LIMIT_MIN, MAX_GRADE_TRIES } from "./_guidance-grade.mjs";
+import { guidanceData, modelOf, questionsOf, keyOf, startGrading, TIME_LIMIT_MIN, MAX_GRADE_TRIES, ESSAY_NOTE } from "./_guidance-grade.mjs";
 
 const tooMany = limiter(1500, 60 * 60 * 1000);
 const BEAT_GAP = 45; // ثانية: أكبر فرق بين نبضتين بيتحسب وقت
@@ -37,7 +37,8 @@ function cleanAnswers(raw, m){
 
 const view = r => r && ({
   status: r.status, answers: r.status === "started" ? r.answers : undefined, usedSeconds: r.used_seconds,
-  limitSeconds: TIME_LIMIT_MIN * 60, result: r.status === "graded" ? r.result : undefined,
+  // التنبيه بتاع التعبير بيتبعت بآخر نص دايمًا، حتى للتصحيح القديم (بيتحفظ مع التصحيح وقت ما يطلع)
+  limitSeconds: TIME_LIMIT_MIN * 60, result: r.status === "graded" && r.result ? { ...r.result, essayNote: ESSAY_NOTE } : undefined,
   submittedAt: r.submitted_at, canRegrade: r.status === "failed" && r.grade_tries < MAX_GRADE_TRIES,
 });
 
