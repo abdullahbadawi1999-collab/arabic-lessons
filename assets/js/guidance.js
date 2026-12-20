@@ -33,7 +33,7 @@
       <div class="name">${esc(title)}</div>${extra || ""}
     </div>`;
   function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); }
-  const fail = (msg, back) => render(`${topbar(back || "list", "النماذج الاسترشادية")}<div class="card enter" style="margin-top:14px"><p class="body">${esc(msg)}</p><div class="actions"><button class="btn" type="button" onclick="location.reload()">حاول مرة أخرى</button></div></div>`);
+  const fail = (msg, back) => render(`${topbar(back || "list", "امتحانات النماذج الاسترشادية")}<div class="card enter" style="margin-top:14px"><p class="body">${esc(msg)}</p><div class="actions"><button class="btn" type="button" onclick="location.reload()">حاول مرة أخرى</button></div></div>`);
 
   const modelData = n => G.models.find(m => m.n === n);
   const questionsOf = m => m.sections.flatMap(s => s.blocks.filter(b => b.k === "q").map(b => ({ ...b, section: s.id })));
@@ -61,11 +61,11 @@
   }
   async function list(){
     stopExam();
-    render(`${topbar("home", "النماذج الاسترشادية")}<div id="glist"><p class="note">جارٍ تحميل النماذج…</p></div><footer class="sig">بيان · تعليم متمكن</footer>`);
+    render(`${topbar("home", "امتحانات النماذج الاسترشادية")}<div id="glist"><p class="note">جارٍ تحميل النماذج…</p></div><footer class="sig">بيان · تعليم متمكن</footer>`);
     let d;
     try { d = await api("list"); } catch (e) { return fail(e.message, "home"); }
     document.getElementById("glist").innerHTML = `
-      <div class="hero enter"><div class="unit">الصف الثالث الإعدادي · الفصل الدراسي الأول</div><h1>النماذج الاسترشادية</h1></div>
+      <div class="hero enter"><div class="unit">الصف الثالث الإعدادي · الفصل الدراسي الأول</div><h1>امتحانات النماذج الاسترشادية</h1></div>
       <p class="note g-intro">اثنا عشر نموذجًا استرشاديًا في اللغة العربية. تحلّ كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لك أخطاءك، ويبقى التصحيح محفوظًا هنا ترجع إليه متى شئت.</p>
       <a class="btn ghost g-pdf" href="guidance/guidance-models.pdf" download="النماذج الاسترشادية - بيان.pdf">نزّل النماذج (PDF)<small>الأسئلة فقط، لتحلّها على الورق إن أردت</small></a>
       ${d.models.map((x, i) => {
