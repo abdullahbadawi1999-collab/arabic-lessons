@@ -58,7 +58,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
   hello();
 }).catch(()=>{document.getElementById("list").innerHTML='<p class="note">تعذّر تحميل قائمة الدروس. حدِّث الصفحة.</p>';});
 
-// الترحيب تحت الخط الأخضر (طلب المعلم ٢٠ ديسمبر): «أهلًا يا» + الاسم الثنائي للطالب، وتحته «ماذا تحب أن تذاكر اليوم؟» (من /api/auth?op=me في auth.js).
+// الترحيب تحت الخط الأخضر (طلب المعلم ٢٠ ديسمبر): «أهلًا يا» + الاسم الثنائي للطالب، وتحته «تحب تذاكر إيه النهاردة؟» (بالمصري بقصد، طلب المعلم) (من /api/auth?op=me في auth.js).
 // الأسماء المركبة بتتحسب اسم واحد: «عبد ...» و«أبو ...» و«... الدين» و«... الله» و«... الإسلام».
 function twoNames(full){
   const w=String(full||"").trim().split(/\s+/).filter(Boolean),out=[];
@@ -76,7 +76,7 @@ function hello(){
   Promise.resolve(window.bayanMe).then(st=>{
     const n=st&&twoNames(st.name);
     if(!n){el.remove();return;}
-    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">ماذا تحب أن تذاكر اليوم؟</span>";
+    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">تحب تذاكر إيه النهاردة؟</span>";
     el.classList.add("on");
   });
 }
