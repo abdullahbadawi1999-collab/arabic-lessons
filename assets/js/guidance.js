@@ -10,6 +10,8 @@
   const T = window.BayanTutor;
   const AR = "٠١٢٣٤٥٦٧٨٩";
   const ar = n => String(n).replace(/\d/g, d => AR[d]);
+  // البنت بتتكلّم بالمؤنث (طلب المعلم ٢٠ ديسمبر): gg("مذكر", "مؤنث")، والنوع من auth.js
+  const gg = (m, f) => (window.bayanFem ? f : m);
   const num = n => ar(Math.round(n * 100) / 100).replace(".", "٫");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
@@ -25,7 +27,7 @@
   async function api(op, body){
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op, ...(body || {}) }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(d.error || "تعذّر الاتصال. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."); e.status = r.status; e.data = d; throw e; }
+    if (!r.ok) { const e = new Error(d.error || gg("تعذّر الاتصال. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "تعذّر الاتصال. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.")); e.status = r.status; e.data = d; throw e; }
     return d;
   }
   const topbar = (back, title, extra) => `<div class="top">
@@ -33,7 +35,7 @@
       <div class="name">${esc(title)}</div>${extra || ""}
     </div>`;
   function render(html){ app.innerHTML = html; window.scrollTo({ top: 0 }); }
-  const fail = (msg, back) => render(`${topbar(back || "list", "امتحانات النماذج الاسترشادية")}<div class="card enter" style="margin-top:14px"><p class="body">${esc(msg)}</p><div class="actions"><button class="btn" type="button" onclick="location.reload()">حاول مرة أخرى</button></div></div>`);
+  const fail = (msg, back) => render(`${topbar(back || "list", "امتحانات النماذج الاسترشادية")}<div class="card enter" style="margin-top:14px"><p class="body">${esc(msg)}</p><div class="actions"><button class="btn" type="button" onclick="location.reload()">${gg("حاول مرة أخرى", "حاولي مرة أخرى")}</button></div></div>`);
 
   const modelData = n => G.models.find(m => m.n === n);
   const questionsOf = m => m.sections.flatMap(s => s.blocks.filter(b => b.k === "q").map(b => ({ ...b, section: s.id })));
@@ -50,7 +52,7 @@
   /* ---------- القايمة ---------- */
   function statusLine(x, limit){
     if (!x.ready) return { t: "سيُتاح قريبًا", c: "" };
-    if (x.status === "new") return { t: "لم تبدأه بعد", c: "" };
+    if (x.status === "new") return { t: gg("لم تبدأه بعد", "لم تبدئيه بعد"), c: "" };
     if (x.status === "started") {
       const left = Math.ceil((limit - x.usedSeconds) / 60);
       return { t: left > 0 ? `بدأته · بقي ${minutesWord(left)}` : "بدأته · انتهى الوقت المحدد", c: "g-st-run" };
@@ -66,8 +68,8 @@
     try { d = await api("list"); } catch (e) { return fail(e.message, "home"); }
     document.getElementById("glist").innerHTML = `
       <div class="hero enter"><div class="unit">الصف الثالث الإعدادي · الفصل الدراسي الأول</div><h1>امتحانات النماذج الاسترشادية</h1></div>
-      <p class="note g-intro">اثنا عشر نموذجًا استرشاديًا في اللغة العربية. تحلّ كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لك أخطاءك، ويبقى التصحيح محفوظًا هنا ترجع إليه متى شئت.</p>
-      <a class="btn ghost g-pdf" href="guidance/guidance-models.pdf" download="النماذج الاسترشادية - بيان.pdf">نزّل النماذج (PDF)<small>الأسئلة فقط، لتحلّها على الورق إن أردت</small></a>
+      <p class="note g-intro">اثنا عشر نموذجًا استرشاديًا في اللغة العربية. ${gg("تحلّ كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لك أخطاءك، ويبقى التصحيح محفوظًا هنا ترجع إليه متى شئت.", "تحلّين كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لكِ أخطاءكِ، ويبقى التصحيح محفوظًا هنا ترجعين إليه متى شئتِ.")}</p>
+      <a class="btn ghost g-pdf" href="guidance/guidance-models.pdf" download="النماذج الاسترشادية - بيان.pdf">${gg("نزّل النماذج (PDF)", "نزّلي النماذج (PDF)")}<small>${gg("الأسئلة فقط، لتحلّها على الورق إن أردت", "الأسئلة فقط، لتحلّيها على الورق إن أردتِ")}</small></a>
       ${d.models.map((x, i) => {
         const st = statusLine(x, d.limitSeconds);
         return `<a class="grp enter g-item g-s-${x.status} ${x.ready ? "" : "g-off"}" ${x.ready ? `href="#m=${x.n}"` : `aria-disabled="true"`}>
@@ -83,18 +85,18 @@
     const m = modelData(n);
     render(`${topbar("list", m.title)}
       <div class="card enter g-warn">
-        <span class="chip">قبل أن تبدأ</span>
+        <span class="chip">${gg("قبل أن تبدأ", "قبل أن تبدئي")}</span>
         <h2 class="title">${esc(m.title)}</h2>
         <ul>
-          <li>استعدّ جيدًا، ولا تبدأ الامتحان إلا وأنت مستعد له.</li>
+          <li>${gg("استعدّ جيدًا، ولا تبدأ الامتحان إلا وأنت مستعد له.", "استعدّي جيدًا، ولا تبدئي الامتحان إلا وأنتِ مستعدة له.")}</li>
           <li>مدة الامتحان <b>ساعتان ونصف</b>، منها عشرون دقيقة للإملاء، وسيظهر لك عدّاد بالوقت المتبقي.</li>
-          <li><b>هذه فرصة واحدة:</b> لن تستطيع حلّ هذا النموذج مرة أخرى، ولن يصحّحه المعلم الآلي مرة ثانية.</li>
-          <li>إذا خرجت من الصفحة قبل التسليم يتوقف الوقت، وتُحفظ إجاباتك، وتكمل من حيث توقفت.</li>
-          <li><b>بعد التسليم لن تستطيع الرجوع إلى الامتحان.</b></li>
-          <li>سؤال الإملاء تسجيل صوتي، فاستعدّ بسماعة أو مكان هادئ.</li>
-          <li>يُفضَّل أن تجيب عن الامتحان على <b>جهاز حاسوب</b> لا على الهاتف، فالكتابة عليه أسهل والأسئلة أوضح.</li>
+          <li><b>هذه فرصة واحدة:</b> ${gg("لن تستطيع", "لن تستطيعي")} حلّ هذا النموذج مرة أخرى، ولن يصحّحه المعلم الآلي مرة ثانية.</li>
+          <li>${gg("إذا خرجت من الصفحة قبل التسليم يتوقف الوقت، وتُحفظ إجاباتك، وتكمل من حيث توقفت.", "إذا خرجتِ من الصفحة قبل التسليم يتوقف الوقت، وتُحفظ إجاباتكِ، وتكملين من حيث توقفتِ.")}</li>
+          <li><b>${gg("بعد التسليم لن تستطيع الرجوع إلى الامتحان.", "بعد التسليم لن تستطيعي الرجوع إلى الامتحان.")}</b></li>
+          <li>سؤال الإملاء تسجيل صوتي، ${gg("فاستعدّ", "فاستعدّي")} بسماعة أو مكان هادئ.</li>
+          <li>يُفضَّل ${gg("أن تجيب", "أن تجيبي")} عن الامتحان على <b>جهاز حاسوب</b> لا على الهاتف، فالكتابة عليه أسهل والأسئلة أوضح.</li>
         </ul>
-        <div class="actions"><button class="btn" type="button" id="gstart">ابدأ الامتحان</button><a class="btn ghost" href="#">ليس الآن</a></div>
+        <div class="actions"><button class="btn" type="button" id="gstart">${gg("ابدأ الامتحان", "ابدئي الامتحان")}</button><a class="btn ghost" href="#">ليس الآن</a></div>
         <p class="note" id="gwarn-msg" role="status"></p>
       </div>`);
     document.getElementById("gstart").addEventListener("click", async e => {
@@ -188,13 +190,13 @@
   }
   function qInput(q, a){
     if (q.type === "mcq") return `<div class="opts">${q.options.map(o => `<button type="button" class="opt ${a === o.l ? "sel" : ""}" data-q="${q.n}" data-l="${o.l}" aria-pressed="${a === o.l}"><span class="n">${esc(o.l)}</span><span class="t">${esc(o.t)}</span></button>`).join("")}</div>`;
-    if (q.type === "handwriting") return `<p class="note g-hw">اكتب ما سبق على ورقة بخط ${q.n === 25 ? "النسخ" : "الرقعة"} لتتدرب عليه. سؤال الخط يأخذ الدرجة كاملة.</p>`;
-    if (q.type === "dictation") return `<p class="note">استمع إلى التسجيل، ثم اكتب ما يُملى عليك. يمكنك تشغيله وإيقافه وإعادته كما تشاء.</p>
+    if (q.type === "handwriting") return `<p class="note g-hw">${gg("اكتب", "اكتبي")} ما سبق على ورقة بخط ${q.n === 25 ? "النسخ" : "الرقعة"} ${gg("لتتدرب عليه", "لتتدربي عليه")}. سؤال الخط يأخذ الدرجة كاملة.</p>`;
+    if (q.type === "dictation") return `<p class="note">${gg("استمع إلى التسجيل، ثم اكتب ما يُملى عليك. يمكنك تشغيله وإيقافه وإعادته كما تشاء.", "استمعي إلى التسجيل، ثم اكتبي ما يُملى عليكِ. يمكنكِ تشغيله وإيقافه وإعادته كما تشائين.")}</p>
       <audio class="g-audio" controls preload="none" src="${API}?op=audio&m=${cur.n}"></audio>
-      <textarea class="xinput" data-q="${q.n}" rows="7" placeholder="اكتب ما يُملى عليك هنا">${esc(a || "")}</textarea>`;
+      <textarea class="xinput" data-q="${q.n}" rows="7" placeholder="${gg("اكتب ما يُملى عليك هنا", "اكتبي ما يُملى عليكِ هنا")}">${esc(a || "")}</textarea>`;
     if (q.type === "essay") return `<p class="note">يُكتب التعبير للتدريب، ويأخذ الدرجة كاملة دائمًا، ولا يصحّحه المعلم الآلي.</p>
-      <textarea class="xinput" data-q="${q.n}" rows="${q.n === 1 ? 6 : 14}" placeholder="اكتب موضوعك هنا">${esc(a || "")}</textarea>`;
-    return `<textarea class="xinput" data-q="${q.n}" rows="3" placeholder="اكتب إجابتك هنا">${esc(a || "")}</textarea>`;
+      <textarea class="xinput" data-q="${q.n}" rows="${q.n === 1 ? 6 : 14}" placeholder="${gg("اكتب موضوعك هنا", "اكتبي موضوعك هنا")}">${esc(a || "")}</textarea>`;
+    return `<textarea class="xinput" data-q="${q.n}" rows="3" placeholder="${gg("اكتب إجابتك هنا", "اكتبي إجابتك هنا")}">${esc(a || "")}</textarea>`;
   }
 
   function exam(n, d){
@@ -210,8 +212,8 @@
         ${sectionHTML(m, s, b => `<div class="card g-q" id="q${b.n}">${qHead(b)}${qInput(b, cur.answers[b.n])}</div>`)}
       </section>`).join("")}
       <div class="card g-submit" id="gsubmit">
-        <p class="body">عندما تنتهي من الإجابة عن الأسئلة، سلّم الامتحان ليصحّحه المعلم الآلي.</p>
-        <div class="actions"><button class="btn" type="button" data-act="ask-submit">سلّم الامتحان</button></div>
+        <p class="body">${gg("عندما تنتهي من الإجابة عن الأسئلة، سلّم الامتحان ليصحّحه المعلم الآلي.", "عندما تنتهين من الإجابة عن الأسئلة، سلّمي الامتحان ليصحّحه المعلم الآلي.")}</p>
+        <div class="actions"><button class="btn" type="button" data-act="ask-submit">${gg("سلّم الامتحان", "سلّمي الامتحان")}</button></div>
       </div>`);
     app.addEventListener("click", onExamClick);
     app.addEventListener("input", onExamInput);
@@ -260,7 +262,7 @@
     } catch (e) {
       if (sending) c.dirty = true;
       if (e.status === 409 || e.status === 404) { c.saving = false; return route(); }
-      saveState("لم تُحفظ آخر إجاباتك بعد. تأكد من اتصالك بالإنترنت، وستُحفظ تلقائيًا.", true);
+      saveState(gg("لم تُحفظ آخر إجاباتك بعد. تأكد من اتصالك بالإنترنت، وستُحفظ تلقائيًا.", "لم تُحفظ آخر إجاباتكِ بعد. تأكدي من اتصالك بالإنترنت، وستُحفظ تلقائيًا."), true);
     }
     c.saving = false;
     if (c.again && cur === c) { c.again = false; save(); }
@@ -293,16 +295,16 @@
     }
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "ask-submit") askSubmit();
-    else if (act === "no-submit") document.getElementById("gsubmit").innerHTML = `<p class="body">عندما تنتهي من الإجابة عن الأسئلة، سلّم الامتحان ليصحّحه المعلم الآلي.</p><div class="actions"><button class="btn" type="button" data-act="ask-submit">سلّم الامتحان</button></div>`;
+    else if (act === "no-submit") document.getElementById("gsubmit").innerHTML = `<p class="body">${gg("عندما تنتهي من الإجابة عن الأسئلة، سلّم الامتحان ليصحّحه المعلم الآلي.", "عندما تنتهين من الإجابة عن الأسئلة، سلّمي الامتحان ليصحّحه المعلم الآلي.")}</p><div class="actions"><button class="btn" type="button" data-act="ask-submit">${gg("سلّم الامتحان", "سلّمي الامتحان")}</button></div>`;
     else if (act === "do-submit") submit(e.target);
   }
   function askSubmit(){
     const qs = questionsOf(cur.m).filter(q => q.type !== "handwriting");
     const empty = qs.filter(q => !String(cur.answers[q.n] || "").trim()).map(q => q.n);
-    document.getElementById("gsubmit").innerHTML = `<h3 class="g-h3">هل تريد تسليم الامتحان الآن؟</h3>
-      ${empty.length ? `<p class="body">لم تُجب عن ${empty.length === 1 ? "سؤال واحد" : empty.length === 2 ? "سؤالين" : ar(empty.length) + " أسئلة"}: ${empty.map(n => `<a href="#" data-go="${n}">(${ar(n)})</a>`).join(" ")}</p>` : `<p class="body">أجبت عن كل الأسئلة.</p>`}
-      <p class="body"><b>بعد التسليم لن تستطيع تعديل إجاباتك.</b></p>
-      <div class="actions"><button class="btn" type="button" data-act="do-submit">نعم، سلّم الامتحان</button><button class="btn ghost" type="button" data-act="no-submit">ليس بعد</button></div>
+    document.getElementById("gsubmit").innerHTML = `<h3 class="g-h3">${gg("هل تريد تسليم الامتحان الآن؟", "هل تريدين تسليم الامتحان الآن؟")}</h3>
+      ${empty.length ? `<p class="body">${gg("لم تُجب عن", "لم تُجيبي عن")} ${empty.length === 1 ? "سؤال واحد" : empty.length === 2 ? "سؤالين" : ar(empty.length) + " أسئلة"}: ${empty.map(n => `<a href="#" data-go="${n}">(${ar(n)})</a>`).join(" ")}</p>` : `<p class="body">أجبت عن كل الأسئلة.</p>`}
+      <p class="body"><b>${gg("بعد التسليم لن تستطيع تعديل إجاباتك.", "بعد التسليم لن تستطيعي تعديل إجاباتكِ.")}</b></p>
+      <div class="actions"><button class="btn" type="button" data-act="do-submit">${gg("نعم، سلّم الامتحان", "نعم، سلّمي الامتحان")}</button><button class="btn ghost" type="button" data-act="no-submit">ليس بعد</button></div>
       <p class="note" id="gsub-msg" role="status"></p>`;
     document.querySelectorAll("#gsubmit [data-go]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); document.getElementById("q" + a.dataset.go)?.scrollIntoView({ behavior: "smooth", block: "center" }); }));
   }
@@ -328,7 +330,7 @@
     render(`${topbar("list", m.title)}
       <div class="card enter g-wait"><div class="g-spin" aria-hidden="true"></div>
         <h2 class="title">يصحّح المعلم الآلي إجاباتك الآن</h2>
-        <p class="body">قد يستغرق ذلك دقيقة أو دقيقتين. يمكنك مغادرة الصفحة والرجوع إليها لاحقًا، وستجد التصحيح محفوظًا.</p></div>`);
+        <p class="body">قد يستغرق ذلك دقيقة أو دقيقتين. يمكنك مغادرة الصفحة والرجوع إليها لاحقًا، ${gg("وستجد", "وستجدين")} التصحيح محفوظًا.</p></div>`);
     const poll = async () => {
       let d = null;
       try { d = await api("result", { m: n }); } catch (e) {}
@@ -343,7 +345,7 @@
     render(`${topbar("list", m.title)}
       <div class="card enter"><h2 class="title">لم يكتمل تصحيح إجاباتك</h2>
         <p class="body">حدثت مشكلة تقنية أثناء التصحيح. إجاباتك محفوظة كما سلّمتها، ولن تتغير.</p>
-        ${d.canRegrade ? `<div class="actions"><button class="btn" type="button" id="gregrade">أعد محاولة التصحيح</button></div>` : `<p class="body">تواصل مع معلمك ليعيد تصحيح إجاباتك.</p>`}
+        ${d.canRegrade ? `<div class="actions"><button class="btn" type="button" id="gregrade">${gg("أعد محاولة التصحيح", "أعيدي محاولة التصحيح")}</button></div>` : `<p class="body">${gg("تواصل مع معلمك ليعيد تصحيح إجاباتك.", "تواصلي مع معلمك ليعيد تصحيح إجاباتكِ.")}</p>`}
         <p class="note" id="greg-msg" role="status"></p></div>`);
     document.getElementById("gregrade")?.addEventListener("click", async e => {
       e.target.disabled = true;
@@ -352,7 +354,7 @@
     });
   }
 
-  const VERDICT = { correct: ["إجابة صحيحة", "good"], partial: ["نصف الدرجة", "half"], wrong: ["إجابة خاطئة", "bad"], blank: ["لم تُجب", "bad"], full: ["الدرجة كاملة", "good"] };
+  const VERDICT = { correct: ["إجابة صحيحة", "good"], partial: ["نصف الدرجة", "half"], wrong: ["إجابة خاطئة", "bad"], blank: [gg("لم تُجب", "لم تُجيبي"), "bad"], full: ["الدرجة كاملة", "good"] };
   function verdictChip(r){
     let [t, c] = VERDICT[r.verdict] || ["", ""];
     if (r.type === "dictation" && r.verdict !== "blank") { t = r.deducted ? `خُصم ${marksWord(r.deducted)}` : "لم يُخصم شيء"; c = r.deducted ? (r.score ? "half" : "bad") : "good"; }
@@ -365,18 +367,18 @@
         const mine = r.answer === o.l, right = o.l === r.correct;
         return `<div class="opt ${right ? "right" : mine ? "wrong" : "dim"}"><span class="n">${esc(o.l)}</span><span class="t">${esc(o.t)}</span>${mine ? `<span class="g-mine">إجابتك</span>` : ""}</div>`;
       }).join("")}</div>`;
-      if (!r.answer) body += `<p class="note">لم تختر إجابة.</p>`;
+      if (!r.answer) body += `<p class="note">${gg("لم تختر إجابة.", "لم تختاري إجابة.")}</p>`;
     } else if (q.type === "essay" || q.type === "handwriting") {
       body = q.type === "essay" && r.answer ? `<div class="g-ans"><span class="lbl">ما كتبته</span>${esc(r.answer).replace(/\n/g, "<br>")}</div>` : "";
     } else if (q.type === "dictation") {
       const wrongs = r.wrong || [], notes = r.notes || [];
-      body = `<div class="g-ans"><span class="lbl">ما كتبته</span>${r.answer ? esc(r.answer).replace(/\n/g, "<br>") : "لم تكتب شيئًا."}</div>
+      body = `<div class="g-ans"><span class="lbl">ما كتبته</span>${r.answer ? esc(r.answer).replace(/\n/g, "<br>") : gg("لم تكتب شيئًا.", "لم تكتبي شيئًا.")}</div>
         <div class="explain"><span class="lbl">نص الإملاء</span><div class="g-dict">${esc(r.key)}</div></div>
-        ${r.verdict !== "blank" ? `<p class="note">عدد كلمات القطعة ${ar(r.words)} كلمة، ويُخصم نصف درجة كلما بلغت الكلمات الخاطئة ربع هذا العدد (${wordsWord(r.unit)}). ${wrongs.length ? `أخطأت في ${wordsWord(wrongs.length)}.` : "لم تخطئ في أي كلمة."}</p>` : ""}
-        ${wrongs.length ? `<div class="g-words bad"><b>كلمات خاطئة (يُخصم عليها)</b>${wrongs.map(w => `<span>${w.written ? `كتبتَ «${esc(w.written)}»` : "لم تكتبها"} ← الصواب «${esc(w.expected)}»</span>`).join("")}</div>` : ""}
-        ${notes.length ? `<div class="g-words warn"><b>تنبيه في التاء المربوطة والهاء والهمزات (لا يُخصم عليه)</b>${notes.map(w => `<span>كتبتَ «${esc(w.written)}» ← الصواب «${esc(w.expected)}»</span>`).join("")}</div>` : ""}`;
+        ${r.verdict !== "blank" ? `<p class="note">عدد كلمات القطعة ${ar(r.words)} كلمة، ويُخصم نصف درجة كلما بلغت الكلمات الخاطئة ربع هذا العدد (${wordsWord(r.unit)}). ${wrongs.length ? `أخطأت في ${wordsWord(wrongs.length)}.` : gg("لم تخطئ في أي كلمة.", "لم تخطئي في أي كلمة.")}</p>` : ""}
+        ${wrongs.length ? `<div class="g-words bad"><b>كلمات خاطئة (يُخصم عليها)</b>${wrongs.map(w => `<span>${w.written ? `${gg("كتبتَ", "كتبتِ")} «${esc(w.written)}»` : gg("لم تكتبها", "لم تكتبيها")} ← الصواب «${esc(w.expected)}»</span>`).join("")}</div>` : ""}
+        ${notes.length ? `<div class="g-words warn"><b>تنبيه في التاء المربوطة والهاء والهمزات (لا يُخصم عليه)</b>${notes.map(w => `<span>${gg("كتبتَ", "كتبتِ")} «${esc(w.written)}» ← الصواب «${esc(w.expected)}»</span>`).join("")}</div>` : ""}`;
     } else {
-      body = `<div class="g-ans"><span class="lbl">إجابتك</span>${r.answer ? esc(r.answer).replace(/\n/g, "<br>") : "لم تكتب إجابة."}</div>`;
+      body = `<div class="g-ans"><span class="lbl">إجابتك</span>${r.answer ? esc(r.answer).replace(/\n/g, "<br>") : gg("لم تكتب إجابة.", "لم تكتبي إجابة.")}</div>`;
     }
     const fb = r.feedback && q.type !== "mcq" ? `<div class="fb ${r.verdict === "correct" || r.verdict === "full" ? "good" : r.verdict === "partial" ? "half" : "bad"}"><b class="h">ملاحظة المعلم الآلي</b>${T.fmt(r.feedback)}</div>` : "";
     const key = q.type === "open" && r.key ? `<div class="explain"><span class="lbl">الإجابة النموذجية</span>${esc(r.key)}</div>` : q.type === "mcq" && r.verdict !== "correct" && r.key ? `<div class="explain"><span class="lbl">الإجابة الصحيحة</span>${esc(r.key)}</div>` : "";
@@ -396,7 +398,7 @@
         <div class="g-secs">${secRows}</div>
         ${R.overNote ? `<p class="g-overnote">${esc(R.overNote)}</p>` : ""}
         ${R.summary && R.summary.trim().length >= 15 ? `<div class="fb good"><b class="h">ملاحظة المعلم الآلي</b>${T.fmt(R.summary)}</div>` : ""}
-        <p class="note">يمكنك مناقشة المعلم الآلي في تصحيح أي سؤال من زر «ناقش التصحيح» تحته. إجاباتك ودرجتك لا تتغير بالمناقشة، والمحادثة تصل إلى معلمك.</p>
+        <p class="note">يمكنك مناقشة المعلم الآلي في تصحيح أي سؤال من زر «${gg("ناقش التصحيح", "ناقشي التصحيح")}» تحته. إجاباتك ودرجتك لا تتغير بالمناقشة، والمحادثة تصل إلى معلمك.</p>
       </div>
       ${m.sections.map(s => `<section class="g-sec"><h2 class="g-h">${esc(s.title)} <small>${num(R.sections[s.id]?.score ?? 0)} من ${num(R.sections[s.id]?.marks ?? 0)}</small></h2>
         ${s.id === "essay" ? `<div class="fb half g-essaynote"><b class="h">تنبيه</b>${T.fmt(R.essayNote)}</div>` : ""}
@@ -409,7 +411,7 @@
 
   /* ---------- مناقشة التصحيح (المعلم الآلي) ---------- */
   // زرار المناقشة: «أكمل…» لو الطالب ناقش السؤال ده قبل كده (data-gspot مش data-spot، عشان tutor.js ميغيّرش الكلام لـ«اسأل المعلم الآلي»)
-  const TALK = "ناقش التصحيح مع المعلم الآلي", TALK_AGAIN = "أكمل مناقشة التصحيح";
+  const TALK = gg("ناقش التصحيح مع المعلم الآلي", "ناقشي التصحيح مع المعلم الآلي"), TALK_AGAIN = gg("أكمل مناقشة التصحيح", "أكملي مناقشة التصحيح");
   const TUT = {};
   function tutorBox(m, q, r){
     const spot = `g${m.n}:${q.n}`;
@@ -437,9 +439,9 @@
     const box = document.getElementById(key), st = TUT[key];
     if (!box || !st) return;
     box.innerHTML = `<div class="tutor-chat enter">
-      <div class="tutor-head"><b>المعلم الآلي</b><span>ناقشه في تصحيح هذا السؤال · لا تتغير درجتك بالمناقشة · تصل المحادثة إلى معلمك${T.allLink()}</span></div>
+      <div class="tutor-head"><b>المعلم الآلي</b><span>${gg("ناقشه", "ناقشيه")} في تصحيح هذا السؤال · لا تتغير درجتك بالمناقشة · تصل المحادثة إلى معلمك${T.allLink()}</span></div>
       <div class="tutor-log" aria-live="polite"></div>
-      <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب اعتراضك أو سؤالك عن التصحيح"></textarea><button class="btn" type="button" data-tsend="${key}">أرسل</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="${gg("اكتب اعتراضك أو سؤالك عن التصحيح", "اكتبي اعتراضك أو سؤالك عن التصحيح")}"></textarea><button class="btn" type="button" data-tsend="${key}">${gg("أرسل", "أرسلي")}</button></div>
     </div>`;
     box.querySelector(".tutor-input").focus({ preventScroll: true });
     T.restore(box, st, "guidance");
@@ -461,7 +463,7 @@
       T.remember("guidance", st.spot);
       log.querySelector(".wait").outerHTML = T.bubble("bot", T.fmt(d.reply));
     } catch (e) {
-      log.querySelector(".wait").outerHTML = T.bubble("bot err", esc(e.message || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
+      log.querySelector(".wait").outerHTML = T.bubble("bot err", esc(e.message || gg("المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "المعلم الآلي غير متاح الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.")));
     }
     st.busy = false;
   }
@@ -490,5 +492,5 @@
 
   fetch("lessons/guidance.json").then(r => { if (!r.ok) throw new Error(); return r.json(); })
     .then(j => { G = j; route(); })
-    .catch(() => fail("تعذّر تحميل النماذج. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "home"));
+    .catch(() => fail(gg("تعذّر تحميل النماذج. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "تعذّر تحميل النماذج. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى."), "home"));
 })();

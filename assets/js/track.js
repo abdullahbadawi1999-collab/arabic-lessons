@@ -45,20 +45,20 @@
   // الطالب يقدر يرد على رد المعلم أو تصحيحه من المربع نفسه (طلب المعلم ٧ ديسمبر): ردّه بيروح «ملاحظات الطلاب» في صفحة الإحصائيات
   // ومعاه هو بيرد على إيه، والمعلم يقدر يرد عليه تاني، فيظهرله المربع ده من جديد
   const reForm = (kind, rid) => '<form class="tnote-re" data-kind="' + kind + '" data-id="' + rid + '" novalidate>'
-    + '<label>أتريد الرد على المعلم؟ <span>(اختياري)</span></label>'
-    + '<textarea rows="2" maxlength="2000" placeholder="اكتب ردك هنا…" aria-label="ردك على المعلم"></textarea>'
-    + '<div class="tnote-re-row"><button class="btn ghost" type="submit">أرسل ردك</button><span class="tnote-re-st" role="status" aria-live="polite"></span></div></form>';
+    + '<label>' + g("أتريد الرد على المعلم؟", "أتريدين الرد على المعلم؟") + ' <span>(اختياري)</span></label>'
+    + '<textarea rows="2" maxlength="2000" placeholder="' + g("اكتب ردك هنا…", "اكتبي ردك هنا…") + '" aria-label="ردك على المعلم"></textarea>'
+    + '<div class="tnote-re-row"><button class="btn ghost" type="submit">' + g("أرسل ردك", "أرسلي ردك") + '</button><span class="tnote-re-st" role="status" aria-live="polite"></span></div></form>';
   const studentName = () => { try { return localStorage.getItem("studentName:v1") || ""; } catch (e) { return ""; } };
   function sendRe(form){
     const ta = form.querySelector("textarea"), st = form.querySelector(".tnote-re-st"), b = form.querySelector("button"), text = ta.value.trim();
-    if (!text) { st.textContent = "اكتب ردك أولًا."; st.className = "tnote-re-st bad"; ta.focus(); return Promise.resolve(false); }
+    if (!text) { st.textContent = g("اكتب ردك أولًا.", "اكتبي ردك أولًا."); st.className = "tnote-re-st bad"; ta.focus(); return Promise.resolve(false); }
     b.disabled = true; ta.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "tnote-re-st";
     return fetch(window.API_BASE + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device: id, name: studentName(), message: text, re: { kind: form.dataset.kind, id: Number(form.dataset.id) } }) })
       .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok || !j.ok) throw new Error(j && j.error || ""); }))
       .then(() => { form.outerHTML = '<div class="tnote-re sent" role="status">✓ وصل ردك إلى المعلم.</div>'; return true; })
       .catch(err => {
-        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.";
+        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.", "تعذّر الإرسال الآن، حاولي مرة أخرى بعد قليل.");
         st.className = "tnote-re-st bad"; b.disabled = false; ta.disabled = false; return false;
       });
   }

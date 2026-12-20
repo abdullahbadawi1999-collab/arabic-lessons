@@ -10,6 +10,8 @@ const app = document.getElementById("app");
 window.BayanTutor?.spots(L.id);
 const AR = "٠١٢٣٤٥٦٧٨٩";
 const ar = n => String(n).replace(/\d/g, d => AR[d]);
+// البنت بتتكلّم بالمؤنث (طلب المعلم ٢٠ ديسمبر): gg("مذكر", "مؤنث")، والنوع من auth.js
+const gg = (m, f) => (window.bayanFem ? f : m);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function md(s){
   if (s == null) return "";
@@ -41,7 +43,7 @@ let learnN = 0;
 const LV = new Map(groups.map(g => [g, g.showRule ? (["lv-easy", "lv-med"][learnN++] || "lv-brand") : "lv-hard"]));
 // اسم الجزء اللي بيتكتب أول كل كارت مجموعة: أسئلة الجزء الأول، الثاني، …
 // كلمات التشجيع لما الطالب يجاوب صح: بتتنوّع كل مرة
-const PRAISE = ["صحيح، أحسنت!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنت", "يسّلّااام، أحسنت"]; // متكررة عشان تظهر أكتر
+const PRAISE = gg(["صحيح، أحسنت!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنت", "يسّلّااام، أحسنت"], ["صحيح، أحسنتِ!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنتِ", "يسّلّااام، أحسنتِ"]); // متكررة عشان تظهر أكتر
 const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
 const partName = i => "أسئلة الجزء " + (ORD[i] || ar(i + 1));
 
@@ -75,14 +77,14 @@ function tutorBox(context, place, spot, title){
   if (!TUTOR_ON) return "";
   const key = "t" + (++tutorN);
   TUTOR[key] = { context, place, spot, title, history: [], thread: null };
-  return `<div class="tutor" id="${key}"><button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${spot ? ` data-spot="${esc(spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, spot) : "اسأل المعلم الآلي"}</button></div>`;
+  return `<div class="tutor" id="${key}"><button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${spot ? ` data-spot="${esc(spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, spot) : gg("اسأل المعلم الآلي", "اسألي المعلم الآلي")}</button></div>`;
 }
 function tutorOpen(key){
   document.getElementById(key).innerHTML = `<div class="tutor-chat enter">
       <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">لم أفهم، اشرح لي بطريقة أسهل</button></div>
-      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="اكتب سؤالك هنا"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">أرسل</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="${gg("اكتب سؤالك هنا", "اكتبي سؤالك هنا")}"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">${gg("أرسل", "أرسلي")}</button></div>
     </div>`;
   document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
   window.BayanTutor?.restore(document.getElementById(key), TUTOR[key], L.id); // محادثته السابقة هنا (لو فيه)
@@ -114,7 +116,7 @@ async function tutorSend(key, text){
     reply = null;
     // رسالة الدالة لو رجعت رد، غير كده (النت قاطع مثلًا) رسالة عامة بالعربي
     const msg = e instanceof TypeError ? "" : e.message;
-    log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
+    log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || gg("المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "المعلم الآلي غير متاح الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.")));
   }
   if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
   if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
@@ -135,7 +137,7 @@ function patternBlock(p){
   return `<div class="pattern${many ? " many" : ""}" role="img" aria-label="${esc(label)}">
       ${many ? p.weights.map(w => `<span>${md(w)}</span>`).join("") : tiles(p.weights[0])}
     </div>
-    ${p.caption ? `<div class="pattern-cap">${md(p.caption)}</div>` : ""}`;
+    ${p.caption ? `<div class="pattern-cap">${md(gg(p.caption, p.caption_f || p.caption))}</div>` : ""}`;
 }
 function home(){
   if (ONLY_EXAMS) return examsList();
@@ -149,12 +151,12 @@ function home(){
   <div class="tiles">
     ${L.video ? `<a class="tile video" href="${esc(L.video)}" target="_blank" rel="noopener" data-video>
       <span class="num" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path class="d" d="M10.2 8.9l4.9 3.1-4.9 3.1z"/></svg></span>
-      <span class="tx"><b>فيديو شرح الدرس</b><span>شاهد شرح المعلم للدرس</span></span>
+      <span class="tx"><b>فيديو شرح الدرس</b><span>${gg("شاهد شرح المعلم للدرس", "شاهدي شرح المعلم للدرس")}</span></span>
     </a>` : ""}
     <button class="tile" data-act="discover" data-focus>
       <span class="num">١</span>
-      <span class="tx"><b>اكتشف القاعدة</b><span>${ar(FLAT.length)} خطوة قصيرة · تصل إلى القاعدة بنفسك</span></span>
-      ${P.discoverDone ? '<span class="st">أنهيتها</span>' : (P.discoverAt ? `<span class="st" style="color:var(--brand)">أكمل</span>` : "")}
+      <span class="tx"><b>${gg("اكتشف القاعدة", "اكتشفي القاعدة")}</b><span>${ar(FLAT.length)} خطوة قصيرة · ${gg("تصل إلى القاعدة بنفسك", "تصلين إلى القاعدة بنفسك")}</span></span>
+      ${P.discoverDone ? '<span class="st">أنهيتها</span>' : (P.discoverAt ? `<span class="st" style="color:var(--brand)">${gg("أكمل", "أكملي")}</span>` : "")}
     </button>
     <button class="tile" data-act="groups">
       <span class="num">٢</span>
@@ -181,11 +183,11 @@ function discover(i){
     inner = `<div class="card enter"><div class="stage">${esc(s.stage)}</div><h2 class="title">${md(s.title)}</h2>
       ${s.body ? `<p class="body">${md(s.body)}</p>` : ""}
       ${exBlock(s.example)}
-      <div class="actions"><button class="btn" data-act="dnext" data-focus>أكمل</button>${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}</div></div>`;
+      <div class="actions"><button class="btn" data-act="dnext" data-focus>${gg("أكمل", "أكملي")}</button>${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}</div></div>`;
   } else if (s.type === "rule") {
     inner = `<div class="stage" style="margin-top:4px">${esc(s.stage)}</div>${ruleCard(s)}
       ${tutorBox(`الطالب بيقرا بطاقة القاعدة دي (مرحلة «${plain(s.stage)}»):\n${plain(s.title)}\n${s.lines.map(l => "- " + plain(l)).join("\n")}`, "rule", "rule:" + spotHash(s.title), "تحت القاعدة: " + plain(s.title))}
-      <div class="actions"><button class="btn" data-act="dnext" data-focus>حسنًا، أكمل</button><button class="btn ghost" data-act="dprev">رجوع</button></div>`;
+      <div class="actions"><button class="btn" data-act="dnext" data-focus>${gg("حسنًا، أكمل", "حسنًا، أكملي")}</button><button class="btn ghost" data-act="dprev">رجوع</button></div>`;
   } else {
     D.order = shuffle(s.options.map((o, k) => k));
     inner = `<div class="card enter" id="qcard"><div class="stage">${esc(s.stage)}</div><h2 class="title">${md(s.prompt)}</h2>
@@ -195,7 +197,7 @@ function discover(i){
       <div id="dfb"></div>
       <div class="actions" id="dact">${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}</div></div>`;
   }
-  render(`${topbar(L.title, "اكتشف القاعدة")}
+  render(`${topbar(L.title, gg("اكتشف القاعدة", "اكتشفي القاعدة"))}
     <div class="bar" aria-label="التقدم"><i style="width:${pct}%"></i></div>
     <div class="meta"><span>خطوة ${ar(D.i + 1)} من ${ar(FLAT.length)}</span><span>${esc(s.stage)}</span></div>
     ${inner}`);
@@ -211,12 +213,12 @@ function dAnswer(k){
     btn.classList.add("right");
     app.querySelectorAll(".opt").forEach(b => { b.disabled = true; if (b !== btn) b.classList.add("dim"); });
     fb.innerHTML = `<div class="fb good enter"><b class="h">${pick(PRAISE)}</b>${md(o.fb)}${s.after ? `<div style="margin-top:6px">${md(s.after)}</div>` : ""}</div>`;
-    document.getElementById("dact").innerHTML = `<button class="btn" data-act="dnext" data-focus>أكمل</button>${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}`;
+    document.getElementById("dact").innerHTML = `<button class="btn" data-act="dnext" data-focus>${gg("أكمل", "أكملي")}</button>${D.i ? '<button class="btn ghost" data-act="dprev">رجوع</button>' : ""}`;
     document.querySelector('[data-act="dnext"]').focus({ preventScroll: true });
   } else {
     btn.classList.add("wrong"); btn.disabled = true;
     const card = document.getElementById("qcard"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-    fb.innerHTML = `<div class="fb bad enter"><b class="h">ليست هذه… فكّر مرة أخرى</b>${md(o.fb)}</div>`;
+    fb.innerHTML = `<div class="fb bad enter"><b class="h">ليست هذه… ${gg("فكّر مرة أخرى", "فكّري مرة أخرى")}</b>${md(o.fb)}</div>`;
   }
 }
 function dNext(){
@@ -224,12 +226,12 @@ function dNext(){
   discover(D.i + 1);
 }
 function discoverEnd(){
-  render(`${topbar(L.title, "اكتشف القاعدة")}
+  render(`${topbar(L.title, gg("اكتشف القاعدة", "اكتشفي القاعدة"))}
     <div class="bar"><i style="width:100%"></i></div>
     <div class="card enter center" style="margin-top:18px">
       <h2 class="title">أنهيت الاكتشاف</h2>
-      <p class="body">وصلت إلى ${ar(RULES.length)} قواعد بنفسك. اطّلع على الملخص، ثم ابدأ التدريبات.</p>
-      <div class="actions" style="justify-content:center"><button class="btn" data-act="groups" data-focus>ابدأ التدريبات</button><button class="btn ghost" data-act="summary">الملخص</button></div>
+      <p class="body">وصلت إلى ${ar(RULES.length)} قواعد بنفسك. ${gg("اطّلع على الملخص، ثم ابدأ التدريبات.", "اطّلعي على الملخص، ثم ابدئي التدريبات.")}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="groups" data-focus>${gg("ابدأ التدريبات", "ابدئي التدريبات")}</button><button class="btn ghost" data-act="summary">الملخص</button></div>
     </div>
     ${window.Opine?.box(L.title + " · بعد «اكتشف القاعدة»") || ""}`);
 }
@@ -243,13 +245,13 @@ function groupsView(){
       return `<button class="grp enter ${LV.get(g)}" data-grp="${i}" ${i === 0 ? "data-focus" : ""}>
         <span class="lv"></span>
         <span class="tx"><span class="part">${partName(i)}</span><span class="chip ${LV.get(g)}"><span class="dot"></span>${esc(g.level)}</span><b style="color:var(--ink)">${esc(g.title)}</b><span>${esc(g.desc)}</span></span>
-        <span class="sc">${st.best != null ? `${ar(st.best)}/${ar(g.questions.length)}<em>أفضل نتيجة</em>` : `<em>ابدأ</em>`}</span>
+        <span class="sc">${st.best != null ? `${ar(st.best)}/${ar(g.questions.length)}<em>أفضل نتيجة</em>` : `<em>${gg("ابدأ", "ابدئي")}</em>`}</span>
       </button>`;
     }).join("")}
     ${EXAMS.length ? `<button class="grp enter lv-exam" data-act="exams">
         <span class="lv"></span>
         <span class="tx"><span class="part">نماذج امتحان</span><b style="color:var(--ink)">أسئلة مثل أسئلة الامتحان تمامًا</b><span>${ar(EXAMS.length)} أسئلة · الإجابة النموذجية مشروحة بجانب كل سؤال</span></span>
-        <span class="sc"><em>ابدأ</em></span>
+        <span class="sc"><em>${gg("ابدأ", "ابدئي")}</em></span>
       </button>` : ""}`);
 }
 
@@ -259,7 +261,7 @@ const lines = a => a.map(l => `<p>${md(l)}</p>`).join("");
 function examsList(){
   // صفحة الامتحانات بس: الرجوع للرئيسية بتاعة المنصة (site)
   render(`${ONLY_EXAMS ? topbar(L.title, L.unit, "site") : topbar(L.title, "نماذج امتحان", "groups")}
-    <div class="meta"><span>${ONLY_EXAMS ? "اختر امتحانًا، واقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة وسببها" : "اقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة بجانبه"}</span></div>
+    <div class="meta"><span>${ONLY_EXAMS ? gg("اختر امتحانًا، واقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة وسببها", "اختاري امتحانًا، واقرئي الفقرة وأجيبي عن كل سؤال، ثم اعرضي الإجابة وسببها") : gg("اقرأ الفقرة وأجب عن كل سؤال، ثم اعرض الإجابة بجانبه", "اقرئي الفقرة وأجيبي عن كل سؤال، ثم اعرضي الإجابة بجانبه")}</span></div>
     ${EXAMS.map((e, i) => `<button class="grp enter lv-exam" data-exam="${i}" ${i === 0 ? "data-focus" : ""}>
         <span class="lv"></span>
         <span class="tx"><b style="color:var(--ink)">${esc(e.title)}</b><span>${esc(e.passage.replace(/\[\[|\]\]|\*\*|[{}]/g, "").slice(0, 70))}…</span></span>
@@ -273,11 +275,11 @@ function examView(i){
   const NEXT = ONLY_EXAMS ? ["الامتحان التالي", "الامتحان السابق", "كل الامتحانات"] : ["السؤال التالي", "السؤال السابق", "كل النماذج"];
   render(`${topbar(L.title, (ONLY_EXAMS ? "" : "نماذج امتحان · ") + e.title, "exams")}
     <div class="meta"><span>${esc(e.title)}</span>${e.source ? `<span>${esc(e.source)}</span>` : ""}</div>
-    <div class="card enter passage"><div class="kind">اقرأ الفقرة الآتية، ثم أجب:</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>
+    <div class="card enter passage"><div class="kind">${gg("اقرأ الفقرة الآتية، ثم أجب:", "اقرئي الفقرة الآتية، ثم أجيبي:")}</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>
     ${e.parts.map((p, pi) => `<div class="card enter xpart">
       <div class="stem"><span class="xlabel">(${esc(p.label)})</span> ${md(p.prompt).replace(/\n/g, "<br>")}</div>
-      <textarea class="xinput" rows="2" placeholder="اكتب إجابتك هنا"></textarea>
-      <div class="actions"><button class="btn ghost" data-reveal="${pi}">اعرض الإجابة</button></div>
+      <textarea class="xinput" rows="2" placeholder="${gg("اكتب إجابتك هنا", "اكتبي إجابتك هنا")}"></textarea>
+      <div class="actions"><button class="btn ghost" data-reveal="${pi}">${gg("اعرض الإجابة", "اعرضي الإجابة")}</button></div>
       <div class="xmodel" id="xm${pi}" hidden>
         <div class="fb good"><b class="h">الإجابة النموذجية</b>${lines(p.answer)}</div>
         <div class="explain"><span class="lbl">لماذا؟</span>${lines(p.explain)}</div>
@@ -293,7 +295,7 @@ function examView(i){
 function toggleModel(b){
   const m = document.getElementById("xm" + b.dataset.reveal);
   m.hidden = !m.hidden;
-  b.textContent = m.hidden ? "اعرض الإجابة" : "أخفِ الإجابة";
+  b.textContent = m.hidden ? gg("اعرض الإجابة", "اعرضي الإجابة") : gg("أخفِ الإجابة", "أخفي الإجابة");
 }
 
 /* ---------- الأسئلة ---------- */
@@ -315,12 +317,12 @@ function question(){
   render(`${topbar(L.title, g.level + " · " + g.title, "groups")}
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="meta"><span class="chip ${LV.get(g)}"><span class="dot"></span>${it.review ? "جولة مراجعة" : esc(g.level)}</span><span>${pos}</span></div>
-    ${showRule ? `<div class="rule-mini enter"><span class="tag">القاعدة التي ستحتاج إليها</span>${md(q.rule)}</div>` : ""}
+    ${showRule ? `<div class="rule-mini enter"><span class="tag">${gg("القاعدة التي ستحتاج إليها", "القاعدة التي ستحتاجين إليها")}</span>${md(q.rule)}</div>` : ""}
     <div class="card enter" id="qcard">
       <div class="kind">${esc(q.kind)}</div>
       <div class="stem">${md(q.stem)}</div>
       ${q.sentence ? `<div class="sentence">${md(q.sentence)}</div>` : ""}
-      <div id="qopts"><p class="note reveal-note">فكّر في الإجابة وحدك أولًا، ثم اعرض الخيارات.</p><div class="actions"><button class="btn" data-act="reveal" data-focus>اعرض الخيارات</button></div></div>
+      <div id="qopts"><p class="note reveal-note">${gg("فكّر في الإجابة وحدك أولًا، ثم اعرض الخيارات.", "فكّري في الإجابة وحدك أولًا، ثم اعرضي الخيارات.")}</p><div class="actions"><button class="btn" data-act="reveal" data-focus>${gg("اعرض الخيارات", "اعرضي الخيارات")}</button></div></div>
       <div id="qfb"></div>
       <div class="actions" id="qact"></div>
     </div>`);
@@ -365,7 +367,7 @@ function qAnswer(k){
     "q:" + (q.id ? Z.g.id + "." + q.id : spotHash(q.stem + (q.sentence || ""))),
     "سؤال تدريب: " + plain(q.stem) + (q.sentence ? " " + plain(q.sentence) : "")));
   const last = Z.i >= Z.list.length - 1;
-  document.getElementById("qact").innerHTML = `<button class="btn" data-act="qnext" data-focus>${last && (Z.reviewStarted || !Z.wrong.length) ? "اعرض النتيجة" : "التالي"}</button>`;
+  document.getElementById("qact").innerHTML = `<button class="btn" data-act="qnext" data-focus>${last && (Z.reviewStarted || !Z.wrong.length) ? gg("اعرض النتيجة", "اعرضي النتيجة") : "التالي"}</button>`;
   document.querySelector('[data-act="qnext"]').focus({ preventScroll: true });
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -405,7 +407,7 @@ function reviewIntro(){
       <span class="chip ${LV.get(Z.g)}"><span class="dot"></span>جولة مراجعة</span>
       <h2 class="title" style="margin-top:10px">أنهيت أسئلة المجموعة · نتيجتك ${ar(Z.score)} من ${ar(mainN())}</h2>
       <p class="body">أخطأت في ${n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : ar(n) + (n <= 10 ? " أسئلة" : " سؤالًا")}. سنعرض عليك ${n === 1 ? "سؤالًا يشبهه" : "أسئلة تشبهها"} لنتأكد من أنك فهمت النقطة. هذه الجولة لا تُحتسب في الدرجة.</p>
-      <div class="actions" style="justify-content:center"><button class="btn" data-act="rstart" data-focus>هيا نراجع</button><button class="btn ghost" data-act="rskip">اعرض النتيجة</button></div>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="rstart" data-focus>هيا نراجع</button><button class="btn ghost" data-act="rskip">${gg("اعرض النتيجة", "اعرضي النتيجة")}</button></div>
     </div>`);
 }
 const mainN = () => Z.g.questions.length;
@@ -418,7 +420,7 @@ function finishGroup(){
   const next = Z.gi + 1 < groups.length ? Z.gi + 1 : null;
   const C = 2 * Math.PI * 54, frac = s / n;
   const rows = Object.entries(Z.tagRun).map(([tag, v]) => {
-    const p = v.ok / v.n, cls = p >= .8 ? "ok" : p >= .5 ? "mid" : "low", lbl = p >= .8 ? "متقن" : p >= .5 ? "اقتربت" : "راجعها";
+    const p = v.ok / v.n, cls = p >= .8 ? "ok" : p >= .5 ? "mid" : "low", lbl = p >= .8 ? gg("متقن", "متقنة") : p >= .5 ? "اقتربت" : gg("راجعها", "راجعيها");
     return `<div class="mrow"><span class="lb">${esc(L.drill.tags[tag] || tag)}</span><span class="mb"><i style="width:${Math.round(p * 100)}%"></i></span><span class="pill ${cls}">${lbl}</span></div>`;
   }).join("");
   render(`${topbar(L.title, g.level + " · " + g.title, "groups")}
@@ -426,13 +428,13 @@ function finishGroup(){
       <div class="center">
         <span class="chip ${LV.get(g)}"><span class="dot"></span>${esc(g.level)}</span>
         <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="54" fill="none" stroke="${pass ? "var(--mint)" : "var(--sun)"}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="v">${ar(s)}<small>من ${ar(n)}</small></div></div>
-        <h2 class="title">${pass ? (s === n ? "العلامة الكاملة!" : "اجتزت المجموعة") : "اقتربت… تحتاج إلى " + (unlock - s === 1 ? "إجابة صحيحة أخرى" : unlock - s === 2 ? "إجابتين صحيحتين أخريين" : ar(unlock - s) + " إجابات صحيحة أخرى") + " لتجتازها"}</h2>
-        <p class="body">${pass ? (next != null ? "انتقل إلى المجموعة التالية." : "بهذا أنهيت كل التدريبات.") : g.showRule ? "أعِد المجموعة، وركّز في القاعدة المكتوبة فوق كل سؤال." : "أعِد المجموعة، وإن احتجت إلى مراجعة القواعد فافتح الملخص."}</p>
+        <h2 class="title">${pass ? (s === n ? "العلامة الكاملة!" : "اجتزت المجموعة") : gg("اقتربت… تحتاج إلى ", "اقتربتِ… تحتاجين إلى ") + (unlock - s === 1 ? "إجابة صحيحة أخرى" : unlock - s === 2 ? "إجابتين صحيحتين أخريين" : ar(unlock - s) + " إجابات صحيحة أخرى") + gg(" لتجتازها", " لتجتازيها")}</h2>
+        <p class="body">${pass ? (next != null ? gg("انتقل إلى المجموعة التالية.", "انتقلي إلى المجموعة التالية.") : "بهذا أنهيت كل التدريبات.") : g.showRule ? gg("أعِد المجموعة، وركّز في القاعدة المكتوبة فوق كل سؤال.", "أعيدي المجموعة، وركّزي في القاعدة المكتوبة فوق كل سؤال.") : gg("أعِد المجموعة، وإن احتجت إلى مراجعة القواعد فافتح الملخص.", "أعيدي المجموعة، وإن احتجتِ إلى مراجعة القواعد فافتحي الملخص.")}</p>
       </div>
       ${rows ? `<div class="mast"><div class="kind">نقاطك في هذه المجموعة</div>${rows}</div>` : ""}
       <div class="actions" style="justify-content:center">
         ${pass && next != null ? `<button class="btn" data-grp="${next}" data-focus>المجموعة التالية</button>` : ""}
-        <button class="btn ${pass && next != null ? "ghost" : ""}" data-grp="${Z.gi}" ${pass && next != null ? "" : "data-focus"}>أعِد المجموعة</button>
+        <button class="btn ${pass && next != null ? "ghost" : ""}" data-grp="${Z.gi}" ${pass && next != null ? "" : "data-focus"}>${gg("أعِد المجموعة", "أعيدي المجموعة")}</button>
         ${!pass && next != null ? `<button class="btn ghost" data-grp="${next}">المجموعة التالية</button>` : ""}
         <button class="btn ghost" data-act="summary">الملخص</button>
       </div>
@@ -444,14 +446,14 @@ function finishGroup(){
 function summary(){
   const all = RULES.concat(L.summaryExtra || []);
   const tagRows = Object.entries(P.tags).filter(([tag, v]) => v.n && tag in L.drill.tags).map(([tag, v]) => {
-    const p = v.ok / v.n, cls = p >= .8 ? "ok" : p >= .5 ? "mid" : "low", lbl = p >= .8 ? "متقن" : p >= .5 ? "اقتربت" : "راجعها";
+    const p = v.ok / v.n, cls = p >= .8 ? "ok" : p >= .5 ? "mid" : "low", lbl = p >= .8 ? gg("متقن", "متقنة") : p >= .5 ? "اقتربت" : gg("راجعها", "راجعيها");
     return `<div class="mrow"><span class="lb">${esc(L.drill.tags[tag] || tag)}</span><span class="mb"><i style="width:${Math.round(p * 100)}%"></i></span><span class="pill ${cls}">${lbl}</span></div>`;
   }).join("");
   render(`${topbar(L.title, "الملخص")}
     <div class="sumhead"><h2 class="title">ملخص ${esc(L.title)}</h2><p class="note">كل القواعد التي اكتشفتها، بالترتيب.</p></div>
     ${tagRows ? `<div class="card enter" style="margin-bottom:14px"><div class="kind">مستواك حتى الآن</div><div class="mast">${tagRows}</div></div>` : ""}
     <div class="sumlist">${all.map((r, i) => ruleCard(r, i + 1)).join("")}</div>
-    <div class="actions"><button class="btn" data-act="groups" data-focus>انتقل إلى التدريبات</button><button class="btn ghost" data-act="discover">اكتشف من البداية</button></div>`);
+    <div class="actions"><button class="btn" data-act="groups" data-focus>${gg("انتقل إلى التدريبات", "انتقلي إلى التدريبات")}</button><button class="btn ghost" data-act="discover">${gg("اكتشف من البداية", "اكتشفي من البداية")}</button></div>`);
 }
 
 /* ---------- الأحداث ---------- */
@@ -498,5 +500,5 @@ home();
     window.BayanSync ? window.BayanSync.pull(id) : null,
   ])
     .then(([L]) => L.type === "jamal" && window.startJamal ? window.startJamal(L) : start(L)) // درس مواطن الجمال ليه صفحة مختلفة (jamal.js)
-    .catch(() => { app.innerHTML = '<div class="card" style="margin-top:24px"><h2 class="title">هذا الدرس غير موجود</h2><p class="body">ارجع إلى قائمة الدروس واختر درسًا آخر.</p><div class="actions"><a class="btn" href="./">→ العودة للرئيسية</a></div></div>'; });
+    .catch(() => { app.innerHTML = '<div class="card" style="margin-top:24px"><h2 class="title">هذا الدرس غير موجود</h2><p class="body">' + gg("ارجع إلى قائمة الدروس واختر درسًا آخر.", "ارجعي إلى قائمة الدروس واختاري درسًا آخر.") + '</p><div class="actions"><a class="btn" href="./">→ العودة للرئيسية</a></div></div>'; });
 })();

@@ -21,10 +21,10 @@
     <a class="icon-btn" href="./">→ الرئيسية</a>
     <div class="name">مراسلة المعلم</div>
   </div>
-  <p class="note chats-intro">اكتب لمعلمك ما تريد، وستجد ردوده هنا. رسائلكما محفوظة، ويمكنك الرجوع إليها في أي وقت.</p>
+  <p class="note chats-intro" data-f="اكتبي لمعلمك ما تريدين، وستجدين ردوده هنا. رسائلكما محفوظة، ويمكنك الرجوع إليها في أي وقت.">اكتب لمعلمك ما تريد، وستجد ردوده هنا. رسائلكما محفوظة، ويمكنك الرجوع إليها في أي وقت.</p>
   <div class="tutor-chat mchat">
     <div class="tutor-log" id="log" aria-live="polite"><p class="mchat-empty">جارٍ تحميل الرسائل…</p></div>
-    <div class="tutor-row"><textarea class="tutor-input" id="msg" rows="2" maxlength="2000" placeholder="اكتب رسالتك إلى المعلم…" aria-label="رسالتك إلى المعلم"></textarea><button class="btn" type="button" id="send">أرسل</button></div>
+    <div class="tutor-row"><textarea class="tutor-input" id="msg" rows="2" maxlength="2000" placeholder="اكتب رسالتك إلى المعلم…" data-fph="اكتبي رسالتك إلى المعلم…" aria-label="رسالتك إلى المعلم"></textarea><button class="btn" type="button" id="send" data-f="أرسلي">أرسل</button></div>
     <p class="mchat-st" id="st" role="status" aria-live="polite"></p>
   </div>
   <footer class="sig">بيان · تعليم متمكن</footer>
@@ -54,7 +54,7 @@
   const toEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
 
   function render(stick){
-    if (!msgs.length) { log.innerHTML = '<p class="mchat-empty">لا توجد رسائل بعد. اكتب لمعلمك ما تريد، وستجد ردوده هنا.</p>'; return; }
+    if (!msgs.length) { log.innerHTML = '<p class="mchat-empty">لا توجد رسائل بعد. ' + g("اكتب لمعلمك ما تريد، وستجد ردوده هنا.", "اكتبي لمعلمك ما تريدين، وستجدين ردوده هنا.") + '</p>'; return; }
     let day = "", html = "";
     for (const m of msgs) {
       const k = dayKey(m.ts);
@@ -73,20 +73,20 @@
       const stick = first || nearEnd();
       msgs = list; sig = s; render(stick);
     }).catch(err => {
-      if (first) log.innerHTML = '<p class="mchat-empty">' + esc((err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر تحميل الرسائل الآن. حدِّث الصفحة.") + '</p>';
+      if (first) log.innerHTML = '<p class="mchat-empty">' + esc((err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر تحميل الرسائل الآن. حدِّث الصفحة.", "تعذّر تحميل الرسائل الآن. حدِّثي الصفحة.")) + '</p>';
     });
   }
   function sendMsg(){
     const text = input.value.trim();
     if (busy) return;
-    if (!text) { st.textContent = "اكتب رسالتك أولًا."; st.className = "mchat-st bad"; input.focus(); return; }
+    if (!text) { st.textContent = g("اكتب رسالتك أولًا.", "اكتبي رسالتك أولًا."); st.className = "mchat-st bad"; input.focus(); return; }
     busy = true; send.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "mchat-st";
     call({ op: "send", text }).then(j => {
       input.value = ""; st.textContent = ""; st.className = "mchat-st";
       if (j.message && !msgs.some(m => m.id === j.message.id)) { msgs.push(j.message); sig = msgs.map(m => m.id).join(","); }
       render(true);
     }).catch(err => {
-      st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، تأكد من اتصالك بالإنترنت وحاول مرة أخرى.";
+      st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر الإرسال الآن، تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "تعذّر الإرسال الآن، تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.");
       st.className = "mchat-st bad";
     }).finally(() => { busy = false; send.disabled = false; input.focus(); });
   }

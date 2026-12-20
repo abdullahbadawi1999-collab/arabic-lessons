@@ -1,7 +1,7 @@
 // «رأيك في بيان؟» بعد كل مجموعة (و«قول ملاحظاتك» اللي كانت في الرئيسية لحد ١٩ ديسمبر، ومكانها دلوقتي «مراسلة المعلم»: api/chat.mjs)، ورد الطالب على رد المعلم أو تصحيحه (مربع «رد من المعلم» في track.js):
 // الطالب بيبعت رسالة للمعلم، وبتظهر في «إدارة منصة بيان» تحت «الرسايل» باسمه وفصله (من كوده).
 import { sql, ensureTable, cors } from "./_db.mjs";
-import { requireStudent, bodyOf } from "./_auth.mjs";
+import { requireStudent, bodyOf, G } from "./_auth.mjs";
 
 // حد بسيط: ١٠ رسايل في الساعة لكل طالب (بيتصفّر لما الدالة تتشغّل من جديد)
 const HITS = new Map();
@@ -25,7 +25,7 @@ export default async function handler(req, res){
   const s = await requireStudent(req, res);
   if (!s) return;
   const device = s.device, me = s.studentId, name = s.student.name;
-  if (tooMany("s" + me)) return res.status(429).json({ error: "أرسلت رسائل كثيرة، حاول مرة أخرى بعد قليل." });
+  if (tooMany("s" + me)) return res.status(429).json({ error: G(s, "أرسلت رسائل كثيرة، حاول مرة أخرى بعد قليل.", "أرسلتِ رسائل كثيرة، حاولي مرة أخرى بعد قليل.") });
   try {
     // بنتأكد إن الرد أو التصحيح ده فعلًا اتبعت للطالب ده، وبناخد نص المعلم زي ما هو دلوقتي (لو اتعدّل بعدين، الصفحة بتوري اللي الطالب رد عليه)
     let re = null;
@@ -40,6 +40,6 @@ export default async function handler(req, res){
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error("feedback:", e.message);
-    return res.status(500).json({ error: "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل." });
+    return res.status(500).json({ error: G(s, "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.", "تعذّر الإرسال الآن، حاولي مرة أخرى بعد قليل.") });
   }
 }

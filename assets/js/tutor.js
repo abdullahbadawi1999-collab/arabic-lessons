@@ -25,7 +25,7 @@
   }
 
   // الأماكن اللي الطالب ليه فيها محادثة في الدرس ده: زرارها بيبقى «أكمل محادثتك مع المعلم الآلي»
-  const ASK = "اسأل المعلم الآلي", AGAIN = "أكمل محادثتك مع المعلم الآلي";
+  const ASK = g("اسأل المعلم الآلي", "اسألي المعلم الآلي"), AGAIN = g("أكمل محادثتك مع المعلم الآلي", "أكملي محادثتك مع المعلم الآلي");
   const SPOTS = {}, SPOTS_P = {};
   function spots(lessonId){
     if (!on()) return Promise.resolve(new Set());
@@ -70,7 +70,7 @@
     if (!d || !d.thread || !d.messages?.length) { log.innerHTML = ""; return; }
     st.thread = d.thread;
     st.history = historyOf(d.messages);
-    log.innerHTML = `<div class="tutor-past"><span>محادثتك السابقة هنا</span><button type="button" class="chip tutor-new">ابدأ محادثة جديدة</button></div>` + pastHTML(d.messages);
+    log.innerHTML = `<div class="tutor-past"><span>محادثتك السابقة هنا</span><button type="button" class="chip tutor-new">${g("ابدأ محادثة جديدة", "ابدئي محادثة جديدة")}</button></div>` + pastHTML(d.messages);
     log.querySelector(".tutor-new").addEventListener("click", () => {
       if (st.busy) return;
       st.thread = null; st.history = []; log.innerHTML = "";

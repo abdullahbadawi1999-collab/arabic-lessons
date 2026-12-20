@@ -11,12 +11,14 @@ const app = document.getElementById("app");
 // الأماكن اللي الطالب ليه فيها محادثة مع المعلم الآلي في الدرس ده (tutor.js)
 window.BayanTutor?.spots(L.id);
 const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
+// البنت بتتكلّم بالمؤنث (طلب المعلم ٢٠ ديسمبر): gg("مذكر", "مؤنث")، والنوع من auth.js
+const gg = (m, f) => (window.bayanFem ? f : m);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const md = s => s == null ? "" : esc(s)
   .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
   .replace(/\[\[(.+?)\]\]/g, '<span class="kw">$1</span>');
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const PRAISE = ["صحيح، أحسنت!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنت", "يسّلّااام، أحسنت"]; // نفس كلمات التشجيع في باقي الدروس
+const PRAISE = gg(["صحيح، أحسنت!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنت", "يسّلّااام، أحسنت"], ["صحيح، أحسنتِ!", "إجابة موفقة!", "إجابة صحيحة!", "يسّلّااام، أحسنتِ", "يسّلّااام، أحسنتِ"]); // نفس كلمات التشجيع في باقي الدروس
 const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون"];
 const nth = i => ORD[i] || ar(i + 1);
 // عدد الأبيات: «٣ أبيات» … «١٠ أبيات»، وبعد كده «١٥ بيت»
@@ -97,7 +99,7 @@ function tutorBox(context, place, o){
   const key = "t" + (++tutorN);
   // o.spot: مكان الصندوق (ثابت)، وo.title: اسمه اللي بيظهر للطالب في صفحة «محادثاتي». المحادثة بتتحفظ بيهم (tutor.js)
   TUTOR[key] = { context, place, history: [], chip: o.chip, spot: o.spot, title: o.title, thread: null };
-  return `<div class="tutor" id="${key}"${o.hidden ? " hidden" : ""}>${o.lead ? `<p class="tutor-lead">${esc(o.lead)}</p>` : ""}<button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${o.spot ? ` data-spot="${esc(o.spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, o.spot) : "اسأل المعلم الآلي"}</button></div>`;
+  return `<div class="tutor" id="${key}"${o.hidden ? " hidden" : ""}>${o.lead ? `<p class="tutor-lead">${esc(o.lead)}</p>` : ""}<button class="btn ghost tutor-open" data-act="tutor" data-tkey="${key}"${o.spot ? ` data-spot="${esc(o.spot)}"` : ""}>${window.BayanTutor ? window.BayanTutor.label(L.id, o.spot) : gg("اسأل المعلم الآلي", "اسألي المعلم الآلي")}</button></div>`;
 }
 function tutorOpen(key){
   const st = TUTOR[key];
@@ -105,7 +107,7 @@ function tutorOpen(key){
       <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة مواطن الجمال فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">${esc(st.chip || "لم أفهم، اشرح لي بطريقة أسهل")}</button></div>
-      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="اكتب سؤالك، أو موطن جمال وجدته"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">أرسل</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="${gg("اكتب سؤالك، أو موطن جمال وجدته", "اكتبي سؤالك، أو موطن جمال وجدتِه")}"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">${gg("أرسل", "أرسلي")}</button></div>
     </div>`;
   document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
   window.BayanTutor?.restore(document.getElementById(key), st, L.id); // محادثته السابقة هنا (لو فيه)
@@ -138,7 +140,7 @@ async function tutorSend(key, text){
     reply = null;
     // رسالة الدالة لو رجعت رد، غير كده (النت قاطع مثلًا) رسالة عامة بالعربي
     const msg = e instanceof TypeError ? "" : e.message;
-    log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
+    log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || gg("المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "المعلم الآلي غير متاح الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.")));
   }
   if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
   if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد
@@ -208,16 +210,16 @@ function home(){
     <div class="unit">${esc(L.unit)} · ${esc(L.grade)}</div>
     <h1>${esc(L.title)}</h1>
     ${L.guide ? `<ol class="jguide">${L.guide.map(g => `<li>${md(g)}</li>`).join("")}</ol>` : ""}
-    ${L.guideCaption ? `<div class="pattern-cap">${md(L.guideCaption)}</div>` : ""}
+    ${L.guideCaption ? `<div class="pattern-cap">${md(gg(L.guideCaption, L.guideCaption_f || L.guideCaption))}</div>` : ""}
   </div>
   <div class="tiles">
     ${L.video ? `<a class="tile video" href="${esc(L.video)}" target="_blank" rel="noopener" data-video>
       <span class="num" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path class="d" d="M10.2 8.9l4.9 3.1-4.9 3.1z"/></svg></span>
-      <span class="tx"><b>فيديو شرح الدرس</b><span>شاهد شرح المعلم للدرس</span></span>
+      <span class="tx"><b>فيديو شرح الدرس</b><span>${gg("شاهد شرح المعلم للدرس", "شاهدي شرح المعلم للدرس")}</span></span>
     </a>` : ""}
     <button class="tile" data-act="drills" data-focus>
       <span class="num">١</span>
-      <span class="tx"><b>التدريبات</b><span>${GROUPS ? `${GROUPS.length === 2 ? "مجموعتان" : ar(GROUPS.length) + " مجموعات"}: ${GROUPS.map(g => esc(g.short || g.title)).join("، و")}` : `${abyat(L.verses.length)} · استخرج مواطن الجمال من كل بيت`}</span></span>
+      <span class="tx"><b>التدريبات</b><span>${GROUPS ? `${GROUPS.length === 2 ? "مجموعتان" : ar(GROUPS.length) + " مجموعات"}: ${GROUPS.map(g => esc(g.short || g.title)).join("، و")}` : `${abyat(L.verses.length)} · ${gg("استخرج", "استخرجي")} مواطن الجمال من كل بيت`}</span></span>
       ${done ? `<span class="st">${ar(done)} من ${ar(L.verses.length)}</span>` : ""}
     </button>
     ${L.summaryUrl ? `<a class="tile" href="${esc(L.summaryUrl)}" target="_blank" rel="noopener">
@@ -325,13 +327,13 @@ function verseView(vi){
       <div class="bayt${v.lines.length > 2 ? " many" : ""}" id="bayt" aria-label="${v.whole ? "النص" : "البيت"}">${baytHTML(v, null)}</div>
     </div>
     ${gloss.length || v.meaning ? `<div class="jmean">
-      <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">اعرض ${meanT}</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
+      <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">${gg("اعرض", "اعرضي")} ${meanT}</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
       <div class="jmean-body" id="jmeanBody" hidden>
         ${gloss.length ? `<h3>معاني الكلمات</h3><ul class="jgloss">${gloss.map(([w, m]) => `<li><b>${esc(w)}</b><span>${md(m)}</span></li>`).join("")}</ul>` : ""}
         ${v.meaning ? `<h3>${meanT}</h3><p class="jmean-p">${md(v.meaning)}</p>` : ""}
       </div>
     </div>` : ""}
-    ${v.sections.length ? `<p class="note jhow">أجب عن الأسئلة بالترتيب. إذا اخترت إجابة خاطئة فسيظهر لك السبب، فحاول مرة أخرى.</p>` : ""}
+    ${v.sections.length ? `<p class="note jhow">${gg("أجب عن الأسئلة بالترتيب. إذا اخترت إجابة خاطئة فسيظهر لك السبب، فحاول مرة أخرى.", "أجيبي عن الأسئلة بالترتيب. إذا اخترتِ إجابة خاطئة فسيظهر لكِ السبب، فحاولي مرة أخرى.")}</p>` : ""}
     <div id="flow"></div>`);
   // بيت مفيهوش موطن من الأسئلة الأربعة (مواطنه كلها في «وبالإضافة إلى كده»): مواطنه بتظهر على طول
   if (v.sections.length) openSection(); else finish(null);
@@ -393,7 +395,7 @@ function next(){
   if (S.st < it.steps.length - 1) { S.st++; return openStep(); }
   // خلص جزء من السؤال: الإجابة زي ما تتكتب في الامتحان، أو ملحوظة لو مفيش حاجة تتكتب
   if (it.answer) {
-    secBody().insertAdjacentHTML("beforeend", `<div class="jans enter"><span class="lbl">اكتبها في الامتحان هكذا</span><p>${md(it.answer)}</p></div>`);
+    secBody().insertAdjacentHTML("beforeend", `<div class="jans enter"><span class="lbl">${gg("اكتبها في الامتحان هكذا", "اكتبيها في الامتحان هكذا")}</span><p>${md(it.answer)}</p></div>`);
     S.answers.push({ key: sec.key, sec, text: it.answer });
   } else if (it.note) {
     secBody().insertAdjacentHTML("beforeend", `<div class="jnote enter">${md(it.note)}</div>`);
@@ -403,7 +405,7 @@ function next(){
   S.doneSec++; setBar(); setMark(null);
   const last = S.si >= S.v.sections.length - 1;
   const card = document.getElementById("sec" + S.si);
-  card.insertAdjacentHTML("beforeend", `<div class="actions jgo"><button class="btn" data-act="${last ? "jend" : "jnext"}" data-focus>${last ? "أنهيت البيت ← اعرض مواطن الجمال كلها" : `السؤال ${nth(S.si + 1)} ←`}</button></div>`);
+  card.insertAdjacentHTML("beforeend", `<div class="actions jgo"><button class="btn" data-act="${last ? "jend" : "jnext"}" data-focus>${last ? gg("أنهيت البيت ← اعرض مواطن الجمال كلها", "أنهيتِ البيت ← اعرضي مواطن الجمال كلها") : `السؤال ${nth(S.si + 1)} ←`}</button></div>`);
   card.querySelector(".jgo .btn").focus({ preventScroll: true });
 }
 function goNext(btn){
@@ -432,17 +434,17 @@ function finish(btn){
       <div class="center">
         <h2 class="title">${asked ? `أنهيت ${esc(vTitle(S.vi))}!` : `مواطن الجمال في ${where}`}</h2>
         ${asked ? `<p class="body">أجبت إجابة صحيحة من أول محاولة في ${ar(S.score)} من ${ar(S.total)} خطوة.</p>`
-          : `<p class="body">${where === "هذا البيت" ? "هذا البيت" : "هذا النص"} ليس فيه موطن من مواطن الأسئلة الأربعة، فلا أسئلة عليه. اقرأ مواطن الجمال التي فيه.</p>`}
+          : `<p class="body">${where === "هذا البيت" ? "هذا البيت" : "هذا النص"} ليس فيه موطن من مواطن الأسئلة الأربعة، فلا أسئلة عليه. ${gg("اقرأ", "اقرئي")} مواطن الجمال التي فيه.</p>`}
         ${nextV == null ? `<p class="body">أنهيت ${ar(doneAll)} من ${ar(order.length)}${g ? ` في «${esc(g.title)}»` : ""}.</p>` : ""}
       </div>
       ${byKey.length || more.length ? `<div class="kind" style="margin-top:14px">مواطن الجمال في ${where}، كما تُكتب في الامتحان:</div>` : ""}
       ${byKey.length ? `<ul class="jlist">${byKey.map(x => x.list.map(a => `<li><span class="lb">${esc(secLabel(x.s))}</span><p>${md(a.text)}</p></li>`).join("")).join("")}</ul>` : ""}
       ${more.length ? `${byKey.length ? `<div class="kind jmore-h">وبالإضافة إلى ذلك:</div>` : ""}
       <ul class="jlist jmore">${more.map(m => `<li><span class="lb">${esc(m.label)}</span><p>${md(m.answer)}</p></li>`).join("")}</ul>` : ""}
-      ${tutorBox(endContext, "drill", { spot: `v:${v.id}:end`, title: `${vLabel(S.vi)} · مواطن الجمال`, lead: `هل وجدت موطن جمال آخر في ${v.whole ? "النص" : "البيت"}؟ اكتبه للمعلم الآلي ليخبرك أهو صحيح أم لا.`, chip: "اشرح لي مواطن الجمال هذه بطريقة أسهل" })}
+      ${tutorBox(endContext, "drill", { spot: `v:${v.id}:end`, title: `${vLabel(S.vi)} · مواطن الجمال`, lead: `${gg("هل وجدت", "هل وجدتِ")} موطن جمال آخر في ${v.whole ? "النص" : "البيت"}؟ ${gg("اكتبه للمعلم الآلي ليخبرك أهو صحيح أم لا.", "اكتبيه للمعلم الآلي ليخبركِ أهو صحيح أم لا.")}`, chip: "اشرح لي مواطن الجمال هذه بطريقة أسهل" })}
       <div class="actions" style="justify-content:center">
         ${nextV != null ? `<button class="btn" data-verse="${nextV}" data-focus>${nextT}</button>` : ""}
-        ${asked ? `<button class="btn ghost" data-verse="${S.vi}">${v.whole ? "أعِد النص كله" : "أعِد البيت"}</button>` : ""}
+        ${asked ? `<button class="btn ghost" data-verse="${S.vi}">${v.whole ? gg("أعِد النص كله", "أعيدي النص كله") : gg("أعِد البيت", "أعيدي البيت")}</button>` : ""}
         <button class="btn ghost" data-act="${GROUPS ? "group" : "drills"}" ${nextV == null ? "data-focus" : ""}>كل الأبيات</button>
       </div>
     </div>
@@ -466,7 +468,7 @@ app.addEventListener("click", e => {
     const body = document.getElementById("jmeanBody"), open = body.hidden, t = S && S.v.whole ? "مضمون النص" : "معنى البيت";
     body.hidden = !open;
     b.setAttribute("aria-expanded", open);
-    b.querySelector(".jmean-t").textContent = (open ? "أخفِ " : "اعرض ") + t;
+    b.querySelector(".jmean-t").textContent = (open ? gg("أخفِ ", "أخفي ") : gg("اعرض ", "اعرضي ")) + t;
   }
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);

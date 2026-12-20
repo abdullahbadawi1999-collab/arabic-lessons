@@ -3,7 +3,7 @@
 // - me: كل صفحة بتسأل هنا أول ما تتفتح (assets/js/auth.js): الطالب لسه مسموح له؟ وبتجدد الدخول ٣٠ يوم كمان.
 // - logout: «مش انت؟ اخرج» في آخر الرئيسية. الجهاز بيفضل محسوب من الجهازين.
 import { randomUUID } from "node:crypto";
-import { sql, ensureTable } from "./_db.mjs";
+import { sql, ensureTable, isFem } from "./_db.mjs";
 import { getSession, touch, setStudentCookie, clearCookie, STUDENT_COOKIE, MAX_DEVICES, ipOf, bodyOf } from "./_auth.mjs";
 import { isClosed, CLOSED_MSG } from "./_closed.mjs";
 
@@ -65,7 +65,7 @@ async function login(req, res, body){
   await sql`UPDATE students SET last_seen = now() WHERE id = ${st.id}`;
   setStudentCookie(res, Number(st.id), Number(row.id), Number(st.ver));
   return res.status(200).json({
-    ok: true, name: st.name_ar, cls: st.class, device,
+    ok: true, name: st.name_ar, cls: st.class, fem: isFem(st.class, st.name_ar), device,
     deviceNo: devs.findIndex(d => Number(d.id) === Number(row.id)) + 1, maxDevices: MAX_DEVICES,
   });
 }
@@ -79,7 +79,7 @@ async function me(req, res){
   }
   await touch(s);
   setStudentCookie(res, s.studentId, s.deviceRow, s.ver);
-  return res.status(200).json({ ok: true, name: s.student.name, cls: s.student.cls, device: s.device });
+  return res.status(200).json({ ok: true, name: s.student.name, cls: s.student.cls, fem: isFem(s.student.cls, s.student.name), device: s.device });
 }
 
 export default async function handler(req, res){

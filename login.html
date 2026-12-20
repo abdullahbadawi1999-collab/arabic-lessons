@@ -56,12 +56,18 @@
   const post = (op, body) => fetch("/api/auth?op=" + op, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
     .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })));
 
+  // البنت بتتكلّم بالمؤنث (طلب المعلم ٢٠ ديسمبر): قبل الدخول من آخر مرة على الجهاز ده، وبعده من رد الدخول (fem)
+  let fem = false;
+  try { fem = localStorage.getItem("bayan:g") === "f"; } catch (e) {}
+  const g = (m, f) => (fem ? f : m);
+  if (fem) { document.querySelector("label[for=code]").textContent = "أدخلي الرمز الذي استلمتِه من معلمك"; }
+
   // لو داخل خلاص على الجهاز ده، يكمّل على طول
   post("me").then(({ status, j }) => {
     if (status === 200 && j.ok) location.replace(next);
-    else if (j.why === "blocked") say("حسابك موقوف. تواصل مع معلمك.", true);
-    else if (j.why === "removed") say("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فأدخل الرمز مرة أخرى.", false);
-    else if (j.why === "changed") say("تغيّر رمزك. أدخل الرمز الجديد الذي استلمته من معلمك.", false);
+    else if (j.why === "blocked") say(g("حسابك موقوف. تواصل مع معلمك.", "حسابك موقوف. تواصلي مع معلمك."), true);
+    else if (j.why === "removed") say(g("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فأدخل الرمز مرة أخرى.", "أُزيل هذا الجهاز من حسابك. إن أردتِ الدخول منه، فأدخلي الرمز مرة أخرى."), false);
+    else if (j.why === "changed") say(g("تغيّر رمزك. أدخل الرمز الجديد الذي استلمته من معلمك.", "تغيّر رمزك. أدخلي الرمز الجديد الذي استلمتِه من معلمك."), false);
   }).catch(function(){});
 
   function say(t, bad){ st.textContent = t; st.className = "login-st" + (bad ? " bad" : ""); }
@@ -69,14 +75,17 @@
   form.addEventListener("submit", e => {
     e.preventDefault();
     const code = input.value.trim();
-    if (!code) { say("اكتب الرمز أولًا.", true); input.focus(); return; }
-    btn.disabled = true; say("انتظر لحظة…", false);
+    if (!code) { say(g("اكتب الرمز أولًا.", "اكتبي الرمز أولًا."), true); input.focus(); return; }
+    btn.disabled = true; say(g("انتظر لحظة…", "انتظري لحظة…"), false);
     post("login", { code, device: deviceId() }).then(({ status, j }) => {
       if (status !== 200 || !j.ok) throw new Error(j && j.error || "");
       try { if (j.device) localStorage.setItem("device:v1", j.device); } catch (e) {}
+      fem = !!j.fem;
+      try { localStorage.setItem("bayan:g", fem ? "f" : "m"); } catch (e) {}
       form.hidden = true;
-      welcome.querySelector(".title").textContent = "أهلًا بك يا " + j.name;
-      welcome.querySelector(".login-dev").innerHTML = "هذا الرمز يعمل على <b>جهازين فقط</b>، وهذا هو الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + ". لا تُعطِ رمزك لأحد.";
+      welcome.querySelector(".title").textContent = g("أهلًا بك يا ", "أهلًا بكِ يا ") + j.name;
+      welcome.querySelector(".login-dev").innerHTML = "هذا الرمز يعمل على <b>جهازين فقط</b>، وهذا هو الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + g(". لا تُعطِ رمزك لأحد.", ". لا تُعطي رمزكِ لأحد.");
+      document.getElementById("go").textContent = g("ابدأ الآن", "ابدئي الآن");
       welcome.hidden = false;
       document.getElementById("go").focus();
     }).catch(err => {

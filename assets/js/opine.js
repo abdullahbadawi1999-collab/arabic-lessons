@@ -29,7 +29,7 @@
     return `<form class="opine enter" data-place="${esc(place)}" novalidate>
       <div class="opine-head"><span class="ic" aria-hidden="true">${PEN}</span><div><b>ما رأيك في بيان؟</b><span>اختياري · يصل رأيك إلى المعلم مباشرة</span></div></div>
       <textarea rows="2" maxlength="2000" placeholder="ما الذي أعجبك؟ وما الذي يحتاج إلى تحسين؟" aria-label="رأيك في منصة بيان"></textarea>
-      <div class="opine-row">${AUTH() ? "" : `<input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}">`}<button class="btn" type="submit">أرسل</button></div>
+      <div class="opine-row">${AUTH() ? "" : `<input type="text" maxlength="80" autocomplete="off" placeholder="اسمك (اختياري)" aria-label="اسمك (اختياري)" data-opine-name value="${esc(getName())}">`}<button class="btn" type="submit">${g("أرسل", "أرسلي")}</button></div>
       <div class="opine-st" role="status" aria-live="polite"></div>
     </form>`;
   }
@@ -39,7 +39,7 @@
     e.preventDefault();
     const msg = form.querySelector("textarea"), nameIn = form.querySelector("input"), btn = form.querySelector("button"), st = form.querySelector(".opine-st");
     const text = msg.value.trim(), name = nameIn ? nameIn.value.trim() : "";
-    if (!text) { st.textContent = "اكتب رأيك أولًا."; st.className = "opine-st bad"; msg.focus(); return; }
+    if (!text) { st.textContent = g("اكتب رأيك أولًا.", "اكتبي رأيك أولًا."); st.className = "opine-st bad"; msg.focus(); return; }
     btn.disabled = true; st.textContent = "جارٍ الإرسال…"; st.className = "opine-st";
     post("/feedback", { device: window.deviceId, name, message: text, place: form.dataset.place })
       .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
@@ -51,7 +51,7 @@
         form.outerHTML = `<div class="opine sent" role="status"><span class="ic" aria-hidden="true">✓</span><span>وصل رأيك إلى المعلم، شكرًا لك!${hint}</span></div>`;
       })
       .catch(err => {
-        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.";
+        st.textContent = (err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.", "تعذّر الإرسال الآن، حاولي مرة أخرى بعد قليل.");
         st.className = "opine-st bad"; btn.disabled = false;
       });
   });
@@ -60,8 +60,8 @@
   function nameLine(edit){
     const n = getName();
     if (n && !edit) return `<div class="tname saved"><span>سيعرف المعلم أن أسئلتك منك يا <b>${esc(n)}</b></span><button type="button" class="tname-edit" data-tname="edit">تغيير</button></div>`;
-    return `<div class="tname${edit ? " edit" : ""}"><label>أخبر المعلم باسمك <span>(اختياري)</span></label>
-      <div class="tname-row"><input type="text" maxlength="80" autocomplete="off" placeholder="اكتب اسمك" aria-label="اسمك" value="${esc(n)}"><button type="button" class="btn ghost" data-tname="save">حفظ</button></div></div>`;
+    return `<div class="tname${edit ? " edit" : ""}"><label>${g("أخبر المعلم باسمك", "أخبري المعلم باسمك")} <span>(اختياري)</span></label>
+      <div class="tname-row"><input type="text" maxlength="80" autocomplete="off" placeholder="${g("اكتب اسمك", "اكتبي اسمك")}" aria-label="اسمك" value="${esc(n)}"><button type="button" class="btn ghost" data-tname="save">حفظ</button></div></div>`;
   }
   // بتتنادى بعد ما رد المعلم الآلي يوصل: بتحط السطر تحت الرسايل مرة واحدة في كل شات
   function afterReply(log){

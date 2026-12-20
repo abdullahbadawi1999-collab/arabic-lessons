@@ -4,7 +4,7 @@
 // نموذج الإجابة ونص الإملاء في جدول guidance_keys (بيترفعوا من «إدارة منصة بيان»)، مش في الريبو لأنه مفتوح على GitHub.
 import Anthropic from "@anthropic-ai/sdk";
 import { waitUntil } from "@vercel/functions";
-import { sql } from "./_db.mjs";
+import { sql, isFem, firstName } from "./_db.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -24,6 +24,13 @@ export const questionsOf = m => m.sections.flatMap(s => s.blocks.filter(b => b.k
 
 // تنبيه التعبير والخط (نص المعلم، ١٨ ديسمبر)
 export const ESSAY_NOTE = "التعبير والخط ليهم الدرجة كاملة. بس خلي بالك في الامتحان:\n- التزم بعدد الأسطر المطلوب.\n- اهتم بحسن الخط والإملاء، وتقسيم السطور إلى مقدمة وعرض وخاتمة، كل عنصر منفصل عن الآخر.\n- في نص الإقناع، لازم تجيب أدلة على الرأي اللي قلته في المقدمة.\n- في التقرير، اذكر تفاصيل الحدث ومعلومات حقيقية.";
+
+// نسخة البنات من التنبيه (طلب المعلم ٢٠ ديسمبر: البنت بتتكلّم بالمؤنث)
+export const ESSAY_NOTE_F = "التعبير والخط ليهم الدرجة كاملة. بس خلّي بالك في الامتحان:\n- التزمي بعدد الأسطر المطلوب.\n- اهتمي بحسن الخط والإملاء، وتقسيم السطور إلى مقدمة وعرض وخاتمة، كل عنصر منفصل عن الآخر.\n- في نص الإقناع، لازم تجيبي أدلة على الرأي اللي قلتيه في المقدمة.\n- في التقرير، اذكري تفاصيل الحدث ومعلومات حقيقية.";
+export const essayNote = fem => (fem ? ESSAY_NOTE_F : ESSAY_NOTE);
+export const overNote = (min, fem) => !min ? "" : fem
+  ? `تجاوزتِ الوقت المحدد (ساعتان ونصف) بـ ${ar(min)} دقيقة. في الامتحان الحقيقي الورقة بتتسحب في ميعادها، فدرّبي نفسك تخلّصي في الوقت.`
+  : `تجاوزت الوقت المحدد (ساعتان ونصف) بـ ${ar(min)} دقيقة. في الامتحان الحقيقي الورقة بتتسحب في ميعادها، فدرّب نفسك تخلّص في الوقت.`;
 
 export const SECTION_TITLES = { essay: "التعبير", reading: "القراءة", nusus: "النصوص", nahw: "النحو", khatt: "الخط والإملاء" };
 
@@ -119,7 +126,7 @@ function examText(m, key){
 }
 
 // الدرجة النهائية لكل سؤال. ai ممكن يبقى null لو مفيش ولا سؤال مقالي متجاوب ولا إملاء
-export function buildResult({ m, key, answers, usedSeconds, ai }){
+export function buildResult({ m, key, answers, usedSeconds, ai, fem = false }){
   const qs = questionsOf(m);
   const aiQ = new Map((ai?.questions || []).map(q => [q.n, q]));
   const rows = [];
@@ -177,14 +184,14 @@ export function buildResult({ m, key, answers, usedSeconds, ai }){
   return {
     v: 1, model: m.n, total, outOf: rows.reduce((a, r) => a + r.marks, 0), sections, questions: rows,
     // الملخص لو جه فاضي أو حرف (حصل في أول تجربة حقيقية: «x») مبيظهرش
-    summary: String(ai?.summary || "").trim().length >= 15 ? ai.summary.trim() : "", essayNote: ESSAY_NOTE,
+    summary: String(ai?.summary || "").trim().length >= 15 ? ai.summary.trim() : "", essayNote: essayNote(fem),
     usedMinutes: Math.ceil(usedSeconds / 60), overMinutes: overMin,
-    overNote: overMin ? `تجاوزت الوقت المحدد (ساعتان ونصف) بـ ${ar(overMin)} دقيقة. في الامتحان الحقيقي الورقة بتتسحب في ميعادها، فدرّب نفسك تخلّص في الوقت.` : "",
+    overNote: overNote(overMin, fem),
   };
 }
 
 // بيكلّم المعلم الآلي. بيرجّع { ai, usage, model } أو ai = null لو مفيش حاجة تتبعتله
-export async function askGrader({ m, key, answers }){
+export async function askGrader({ m, key, answers, student }){
   const qs = questionsOf(m);
   const open = qs.filter(q => q.type === "open" && !blankText(answers[q.n]));
   const dict = qs.find(q => q.type === "dictation");
@@ -201,7 +208,12 @@ ${examText(m, key)}
 ${key.dictation?.text || ""}
 </dictation_text>`;
   const lines = open.map(q => `(سؤال ${ar(q.n)}) ${clip(answers[q.n], 3000)}`);
-  const user = `صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"}) وسؤال الإملاء، وفي الآخر اكتب الملخص (summary) من ٢ لـ ٤ سطور.
+  // الطالب: اسمه ونوعه (طلب المعلم ٢٠ ديسمبر). بيتحط هنا مش في التعليمات الثابتة، عشان الـ cache يفضل واحد لكل الطلاب
+  const fname = firstName(student?.name), fem = isFem(student?.cls, student?.name);
+  const who = !fname ? "" : fem
+    ? `<student>\nاللي حلّت الامتحان طالبة اسمها «${fname}». هي بنت، فاكتب كل الملاحظات (feedback) والملخص بصيغة المؤنث (إنتِ، كتبتي، ركّزي، خلّي بالك، ذاكري…). وابدأ الملخص باسمها: «يا ${fname}، …».\n</student>\n\n`
+    : `<student>\nاللي حلّ الامتحان طالب اسمه «${fname}». هو ولد، فاكتب الملاحظات والملخص بصيغة المذكر. وابدأ الملخص باسمه: «يا ${fname}، …».\n</student>\n\n`;
+  const user = `${who}صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"}) وسؤال الإملاء، وفي الآخر اكتب الملخص (summary) من ٢ لـ ٤ سطور.
 
 <student_answers>
 ${lines.join("\n") || "(مفيش إجابات مقالية)"}
@@ -252,10 +264,12 @@ export async function runGrading(studentId, n){
   try {
     const [row] = await sql`SELECT answers, used_seconds FROM guidance_attempts WHERE student_id = ${studentId} AND model = ${n} AND status = 'grading'`;
     if (!row) return;
+    const [st] = await sql`SELECT name_ar, class FROM students WHERE id = ${studentId}`;
+    const student = { name: st?.name_ar || "", cls: st?.class || "" };
     const key = await keyOf(n), m = modelOf(n);
     if (!key || !m) throw new Error("no key");
-    const { ai, usage, model } = await askGrader({ m, key, answers: row.answers || {} });
-    const result = buildResult({ m, key, answers: row.answers || {}, usedSeconds: row.used_seconds, ai });
+    const { ai, usage, model } = await askGrader({ m, key, answers: row.answers || {}, student });
+    const result = buildResult({ m, key, answers: row.answers || {}, usedSeconds: row.used_seconds, ai, fem: isFem(student.cls, student.name) });
     const t = tokens(usage);
     await sql`UPDATE guidance_attempts SET status = 'graded', result = ${JSON.stringify(result)}::jsonb, score = ${result.total}, graded_at = now(), error = NULL,
         ai_model = COALESCE(${model}, ai_model), input_tokens = COALESCE(input_tokens, 0) + ${t.in}, output_tokens = COALESCE(output_tokens, 0) + ${t.out}

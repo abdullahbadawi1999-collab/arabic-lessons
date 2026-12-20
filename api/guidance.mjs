@@ -9,9 +9,9 @@
 // - GET ?op=audio&m=٣: تسجيل الإملاء، للطالب اللي بدأ النموذج بس
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { sql, ensureTable, logEvent } from "./_db.mjs";
-import { requireStudent, bodyOf, limiter } from "./_auth.mjs";
-import { guidanceData, modelOf, questionsOf, keyOf, startGrading, TIME_LIMIT_MIN, MAX_GRADE_TRIES, ESSAY_NOTE } from "./_guidance-grade.mjs";
+import { sql, ensureTable, logEvent, isFem } from "./_db.mjs";
+import { requireStudent, bodyOf, limiter, G } from "./_auth.mjs";
+import { guidanceData, modelOf, questionsOf, keyOf, startGrading, TIME_LIMIT_MIN, MAX_GRADE_TRIES, essayNote, overNote } from "./_guidance-grade.mjs";
 
 const tooMany = limiter(1500, 60 * 60 * 1000);
 const BEAT_GAP = 45; // ثانية: أكبر فرق بين نبضتين بيتحسب وقت
@@ -35,10 +35,10 @@ function cleanAnswers(raw, m){
   return out;
 }
 
-const view = r => r && ({
+const view = (r, fem) => r && ({
   status: r.status, answers: r.status === "started" ? r.answers : undefined, usedSeconds: r.used_seconds,
-  // التنبيه بتاع التعبير بيتبعت بآخر نص دايمًا، حتى للتصحيح القديم (بيتحفظ مع التصحيح وقت ما يطلع)
-  limitSeconds: TIME_LIMIT_MIN * 60, result: r.status === "graded" && r.result ? { ...r.result, essayNote: ESSAY_NOTE } : undefined,
+  // تنبيه التعبير وتنبيه الوقت بيتبعتوا بآخر نص دايمًا وبنوع الطالب (ولد/بنت)، حتى للتصحيح القديم (بيتحفظوا مع التصحيح وقت ما يطلع)
+  limitSeconds: TIME_LIMIT_MIN * 60, result: r.status === "graded" && r.result ? { ...r.result, essayNote: essayNote(fem), overNote: r.result.overMinutes != null ? overNote(r.result.overMinutes, fem) : r.result.overNote } : undefined,
   submittedAt: r.submitted_at, canRegrade: r.status === "failed" && r.grade_tries < MAX_GRADE_TRIES,
 });
 
@@ -68,10 +68,11 @@ export default async function handler(req, res){
   res.setHeader("Cache-Control", "no-store");
   const s = await requireStudent(req, res);
   if (!s) return;
+  const fem = isFem(s.student.cls, s.student.name);
   if (!sql) return res.status(500).json({ error: "تعذّر الاتصال الآن." });
   const body = req.method === "POST" ? bodyOf(req) : {};
   const op = String(req.query?.op || body.op || "");
-  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "طلبات كثيرة، انتظر قليلًا." });
+  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: G(s, "طلبات كثيرة، انتظر قليلًا.", "طلبات كثيرة، انتظري قليلًا.") });
   try {
     await ensureTable();
     const me = s.studentId;
@@ -80,7 +81,7 @@ export default async function handler(req, res){
       const n = modelNum(req.query?.m);
       if (!n) return res.status(400).json({ error: "m?" });
       const [row] = await sql`SELECT status FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`;
-      if (!row) return res.status(403).json({ error: "ابدأ النموذج أولًا." });
+      if (!row) return res.status(403).json({ error: G(s, "ابدأ النموذج أولًا.", "ابدئي النموذج أولًا.") });
       return sendAudio(req, res, n);
     }
     if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
@@ -111,7 +112,7 @@ export default async function handler(req, res){
         RETURNING *`;
       const row = r || (await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`)[0];
       if (row.used_seconds === 0 && row.status === "started") logEvent({ device: s.device, studentId: me, kind: "exam", lesson: "guidance", detail: "start " + n }).catch(() => {});
-      return res.status(200).json(view(row));
+      return res.status(200).json(view(row, fem));
     }
 
     if (op === "save" || op === "submit") {
@@ -131,16 +132,16 @@ export default async function handler(req, res){
         RETURNING *`;
       if (!r) {
         const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`;
-        if (!row) return res.status(404).json({ error: "لم تبدأ هذا النموذج." });
-        return res.status(op === "submit" ? 200 : 409).json(view(row));
+        if (!row) return res.status(404).json({ error: G(s, "لم تبدأ هذا النموذج.", "لم تبدئي هذا النموذج.") });
+        return res.status(op === "submit" ? 200 : 409).json(view(row, fem));
       }
       if (op === "save") return res.status(200).json({ status: r.status, usedSeconds: r.used_seconds });
       const [g] = await sql`UPDATE guidance_attempts SET status = 'grading', submitted_at = now(), grading_started_at = now(), grade_tries = grade_tries + 1
         WHERE student_id = ${me} AND model = ${n} AND status = 'started' RETURNING *`;
-      if (!g) { const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`; return res.status(200).json(view(row)); }
+      if (!g) { const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`; return res.status(200).json(view(row, fem)); }
       logEvent({ device: s.device, studentId: me, kind: "exam", lesson: "guidance", detail: "submit " + n }).catch(() => {});
       startGrading(me, n);
-      return res.status(200).json(view(g));
+      return res.status(200).json(view(g, fem));
     }
 
     if (op === "result") {
@@ -148,20 +149,20 @@ export default async function handler(req, res){
       await sql`UPDATE guidance_attempts SET status = 'failed', error = 'timeout' WHERE student_id = ${me} AND model = ${n} AND status = 'grading' AND grading_started_at < now() - interval '6 minutes'`;
       const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`;
       if (!row) return res.status(200).json({ status: "new" });
-      return res.status(200).json(view(row));
+      return res.status(200).json(view(row, fem));
     }
 
     if (op === "regrade") {
       const [g] = await sql`UPDATE guidance_attempts SET status = 'grading', grading_started_at = now(), grade_tries = grade_tries + 1, error = NULL
         WHERE student_id = ${me} AND model = ${n} AND status = 'failed' AND grade_tries < ${MAX_GRADE_TRIES} RETURNING *`;
-      if (!g) { const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`; return res.status(409).json(view(row) || { status: "new" }); }
+      if (!g) { const [row] = await sql`SELECT * FROM guidance_attempts WHERE student_id = ${me} AND model = ${n}`; return res.status(409).json(view(row, fem) || { status: "new" }); }
       startGrading(me, n);
-      return res.status(200).json(view(g));
+      return res.status(200).json(view(g, fem));
     }
 
     return res.status(400).json({ error: "op?" });
   } catch (e) {
     console.error("guidance:", e.message);
-    return res.status(500).json({ error: "حدثت مشكلة، حاول مرة أخرى." });
+    return res.status(500).json({ error: G(s, "حدثت مشكلة، حاول مرة أخرى.", "حدثت مشكلة، حاولي مرة أخرى.") });
   }
 }

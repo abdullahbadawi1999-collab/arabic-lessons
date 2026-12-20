@@ -23,7 +23,8 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/text" }
         },
-        "caption": { "$ref": "#/$defs/text" }
+        "caption": { "$ref": "#/$defs/text" },
+        "caption_f": { "$ref": "#/$defs/text", "description": "نسخة البنات من caption (بالمؤنث)" }
       }
     },
     "video": {

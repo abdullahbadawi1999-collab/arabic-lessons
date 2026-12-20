@@ -197,3 +197,22 @@ export function cors(req, res){
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 }
+
+// ===== المذكر والمؤنث (طلب المعلم ٢٠ ديسمبر) =====
+// 3A و3B أولاد كلهم، و3C و3D و3Z بنات كلهم. المعلم الآلي والصفحات بيكلّموا البنت بالمؤنث وبيندهوا الطالب باسمه.
+// أكواد التجربة (TEST): بنت لو الاسم الأول آخره «ة» (زي «سارة تجربة»)، عشان المعلم يقدر يجرّب نسخة البنات.
+export const GIRL_CLASSES = ["3C", "3D", "3Z"];
+const MALE_TA = new Set(["حمزة", "أسامة", "اسامة", "طلحة", "عبيدة", "معاوية", "عروة"]);
+// الاسم الأول، والمركّب بيتحسب اسم واحد: «عبد الرحمن»، «أبو بكر»، «نور الدين»، «سيف الإسلام»
+export function firstName(name){
+  const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "";
+  if (["عبد", "أبو", "ابو"].includes(w[0]) && w[1]) return w[0] + " " + w[1];
+  if (/^(الدين|الله|الإسلام|الاسلام)$/.test(w[1] || "")) return w[0] + " " + w[1];
+  return w[0];
+}
+export function isFem(cls, name){
+  if (GIRL_CLASSES.includes(cls)) return true;
+  if (cls === "TEST") { const f = firstName(name); return /ة$/.test(f) && !MALE_TA.has(f); }
+  return false;
+}

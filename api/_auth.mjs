@@ -2,7 +2,7 @@
 // نفس طريقة التوقيع موجودة في middleware.js (اللي بيقفل صفحات المنصة قدام أي حد مدخلش)، فلو اتغيّرت هنا لازم تتغيّر هناك.
 // الكوكي فيها رقم الطالب ورقم جهازه وver بتاعه بس، والتأكد إن الطالب مش موقوف وجهازه ما اتمسحش بيحصل هنا من القاعدة (getSession).
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { sql, ensureTable } from "./_db.mjs";
+import { sql, ensureTable, isFem } from "./_db.mjs";
 import { isClosed, CLOSED_MSG } from "./_closed.mjs";
 
 export const STUDENT_COOKIE = "bayan_s";
@@ -87,6 +87,9 @@ export async function touch(s){
   await sql`UPDATE student_devices SET last_seen = now() WHERE id = ${s.deviceRow}`;
   await sql`UPDATE students SET last_seen = now() WHERE id = ${s.studentId}`;
 }
+
+// الكلام للطالب الداخل: نسخة البنات لو الطالب بنت (isFem في _db.mjs)
+export const G = (s, m, f) => (s?.student && isFem(s.student.cls, s.student.name) ? f : m);
 
 // للدوال اللي محتاجة طالب داخل: لو مفيش بيرد هو بـ 401 وبيرجّع null
 export async function requireStudent(req, res){

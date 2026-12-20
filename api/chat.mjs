@@ -5,7 +5,7 @@
 // - op: "unread": عدد رسايل المعلم اللي لسه ما اتشافتش (الرقم على «مراسلة المعلم» في الرئيسية)
 // الطالب مبيعرفش المعلم قرا رسالته ولا لأ (قرار المعلم ١٩ ديسمبر)، فمفيش seen_at في اللي بيرجع له.
 import { sql, cors } from "./_db.mjs";
-import { requireStudent, bodyOf, limiter } from "./_auth.mjs";
+import { requireStudent, bodyOf, limiter, G } from "./_auth.mjs";
 
 const MAX = 2000;
 const tooMany = limiter(30, 60 * 60 * 1000); // ٣٠ رسالة في الساعة لكل طالب
@@ -27,8 +27,8 @@ export default async function handler(req, res){
     }
     if (body.op === "send") {
       const text = String(body.text || "").trim().slice(0, MAX);
-      if (!text) return res.status(400).json({ error: "اكتب رسالتك أولًا." });
-      if (tooMany("s" + me)) return res.status(429).json({ error: "أرسلت رسائل كثيرة، حاول مرة أخرى بعد قليل." });
+      if (!text) return res.status(400).json({ error: G(s, "اكتب رسالتك أولًا.", "اكتبي رسالتك أولًا.") });
+      if (tooMany("s" + me)) return res.status(429).json({ error: G(s, "أرسلت رسائل كثيرة، حاول مرة أخرى بعد قليل.", "أرسلتِ رسائل كثيرة، حاولي مرة أخرى بعد قليل.") });
       const [row] = await sql`INSERT INTO teacher_chat (student_id, from_teacher, body, device)
         VALUES (${me}, false, ${text}, ${s.device}) RETURNING id, ts, from_teacher, body`;
       return res.status(200).json({ ok: true, message: out(row) });
@@ -43,6 +43,6 @@ export default async function handler(req, res){
     return res.status(400).json({ error: "طلب غير معروف." });
   } catch (e) {
     console.error("chat:", e.message);
-    return res.status(500).json({ error: "تعذّر الاتصال الآن، حاول مرة أخرى بعد قليل." });
+    return res.status(500).json({ error: G(s, "تعذّر الاتصال الآن، حاول مرة أخرى بعد قليل.", "تعذّر الاتصال الآن، حاولي مرة أخرى بعد قليل.") });
   }
 }

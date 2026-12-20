@@ -18,12 +18,12 @@
   <div class="unit">تعليم متمكن</div></div>
   <div id="list"><p class="note">جارٍ تحميل الدروس…</p></div>
   <section class="fbk hask" id="hask">
-    <button class="fbk-open" type="button" aria-expanded="false" aria-controls="hask-body"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z"/><path class="d" d="M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z"/></svg></span><span class="tx"><b>اسأل المعلم الآلي</b></span></button>
+    <button class="fbk-open" type="button" aria-expanded="false" aria-controls="hask-body"><span class="ic" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 011.5 1.5v8A1.5 1.5 0 0119 16h-6.5L8 19.5V16H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 5z"/><path class="d" d="M12 7.7l2.8 2.8-2.8 2.8-2.8-2.8z"/></svg></span><span class="tx"><b data-f="اسألي المعلم الآلي">اسأل المعلم الآلي</b></span></button>
     <div id="hask-body" class="hask-body" hidden>
       <div class="tutor-chat">
         <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو ومواطن الجمال فقط · تصل أسئلتك إلى معلمك</span></div>
         <div class="tutor-log" aria-live="polite"></div>
-        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك في النحو، أو اكتب بيتًا واسأل عن مواطن الجمال فيه"></textarea><button class="btn" type="button">أرسل</button></div>
+        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="اكتب سؤالك في النحو، أو اكتب بيتًا واسأل عن مواطن الجمال فيه" data-fph="اكتبي سؤالك في النحو، أو اكتبي بيتًا واسألي عن مواطن الجمال فيه"></textarea><button class="btn" type="button" data-f="أرسلي">أرسل</button></div>
       </div>
     </div>
   </section>
@@ -56,7 +56,7 @@ fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
     ?`<a class="lesson" href="lesson.html?id=${encodeURIComponent(l.id)}"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
     :`<div class="lesson soon"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b><span>${esc(l.desc)}</span></span></div>`).join("")}`).join("")}</section>`).join("");
   hello();
-}).catch(()=>{document.getElementById("list").innerHTML='<p class="note">تعذّر تحميل قائمة الدروس. حدِّث الصفحة.</p>';});
+}).catch(()=>{document.getElementById("list").innerHTML='<p class="note">تعذّر تحميل قائمة الدروس. '+g("حدِّث الصفحة.","حدِّثي الصفحة.")+'</p>';});
 
 // الترحيب تحت الخط الأخضر (طلب المعلم ٢٠ ديسمبر): «أهلًا يا» + الاسم الثنائي للطالب، وتحته «تحب تذاكر إيه النهاردة؟» (بالمصري بقصد، طلب المعلم) (من /api/auth?op=me في auth.js).
 // الأسماء المركبة بتتحسب اسم واحد: «عبد ...» و«أبو ...» و«... الدين» و«... الله» و«... الإسلام».
@@ -76,7 +76,7 @@ function hello(){
   Promise.resolve(window.bayanMe).then(st=>{
     const n=st&&twoNames(st.name);
     if(!n){el.remove();return;}
-    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">تحب تذاكر إيه النهاردة؟</span>";
+    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">"+(st.fem?"تحبي تذاكري إيه النهاردة؟":"تحب تذاكر إيه النهاردة؟")+"</span>";
     el.classList.add("on");
   });
 }
@@ -121,7 +121,7 @@ function hello(){
       st.thread = data.thread || st.thread;
     } catch (e) {
       const msg = e instanceof TypeError ? "" : e.message;
-      log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || "المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."));
+      log.querySelector(".wait").outerHTML = bubble("bot err", esc(msg || g("المعلم الآلي غير متاح الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "المعلم الآلي غير متاح الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى.")));
     }
     if (reply != null) log.querySelector(".wait").outerHTML = bubble("bot", esc(reply).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
     if (reply != null) window.Opine?.afterReply(log); // «أخبر المعلم باسمك (اختياري)» تحت أول رد

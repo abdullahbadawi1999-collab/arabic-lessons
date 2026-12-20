@@ -1,8 +1,8 @@
 // «اسأل المعلم الآلي»: الموقع بيبعت هنا سؤال الطالب ومعاه اللي قدامه في الدرس (القاعدة أو السؤال أو الإجابة النموذجية)،
 // والدالة دي بتكلّم Claude بالمفتاح السري (ANTHROPIC_API_KEY في إعدادات Vercel) وترجّع الرد. المفتاح عمره ما بيوصل للمتصفح.
 import Anthropic from "@anthropic-ai/sdk";
-import { sql, ensureTable, LESSONS, logEvent, logTutor, cors } from "./_db.mjs";
-import { requireStudent } from "./_auth.mjs";
+import { sql, ensureTable, LESSONS, logEvent, logTutor, cors, isFem, firstName } from "./_db.mjs";
+import { requireStudent, G } from "./_auth.mjs";
 
 const client = new Anthropic();
 const JAMAL_ID = "mawatin-aljamal";
@@ -307,9 +307,9 @@ export default async function handler(req, res){
     try { return await chats(op, body, s.studentId, res); }
     catch (e) { console.error("chats:", e.message); return res.status(500).json({ error: "تعذّر تحميل المحادثات الآن." }); }
   }
-  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: "أرسلت أسئلة كثيرة، حاول مرة أخرى بعد قليل." });
+  if (tooMany("s" + s.studentId)) return res.status(429).json({ error: G(s, "أرسلت أسئلة كثيرة، حاول مرة أخرى بعد قليل.", "أرسلتِ أسئلة كثيرة، حاولي مرة أخرى بعد قليل.") });
   const message = clip(body?.message, 600).trim();
-  if (!message) return res.status(400).json({ error: "اكتب سؤالك أولًا." });
+  if (!message) return res.status(400).json({ error: G(s, "اكتب سؤالك أولًا.", "اكتبي سؤالك أولًا.") });
   const lesson = clip(body?.lesson, 100);
   const context = clip(body?.context, 5000);
   const history = (Array.isArray(body?.history) ? body.history : []).slice(-8)
@@ -322,7 +322,13 @@ export default async function handler(req, res){
   // نعدّ السؤال، ونصه ورده بيتحفظوا تحت في tutor_log عشان المعلم يشوفهم
   logEvent({ device: s.device, studentId: s.studentId, kind: "tutor", lesson: body?.lessonId, detail: body?.place }).catch(e => console.error("log:", e.message));
 
-  const first = `<lesson_context>\nالدرس: ${lesson}\n${context}\n</lesson_context>`;
+  // الطالب: اسمه ونوعه (طلب المعلم ٢٠ ديسمبر): البنت بتتكلّم بالمؤنث، والمعلم الآلي بينده الطالب باسمه.
+  // بيتحط هنا مش في التعليمات الثابتة، عشان الـ cache يفضل واحد لكل الطلاب
+  const fname = firstName(s.student.name), fem = isFem(s.student.cls, s.student.name);
+  const who = !fname ? "" : fem
+    ? `<student>\nبتكلّم طالبة اسمها «${fname}». هي بنت، فكلّمها بصيغة المؤنث في كل كلامك (إنتِ، شوفي، ركّزي، اخترتي، عارفة، خلّي بالك…). ناديها باسمها «${fname}» مرة واحدة في كل رد بشكل طبيعي. وحتى الجمل الجاهزة اللي في التعليمات (زي «إنت في تالتة إعدادي…») قولها لها بالمؤنث.\n</student>\n\n`
+    : `<student>\nبتكلّم طالب اسمه «${fname}». هو ولد، فكلّمه بصيغة المذكر. ناديه باسمه «${fname}» مرة واحدة في كل رد بشكل طبيعي.\n</student>\n\n`;
+  const first = `${who}<lesson_context>\nالدرس: ${lesson}\n${context}\n</lesson_context>`;
   const messages = history.length
     ? [{ role: "user", content: `${first}\n\n${history[0].content}` }, ...history.slice(1), { role: "user", content: message }]
     : [{ role: "user", content: `${first}\n\n${message}` }];
@@ -339,8 +345,8 @@ export default async function handler(req, res){
       messages,
     });
     const reply = response.stop_reason === "refusal"
-      ? "معلش، مقدرش أساعد في ده. اسألني عن أي حاجة في الدرس."
-      : response.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim() || "معلش، مقدرتش أرد. جرّب تسأل بطريقة تانية.";
+      ? G(s, "معلش، مقدرش أساعد في ده. اسألني عن أي حاجة في الدرس.", "معلش، مقدرش أساعد في ده. اسأليني عن أي حاجة في الدرس.")
+      : response.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim() || G(s, "معلش، مقدرتش أرد. جرّب تسأل بطريقة تانية.", "معلش، مقدرتش أرد. جرّبي تسألي بطريقة تانية.");
     const u = response.usage || {};
     // اللي بيتسجّل: التوكنز «بسعرها» عشان التكلفة في الإحصائيات تطلع صح: الكتابة في الـ cache بـ ١٫٢٥ من السعر، والقراية منه بـ ٠٫٠٥ (Opus 5.5)
     const inputTokens = (u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.05 * (u.cache_read_input_tokens || 0);
@@ -348,9 +354,9 @@ export default async function handler(req, res){
     catch (e) { console.error("tutor_log:", e.message); }
     return res.status(200).json({ reply, thread });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "المعلم الآلي مشغول الآن، حاول مرة أخرى بعد دقيقة." });
+    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: G(s, "المعلم الآلي مشغول الآن، حاول مرة أخرى بعد دقيقة.", "المعلم الآلي مشغول الآن، حاولي مرة أخرى بعد دقيقة.") });
     if (error instanceof Anthropic.AuthenticationError) { console.error("bad ANTHROPIC_API_KEY"); return res.status(500).json({ error: "المعلم الآلي غير متاح الآن." }); }
-    if (error instanceof Anthropic.APIError) { console.error(`API error ${error.status}:`, error.message); return res.status(502).json({ error: "المعلم الآلي غير متاح الآن، حاول مرة أخرى بعد قليل." }); }
+    if (error instanceof Anthropic.APIError) { console.error(`API error ${error.status}:`, error.message); return res.status(502).json({ error: G(s, "المعلم الآلي غير متاح الآن، حاول مرة أخرى بعد قليل.", "المعلم الآلي غير متاح الآن، حاولي مرة أخرى بعد قليل.") }); }
     console.error(error);
     return res.status(500).json({ error: "المعلم الآلي غير متاح الآن." });
   }
