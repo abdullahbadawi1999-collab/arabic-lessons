@@ -6,7 +6,7 @@
 import { next } from "@vercel/functions";
 // قفل المنصة على الطلاب: لازم يبقى زي CLOSED_FOR_STUDENTS في api/_closed.mjs بالظبط (لو اتغيّر هنا يتغيّر هناك).
 // مكتوب هنا تاني لأن Vercel مبيشغّلش الـ middleware لو استورد ملف من api/.
-const CLOSED_FOR_STUDENTS = true;
+const CLOSED_FOR_STUDENTS = false; // اتفتحت للطلاب ٢٠ ديسمبر بطلب المعلم
 const CLOSED_MSG = "المنصة مغلقة الآن لإضافات جديدة، وستفتح قريبًا إن شاء الله.";
 const isClosed = () => CLOSED_FOR_STUDENTS && (process.env.VERCEL_ENV === "production" || process.env.BAYAN_FORCE_CLOSED === "1");
 
