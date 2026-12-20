@@ -265,9 +265,10 @@ button.tile:nth-of-type(3n+3), a.lesson:nth-of-type(3n+3){--acc:var(--ink)}
 .tiles::before, #list::before{content:"";display:block;grid-column:1/-1;height:18px;margin:2px auto 0;width:min(240px,70%);background:var(--palm);opacity:.9;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cg fill='black'%3E%3Crect x='10' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Crect x='148' y='8.4' width='82' height='1.2' rx='.6'/%3E%3Cpath d='M120 2.5l6.5 6.5-6.5 6.5-6.5-6.5zM103 5.6l3.4 3.4-3.4 3.4-3.4-3.4zM137 5.6l3.4 3.4-3.4 3.4-3.4-3.4z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 #list::before{margin:20px auto 0}
 /* الترحيب باسم الطالب تحت الخط الأخضر (طلب المعلم ٢٠ ديسمبر). مكانه محجوز من الأول عشان الدروس متتنططش لما الاسم يوصل */
-.hello{text-align:center;margin:12px 0 0;min-height:1.6em;font-size:21px;font-weight:700;line-height:1.6;color:var(--ink);opacity:0;transition:opacity .3s}
+.hello{text-align:center;margin:12px 0 0;min-height:3em;font-size:21px;font-weight:700;line-height:1.6;color:var(--ink);opacity:0;transition:opacity .3s}
 .hello.on{opacity:1}
 .hello b{color:var(--brand)}
+.hello-q{display:block;font-size:18px;font-weight:600;line-height:1.6}
 /* نقطة معيّنة جنب كلمة «القاعدة» في بطاقة القاعدة */
 .rule .tag::before{content:"";width:11px;height:11px;flex:none;background:var(--sun);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5l8.5 8.5-8.5 8.5L1.5 10z'/%3E%3C/svg%3E") center/contain no-repeat}
 
