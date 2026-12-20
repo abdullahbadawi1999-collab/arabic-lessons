@@ -47,14 +47,39 @@ const AR="٠١٢٣٤٥٦٧٨٩",ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 track("visit");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 fetch("lessons/index.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
-  document.getElementById("list").innerHTML=c.years.map(y=>`<section class="year"><h2>${esc(y.name)}</h2>${y.units.map(u=>`<div class="unitname">${esc(u.name)}</div>${u.lessons.map((l,i)=>l.ready&&l.href
-    ?`<a class="lesson" href="${esc(l.href)}"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
+  c.years.forEach(y=>{let k=0;y.units.forEach(u=>u.lessons.forEach(l=>{l.n=++k;}));}); // ترقيم متصل في السنة كلها
+  document.getElementById("list").innerHTML=(window.BAYAN_AUTH?'<p class="hello" id="hello" aria-live="polite"></p>':"")+c.years.map(y=>`<section class="year"><h2>${esc(y.name)}</h2>${y.units.map(u=>`<div class="unitname">${esc(u.name)}</div>${u.lessons.map((l,i)=>l.ready&&l.href
+    ?`<a class="lesson" href="${esc(l.href)}"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
     :l.ready&&l.url
-    ?`<a class="lesson" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
+    ?`<a class="lesson" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
     :l.ready
-    ?`<a class="lesson" href="lesson.html?id=${encodeURIComponent(l.id)}"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
-    :`<div class="lesson soon"><span class="num">${ar(i+1)}</span><span class="tx"><b>${esc(l.title)}</b><span>${esc(l.desc)}</span></span></div>`).join("")}`).join("")}</section>`).join("");
+    ?`<a class="lesson" href="lesson.html?id=${encodeURIComponent(l.id)}"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></a>`
+    :`<div class="lesson soon"><span class="num">${ar(l.n)}</span><span class="tx"><b>${esc(l.title)}</b><span>${esc(l.desc)}</span></span></div>`).join("")}`).join("")}</section>`).join("");
+  hello();
 }).catch(()=>{document.getElementById("list").innerHTML='<p class="note">تعذّر تحميل قائمة الدروس. حدِّث الصفحة.</p>';});
+
+// الترحيب تحت الخط الأخضر (طلب المعلم ٢٠ ديسمبر): «أهلًا يا» + الاسم الثنائي للطالب (من /api/auth?op=me في auth.js).
+// الأسماء المركبة بتتحسب اسم واحد: «عبد ...» و«أبو ...» و«... الدين» و«... الله» و«... الإسلام».
+function twoNames(full){
+  const w=String(full||"").trim().split(/\s+/).filter(Boolean),out=[];
+  for(let i=0;i<w.length&&out.length<2;i++){
+    let x=w[i];
+    if((x==="عبد"||x==="أبو"||x==="ابو")&&w[i+1])x+=" "+w[++i];
+    else if(/^(الدين|الله|الإسلام|الاسلام)$/.test(w[i+1]||""))x+=" "+w[++i];
+    out.push(x);
+  }
+  return out.join(" ");
+}
+function hello(){
+  const el=document.getElementById("hello");
+  if(!el)return;
+  Promise.resolve(window.bayanMe).then(st=>{
+    const n=st&&twoNames(st.name);
+    if(!n){el.remove();return;}
+    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>";
+    el.classList.add("on");
+  });
+}
 
 // «اسأل المعلم الآلي» من الصفحة الرئيسية: سؤال في النحو أو في مواطن الجمال من غير درس معيّن (نفس دالة /ask اللي جوه الدروس، بتعليمات SYSTEM_HOME)
 (function(){

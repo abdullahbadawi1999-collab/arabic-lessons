@@ -56,13 +56,23 @@
        "desc": "",
        "ready": true,
        "url": "https://drive.google.com/file/d/1K8lOPtrv2spXc8Fz2Nn--B8EcKr_3RvC/view?usp=drive_link"
-      },
+      }
+     ]
+    },
+    {
+     "name": "مواطن الجمال",
+     "lessons": [
       {
        "id": "mawatin-aljamal",
        "title": "كيف أستخرج مواطن الجمال من النص",
        "desc": "فيديو الشرح + الملخص + ١٥ بيت تدريب",
        "ready": true
-      },
+      }
+     ]
+    },
+    {
+     "name": "امتحانات",
+     "lessons": [
       {
        "id": "nahw-exams",
        "title": "نماذج امتحان شاملة (نحو فقط)",
