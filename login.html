@@ -20,7 +20,7 @@
   <div class="unit">تعليم متمكن</div></div>
 
   <form class="card login" id="login" novalidate style="visibility:hidden">
-    <!-- اسم المستخدم وكلمة المرور (طلب المعلم ٢١ ديسمبر). اللي لسه ماعندوش حساب بيدخل بالرمز من «الدخول بالرمز» -->
+    <!-- اسم المستخدم وكلمة المرور (طلب المعلم ٢١ ديسمبر). خيار «الدخول بالرمز» مخفي عن الطلاب بطلب المعلم؛ بيظهر بس لو الرابط فيه ?code (لطالب التجربة) -->
     <div class="login-mode" id="m-user">
       <p class="title" id="t-user">ادخل باسم المستخدم وكلمة المرور</p>
       <input id="user" name="username" type="text" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" placeholder="اسم المستخدم" aria-label="اسم المستخدم" aria-describedby="login-st">
@@ -32,7 +32,7 @@
     </div>
     <button class="btn" type="submit" id="go-in">دخول</button>
     <p class="login-st" id="login-st" role="status" aria-live="polite"></p>
-    <button type="button" class="login-alt" id="alt">الدخول بالرمز</button>
+    <button type="button" class="login-alt" id="alt" hidden>الدخول بالرمز</button>
   </form>
 
   <div class="card login done" id="welcome" hidden>
@@ -77,9 +77,12 @@
   }
 
   // طريقة الدخول: اسم المستخدم وكلمة المرور (user) أو الرمز (code). السيرفر بيقول أنهي الأول (mode في رد me)
+  // الدخول بالرمز مش ظاهر للطلاب؛ المعلم يوصله من login.html?code (عشان طالب التجربة)
+  const codeLink = new URLSearchParams(location.search).has("code");
   let mode = "user", chosen = false;
   function setMode(m, focus){
     mode = m;
+    alt.hidden = !codeLink;
     $("m-user").hidden = m !== "user"; $("m-code").hidden = m !== "code";
     alt.textContent = m === "user" ? "الدخول بالرمز" : "الدخول باسم المستخدم وكلمة المرور";
     if (focus) (m === "user" ? user : code).focus();
@@ -96,11 +99,11 @@
   // لو داخل خلاص على الجهاز ده، يكمّل على طول
   post("me").then(({ status, j }) => {
     if (status === 200 && j.ok) { location.replace(next); return; }
-    if (!chosen) setMode(j.mode === "code" ? "code" : "user");
+    if (!chosen) setMode(codeLink || j.mode === "code" ? "code" : "user");
     reveal();
     if (j.why === "blocked") say(g("حسابك موقوف. تواصل مع معلمك.", "حسابك موقوف. تواصلي مع معلمك."), true);
     else if (j.why === "removed") say(g("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فادخل مرة أخرى.", "أُزيل هذا الجهاز من حسابك. إن أردتِ الدخول منه، فادخلي مرة أخرى."), false);
-    else if (j.why === "changed") say(g("تغيّرت كلمة المرور أو الرمز. ادخل بالجديد.", "تغيّرت كلمة المرور أو الرمز. ادخلي بالجديد."), false);
+    else if (j.why === "changed") say(g("تغيّرت كلمة المرور. ادخل بالجديدة.", "تغيّرت كلمة المرور. ادخلي بالجديدة."), false);
   }).catch(reveal);
 
   function say(t, bad){ st.textContent = t; st.className = "login-st" + (bad ? " bad" : ""); }

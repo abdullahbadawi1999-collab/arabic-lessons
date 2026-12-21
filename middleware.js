@@ -67,7 +67,7 @@ export default async function middleware(request){
   if (url.pathname.startsWith("/guidance/audio/")) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   if (await valid(readCookie(request.headers.get("cookie"), COOKIE), process.env.SESSION_SECRET)) return next();
   if (/\.json$/i.test(url.pathname)) {
-    return new Response(JSON.stringify({ error: "يجب أن تدخل برمزك أولًا." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    return new Response(JSON.stringify({ error: "يجب أن تسجّل الدخول أولًا." }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }
   const to = new URL("/login.html", url);
   const back = url.pathname + url.search;
