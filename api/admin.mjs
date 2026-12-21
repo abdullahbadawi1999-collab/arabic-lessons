@@ -20,6 +20,8 @@ const FAILS = new Map();
 const recentFails = ip => (FAILS.get(ip) || []).filter(t => Date.now() - t < 15 * 60 * 1000);
 
 const sameKey = (a, b) => { const h = s => createHash("sha256").update(String(s)).digest(); return timingSafeEqual(h(a), h(b)); };
+// كلمة السر من موبايل بكيبورد عربي بتتكتب بأرقام عربية (٢٠٠…)، وأحيانًا بمسافة في الآخر: الاتنين بيتحسبوا زي الأرقام العادية (٢١ ديسمبر)
+const normKey = s => String(s || "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6F0)).trim();
 const isAdmin = req => verify(readCookie(req, ADMIN_COOKIE))?.a === 1;
 
 function field(req){
@@ -52,7 +54,7 @@ export default async function handler(req, res){
       const ip = ipOf(req), KEY = process.env.STATS_KEY || "";
       if (!KEY) return html(loginPage("لسه محتاج تحط STATS_KEY في إعدادات Vercel."));
       if (recentFails(ip).length >= 10) return html(loginPage("جرّبت كلمة سر غلط كتير. استنى ربع ساعة وجرّب تاني."), 429);
-      if (!sameKey(f("key"), KEY)) { FAILS.set(ip, recentFails(ip).concat(Date.now())); return html(loginPage("كلمة السر غلط."), 401); }
+      if (!sameKey(normKey(f("key")), normKey(KEY))) { FAILS.set(ip, recentFails(ip).concat(Date.now())); return html(loginPage("كلمة السر غلط."), 401); }
       setCookie(res, ADMIN_COOKIE, sign({ a: 1, exp: Math.floor(Date.now() / 1000) + HOURS * 3600 }), HOURS * 3600);
       return go(res, "/api/admin");
     }
