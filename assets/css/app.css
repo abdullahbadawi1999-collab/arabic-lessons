@@ -537,7 +537,9 @@ a.tile:not(.video){--acc:var(--brand)}
 .login-pass{margin:8px 0 0;font-size:14.5px}
 .acc-l{font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:-4px}
 .who a{color:var(--muted)}
-.hello-pass{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--brand)}
+.hello-user{display:block;margin-top:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.hello-user b{color:var(--ink);font-weight:700;letter-spacing:.04em}
+.hello-pass{display:block;margin-top:2px;font-size:14px;font-weight:600;color:var(--brand)}
 .gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
 .gate .card{max-width:420px}
 .who{margin:28px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}

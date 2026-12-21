@@ -199,8 +199,11 @@ export async function batchTab({ sql, q, flash }){
   rows.sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
   const host = HOST;
   return page("الأكواد", `
-    <h1 class="noprint">${rows.length === 1 ? "كود الطالب" : "أكواد " + count(rows.length, "طالب", "طالب واحد", "طالبين", "طلاب")}</h1>
-    <p class="note noprint">اطبع الورقة دي وقصّها، أو ابعت لكل طالب كوده. كل طالب يفتح <b dir="ltr">${host}</b> ويكتب الكود.</p>
+    ${rows.some(s => s.username) ? `<h1 class="noprint">${rows.length === 1 ? "حساب الطالب" : "حسابات " + count(rows.length, "طالب", "طالب واحد", "طالبين", "طلاب")}</h1>
+    <p class="note noprint">اطبع الورقة دي وقصّها، أو ابعت لكل طالب اسم المستخدم بتاعه وكلمة المرور. كل طالب يفتح <b dir="ltr">${host}</b> ويدخل بيهم.</p>
+    <div class="scroll noprint" style="margin-bottom:12px"><table><tr><th>الاسم</th><th>الفصل</th><th>اسم المستخدم</th></tr>${rows.map(s => `<tr><td>${esc(s.name_ar)}</td><td>${esc(s.class)}</td><td dir="ltr" style="text-align:right">${esc(s.username || "—")}</td></tr>`).join("")}</table></div>`
+    : `<h1 class="noprint">${rows.length === 1 ? "كود الطالب" : "أكواد " + count(rows.length, "طالب", "طالب واحد", "طالبين", "طلاب")}</h1>
+    <p class="note noprint">اطبع الورقة دي وقصّها، أو ابعت لكل طالب كوده. كل طالب يفتح <b dir="ltr">${host}</b> ويكتب الكود.</p>`}
     <div class="actions noprint"><button type="button" onclick="print()">اطبع</button><a class="btn ghost" href="/api/admin?tab=students${rows[0] ? "&cls=" + esc(rows[0].class) : ""}">ارجع للطلاب</a></div>
     <div class="sheet" style="margin-top:14px">${rows.map(slip).join("")}</div>`,
     { tab: "batch", flash });

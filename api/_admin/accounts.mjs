@@ -5,6 +5,7 @@
 // كلمات المرور بتتحفظ متشفّرة (hashPass)، فمحدش يقدر يقراها بعد كده، حتى المعلم. اللي داخل فعلًا بيفضل داخل.
 import { esc, AR, page, ALL_CLASSES, count } from "./ui.mjs";
 import { suggestEn, uniqueCode } from "./names.mjs";
+import { randomInt } from "node:crypto";
 import { hashPass, normUser, normPass, randomPass } from "../_auth.mjs";
 
 const MAX_ROWS = 400;
@@ -54,7 +55,7 @@ export function columns(rows){
   head.forEach((h, i) => {
     for (const k of ["user", "pass", "code", "cls", "name"]) if (roles[k] == null && HEAD[k].test(h)) { roles[k] = i; break; }
   });
-  if (roles.user != null && roles.pass != null) return { roles, body: rows.slice(1), header: true };
+  if (roles.user != null && (roles.pass != null || roles.name != null || roles.code != null)) return { roles, body: rows.slice(1), header: true };
   // من غير عناوين: العمود العربي = الاسم، و3A… = الفصل، وأول عمودين إنجليزي/أرقام = اسم المستخدم وكلمة المرور
   const sample = rows.slice(0, 30), n = Math.max(...rows.map(r => r.length));
   const r2 = {}, ascii = [];
@@ -69,40 +70,56 @@ export function columns(rows){
   return { roles: r2, body: rows, header: false };
 }
 
-// كل صف: مين الطالب ده؟ بالكود الأول، وبعدين الاسم بالظبط، وبعدين الاسم من أوله (اسم أطول أو أقصر بنفس البداية)
+// اسم المستخدم لو رقم: Excel ساعات بيكتبه 5.143729294E9 أو 5143729294.0. لو الرقم اتقص (5.14E+09) بيرجع null
+export function fixNumber(v){
+  v = String(v ?? "").trim();
+  const m = v.match(/^(\d)(?:\.(\d+))?e\+?(\d+)$/i);
+  if (m) { const frac = m[2] || "", exp = Number(m[3]); return frac.length < exp ? null : m[1] + frac.slice(0, exp) + (frac.length > exp ? "." + frac.slice(exp) : ""); }
+  return /^\d+\.0+$/.test(v) ? v.replace(/\.0+$/, "") : v;
+}
+
+// كل صف: مين الطالب ده؟ بالكود الأول، وبعدين الاسم بالظبط، وبعدين الاسم من أوله (اسم أطول أو أقصر بنفس البداية).
+// على مرتين: الكود والاسم بالظبط الأول، وبعدين الأسامي القريبة، عشان الاسم القريب مياخدش طالب ليه صف بالظبط.
+// والاسم القريب لازم يبقى طالب واحد بس، والطالب ده يطابق صف واحد بس في الشيت (لو اسمه في المنصة كلمتين وفيه صفين بيبدأوا بيهم، المعلم يختار).
 export function matchRows(rows, roles, students){
   const byCode = new Map(students.map(s => [String(s.code).toLowerCase(), s]));
   const N = new Map(students.map(s => [s.id, normName(s.name_ar)]));
-  const used = new Map(), out = [];
+  const pre = (a, b) => { const v = a.split(" "), w = b.split(" "), k = Math.min(v.length, w.length); return k >= 2 && v.slice(0, k).join(" ") === w.slice(0, k).join(" "); };
+  const used = new Set(), out = [];
   rows.slice(0, MAX_ROWS).forEach(r => {
     const get = k => (roles[k] != null ? r[roles[k]] || "" : "");
     const name = get("name").replace(/\s+/g, " ").trim(), cls = normClass(get("cls")), code = get("code").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const row = { name, clsRaw: get("cls"), cls, user: normUser(get("user")), pass: normPass(get("pass")), sid: null, how: "none", note: "" };
+    const fixed = fixNumber(get("user"));
+    const row = { name, nn: normName(name), clsRaw: get("cls"), cls, user: fixed == null ? "" : normUser(fixed), userCut: fixed == null ? get("user") : "", pass: normPass(fixNumber(get("pass")) ?? get("pass")), code, sid: null, how: "none", note: "" };
     if (!name && !row.user && !row.pass) return;
-    const pool = students.filter(s => !cls || s.class === cls);
-    if (code && byCode.has(code)) { row.sid = byCode.get(code).id; row.how = "code"; }
-    else if (name) {
-      const nn = normName(name), w = nn.split(" ");
-      const exact = pool.filter(s => N.get(s.id) === nn);
-      if (exact.length === 1) { row.sid = exact[0].id; row.how = "exact"; }
-      else if (exact.length > 1) row.note = "فيه أكتر من طالب بنفس الاسم";
-      else {
-        const pre = pool.filter(s => { const v = N.get(s.id).split(" "), k = Math.min(v.length, w.length); return k >= 2 && v.slice(0, k).join(" ") === w.slice(0, k).join(" "); });
-        if (pre.length === 1) { row.sid = pre[0].id; row.how = "near"; }
-        else if (pre.length > 1) row.note = "فيه أكتر من طالب اسمه بيبدأ كده";
-      }
-    }
-    if (row.sid != null) {
-      if (used.has(row.sid)) { row.note = "نفس الطالب في صف تاني فوق"; row.sid = null; row.how = "none"; }
-      else used.set(row.sid, true);
-    }
+    row.pool = students.filter(s => (cls ? s.class === cls : s.class !== "TEST"));
     out.push(row);
   });
+  const take = (row, id, how) => { if (used.has(id)) { row.note = "نفس الطالب في صف تاني فوق"; return; } used.add(id); row.sid = id; row.how = how; };
+  for (const row of out) {
+    if (row.code && byCode.has(row.code)) { take(row, byCode.get(row.code).id, "code"); continue; }
+    if (!row.name) continue;
+    const exact = row.pool.filter(s => N.get(s.id) === row.nn);
+    if (exact.length === 1) take(row, exact[0].id, "exact");
+    else if (exact.length > 1) row.note = "فيه أكتر من طالب بنفس الاسم";
+  }
+  for (const row of out) {
+    if (row.sid != null || row.note || !row.name) continue;
+    const cand = row.pool.filter(s => !used.has(s.id) && pre(N.get(s.id), row.nn));
+    if (cand.length > 1) { row.note = "فيه أكتر من طالب اسمه بيبدأ كده"; continue; }
+    if (cand.length !== 1) continue;
+    const s = cand[0];
+    if (out.filter(o => o.sid == null && o.name && (!o.cls || o.cls === s.class) && pre(N.get(s.id), o.nn)).length > 1) { row.note = "اسمه في المنصة بيطابق أكتر من صف"; continue; }
+    take(row, s.id, "near");
+  }
+  out.forEach(r => { delete r.pool; delete r.nn; });
   return out;
 }
 
 /* ---------- الصفحة: رفع الشيت ---------- */
-export async function accountsTab({ sql, flash, bad }){
+export async function accountsTab({ sql, flash, bad, sheet = "", defpass = "" }){
+  const left = await sql`SELECT class, COUNT(*)::int AS n FROM students WHERE pass_hash IS NULL GROUP BY class ORDER BY class`;
+  const [len] = await sql`SELECT length(username)::int AS l FROM students WHERE username ~ '^[0-9]+$' GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1`;
   const [c] = await sql`SELECT COUNT(*)::int AS all_n, COUNT(*) FILTER (WHERE pass_hash IS NOT NULL)::int AS acc,
       COUNT(*) FILTER (WHERE pass_changed_at IS NOT NULL)::int AS changed FROM students WHERE class <> 'TEST'`;
   return page("حسابات الطلاب", `
@@ -116,10 +133,20 @@ export async function accountsTab({ sql, flash, bad }){
       <input id="file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt">
       <p class="note" id="file-st">أو افتح الشيت في Excel، علّم الجدول كله بالعناوين (Ctrl+A)، وانسخه (Ctrl+C)، والزقه هنا.</p>
       <label for="sheet">الشيت</label>
-      <textarea id="sheet" name="sheet" rows="10" dir="auto" placeholder="الاسم&#9;الفصل&#9;اسم المستخدم&#9;كلمة المرور&#10;أحمد محمد علي&#9;3A&#9;ahmed.ali&#9;483920" required></textarea>
-      <p class="note">لازم يبقى فيه عمود لـ «اسم المستخدم» وعمود لـ «كلمة المرور»، وعمود للاسم أو للكود عشان أعرف مين ده. عمود «الفصل» بيخلّي المطابقة أدق. هتشوف المطابقة الأول قبل ما أي حاجة تتحفظ.</p>
+      <textarea id="sheet" name="sheet" rows="10" dir="auto" placeholder="الاسم&#9;الفصل&#9;اسم المستخدم&#9;كلمة المرور&#10;أحمد محمد علي&#9;3A&#9;ahmed.ali&#9;483920" required>${esc(sheet)}</textarea>
+      <div class="row"><div><label for="defpass">كلمة مرور واحدة للكل</label><input id="defpass" name="defpass" value="${esc(defpass)}" dir="ltr" maxlength="100" autocomplete="off" placeholder="مثلًا 00000000"></div></div>
+      <p class="note">لازم يبقى فيه عمود لـ «اسم المستخدم»، وعمود للاسم أو للكود عشان أعرف مين ده. لو الشيت مافيهوش عمود «كلمة المرور» (أو فيه خانات فاضية)، اكتب كلمة المرور اللي هتبقى للكل في الخانة دي، وكل طالب يغيّرها بعد ما يدخل. عمود «الفصل» بيخلّي المطابقة أدق. هتشوف المطابقة الأول قبل ما أي حاجة تتحفظ.</p>
       <div class="actions"><button>اعرض المطابقة</button></div>
     </form>
+    <h2>طلاب لسه مالهمش حساب</h2>
+    ${left.length ? `<p class="note">${left.map(r => `${esc(r.class)}: ${count(r.n, "طالب", "طالب واحد", "طالبين", "طلاب")}`).join(" · ")}. دول بيدخلوا بالكود لحد ما يبقى لهم حساب. لو مش في الشيت (زي طلاب 3Z)، اعمل لهم حسابات من هنا: كل واحد ياخد اسم مستخدم أرقام عشوائي، وكلهم نفس كلمة المرور، وبعدها هتظهر لك ورقة بأساميهم وأسماء المستخدمين تطبعها أو تبعتها لهم.</p>
+    <form method="post" action="/api/admin" class="panel" onsubmit="return confirm('تعمل حسابات لكل طلاب الفصل ده اللي مالهمش حساب؟')"><input type="hidden" name="action" value="accounts_auto">
+      <div class="row"><div class="shrink"><label for="acls">الفصل</label><select id="acls" name="cls">${left.map(r => `<option value="${esc(r.class)}"${r.class === "3Z" ? " selected" : ""}>${esc(r.class)} (${AR(r.n)})</option>`).join("")}</select></div>
+        <div class="shrink"><label for="adig">عدد أرقام اسم المستخدم</label><input id="adig" name="digits" type="number" min="6" max="14" value="${len ? len.l : 10}" dir="ltr" style="width:90px"></div>
+        <div><label for="apw">كلمة المرور للكل</label><input id="apw" name="password" dir="ltr" maxlength="100" autocomplete="off" required placeholder="مثلًا 00000000"></div>
+        <div class="shrink"><button>اعمل لهم حسابات</button></div></div>
+      <p class="note">${len ? `عدد الأرقام زي أسامي المستخدمين اللي عند زمايلهم (${AR(len.l)}).` : ""}</p>
+    </form>` : `<p class="note">كل الطلاب عندهم حسابات.</p>`}
     <script>
     (function(){
       const file = document.getElementById("file"), box = document.getElementById("sheet"), st = document.getElementById("file-st");
@@ -132,7 +159,7 @@ export async function accountsTab({ sql, flash, bad }){
           if (/\\.xlsx?$/i.test(f.name)) {
             if (!window.XLSX) await load("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
             const wb = XLSX.read(buf, { type: "array" });
-            box.value = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS: "\\t", blankrows: false });
+            box.value = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS: "\\t", blankrows: false, rawNumbers: true });
           } else {
             let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder("windows-1256").decode(buf); }
             box.value = t;
@@ -148,13 +175,16 @@ export async function accountsTab({ sql, flash, bad }){
 export async function accountsPreview({ sql, f }){
   const students = (await sql`SELECT id, code, name_ar, class, username, pass_hash IS NOT NULL AS has_pass FROM students ORDER BY class, name_ar`).map(s => ({ ...s, id: Number(s.id) }));
   const rows = parseSheet(f("sheet"));
-  const back = msg => accountsTab({ sql, flash: msg, bad: true });
+  const defpass = normPass(f("defpass"));
+  const back = msg => accountsTab({ sql, flash: msg, bad: true, sheet: f("sheet"), defpass: f("defpass") });
   if (!rows.length) return back("الشيت فاضي. الزق الجدول الأول.");
   const { roles, body, header } = columns(rows);
-  if (roles.user == null || roles.pass == null) return back("مش لاقي عمود «اسم المستخدم» وعمود «كلمة المرور». خلّي أول صف فيه عناوين الأعمدة.");
+  if (roles.user == null) return back("مش لاقي عمود «اسم المستخدم». خلّي أول صف فيه عناوين الأعمدة.");
+  if (roles.pass == null && !defpass) return back("الشيت مافيهوش عمود «كلمة المرور». اكتب كلمة مرور واحدة للكل في الخانة اللي تحت الشيت.");
   if (roles.name == null && roles.code == null) return back("مش لاقي عمود الاسم ولا الكود، فمش هعرف كل صف لمين. ضيف عمود «الاسم».");
   const list = matchRows(body, roles, students);
   if (!list.length) return back("مفيش صفوف في الشيت.");
+  list.forEach(r => { if (!r.pass) r.pass = defpass; });
   const byId = new Map(students.map(s => [s.id, s]));
   // اسم المستخدم مكرر في الشيت، أو مع طالب تاني في المنصة
   const seen = new Map(); list.forEach(r => r.user && seen.set(r.user, (seen.get(r.user) || 0) + 1));
@@ -172,7 +202,8 @@ export async function accountsPreview({ sql, f }){
       ${list.map((r, i) => {
         const s = r.sid != null ? byId.get(r.sid) : null, [cl, label] = st[r.how];
         const probs = [];
-        if (!r.user) probs.push("اسم المستخدم فاضي");
+        if (r.userCut) probs.push(`اسم المستخدم اتقص في Excel (${esc(r.userCut)}): اختار الملف نفسه بدل النسخ، أو كبّر العمود قبل ما تنسخ`);
+        else if (!r.user) probs.push("اسم المستخدم فاضي");
         else if (seen.get(r.user) > 1) probs.push("اسم المستخدم متكرر في الشيت");
         else if (taken.has(r.user) && taken.get(r.user) !== r.sid) probs.push("اسم المستخدم ده مع " + esc(byId.get(taken.get(r.user))?.name_ar || "طالب تاني"));
         if (!r.pass) probs.push("كلمة المرور فاضية");
@@ -207,7 +238,21 @@ export async function accountsPreview({ sql, f }){
 
 /* ---------- الأزرار ---------- */
 export async function accountAction(action, { sql, f }){
-  if (!["accounts_apply", "account_set", "account_newpass"].includes(action)) return null;
+  if (!["accounts_apply", "accounts_auto", "account_set", "account_newpass"].includes(action)) return null;
+
+  // حسابات لطلاب فصل مش في الشيت (زي 3Z): اسم مستخدم أرقام عشوائي (أوله مش صفر)، ونفس كلمة المرور للكل
+  if (action === "accounts_auto") {
+    const cls = ALL_CLASSES.includes(f("cls")) ? f("cls") : null, pass = normPass(f("password"));
+    const digits = Math.min(Math.max(Number(f("digits")) || 10, 6), 14);
+    if (!cls || !pass) return { to: "/api/admin?tab=accounts", flash: "اختار الفصل واكتب كلمة المرور.", bad: true };
+    const list = (await sql`SELECT id FROM students WHERE class = ${cls} AND pass_hash IS NULL ORDER BY name_ar`).map(r => Number(r.id));
+    if (!list.length) return { to: "/api/admin?tab=accounts", flash: `كل طلاب ${cls} عندهم حسابات.`, bad: true };
+    const taken = new Set((await sql`SELECT username FROM students WHERE username IS NOT NULL`).map(r => r.username));
+    const plan = list.map(id => { let u; do { u = String(randomInt(1, 10)) + Array.from({ length: digits - 1 }, () => randomInt(10)).join(""); } while (taken.has(u)); taken.add(u); return { id, u }; });
+    for (let i = 0; i < plan.length; i += 4) await Promise.all(plan.slice(i, i + 4).map(async p => { p.h = await hashPass(pass); }));
+    for (const p of plan) await sql`UPDATE students SET username = ${p.u}, pass_hash = ${p.h}, pass_changed_at = NULL WHERE id = ${p.id} AND pass_hash IS NULL`;
+    return { to: "/api/admin?tab=batch&ids=" + plan.map(p => p.id).join(","), flash: `اتعمل حساب لـ ${count(plan.length, "طالب", "طالب واحد", "طالبين", "طلاب")} في ${cls}، وكلهم بكلمة المرور اللي كتبتها. دي أسامي المستخدمين: اطبعها أو ابعت لكل واحد بتاعه.` };
+  }
 
   if (action === "accounts_apply") {
     const n = Math.min(Number(f("n")) || 0, MAX_ROWS);
