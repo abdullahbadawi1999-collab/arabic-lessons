@@ -6,7 +6,7 @@
 // المعلم يقدر يبعت لأي طالب الأول، حتى لو لسه ما دخلش (هيلاقيها أول ما يدخل). الطالب بيشوفها في messages.html (api/chat.mjs)،
 // ومبيعرفش المعلم قرا رسالته ولا لأ (قرار المعلم ١٩ ديسمبر).
 // الملف ده مبيستوردش من messages.mjs عشان messages.mjs بيستورد منه.
-import { esc, page, text, clock, ago, count } from "./ui.mjs";
+import { esc, AR, page, text, clock, ago, count } from "./ui.mjs";
 import { isClosed } from "../_closed.mjs";
 
 const MAX = 2000;
@@ -27,20 +27,25 @@ export async function chatUnreadTotal(sql){
 }
 
 /* ---------- قسم «مراسلة الطلاب» في تبويب «الرسايل» ---------- */
-export async function chatsList(sql){
+// all: كل المحادثات، وإلا النهارده بس + اللي فيها رسالة جديدة (طلب المعلم ٢١ ديسمبر). toggle: لينك زرار «اعرض/ارجع»
+export async function chatsList(sql, { all = true, toggle = "" } = {}){
   const rows = await sql`SELECT s.id, s.name_ar, s.class, c.n_new, l.body, l.from_teacher, l.ts, l.seen_at
     FROM (SELECT student_id, MAX(id) AS last_id, COUNT(*) FILTER (WHERE NOT from_teacher AND seen_at IS NULL) AS n_new
           FROM teacher_chat GROUP BY student_id) c
     JOIN students s ON s.id = c.student_id JOIN teacher_chat l ON l.id = c.last_id
     ORDER BY c.last_id DESC LIMIT 300`;
   const waiting = rows.filter(r => Number(r.n_new) && r.class !== "TEST").length;
-  return `<h2 id="chat">مراسلة الطلاب</h2>
-    <p class="note">محادثاتك مع الطلاب في «مراسلة المعلم» اللي في الصفحة الرئيسية للمنصة، والأحدث فوق.${waiting ? ` ${count(waiting, "طالب", "طالب واحد", "طالبين", "طلاب")} ${waiting === 1 ? "باعتلك" : "باعتينلك"} رسايل لسه ما قريتهاش.` : ""}
+  const today = cairoDay(Date.now());
+  const shown = all ? rows : rows.filter(r => cairoDay(r.ts) === today || Number(r.n_new));
+  const older = rows.length - shown.length;
+  return `<h2 id="chat">مراسلة الطلاب ${all ? "— كلها" : "— النهارده"}</h2>
+    <p class="note">محادثاتك مع الطلاب في «مراسلة المعلم» اللي في الصفحة الرئيسية للمنصة، والأحدث فوق.${all ? "" : " ظاهر بس المحادثات اللي فيها كلام النهارده، واللي فيها رسالة جديدة لسه ما قريتهاش."}${waiting ? ` ${count(waiting, "طالب", "طالب واحد", "طالبين", "طلاب")} ${waiting === 1 ? "باعتلك" : "باعتينلك"} رسايل لسه ما قريتهاش.` : ""}
       عشان تبعت لطالب لسه ما راسلكش، افتح ملفه من «الطلاب» ودوس «راسله».</p>
-    ${rows.length ? rows.map(r => `<a class="chat chatrow" href="/api/admin?tab=chat&id=${r.id}">
+    ${shown.length ? shown.map(r => `<a class="chat chatrow" href="/api/admin?tab=chat&id=${r.id}">
         <div class="chat-meta"><b>${esc(r.name_ar)}</b> · ${esc(r.class)}${r.class === "TEST" ? ` <span class="tag gray">تجربة</span>` : ""} · <span>${esc(ago(r.ts))}</span>${Number(r.n_new) ? " " + newTag(Number(r.n_new)) : ""}</div>
         <div class="last">${r.from_teacher ? `<span class="note">إنت${r.seen_at ? " (شافها)" : ""}:</span> ` : ""}${esc(String(r.body).replace(/\s+/g, " ").slice(0, 160))}</div></a>`).join("")
-      : `<p class="note">لسه مفيش محادثات.</p>`}`;
+      : `<p class="note">${rows.length ? "النهارده لسه محدش راسلك." : "لسه مفيش محادثات."}</p>`}
+    ${toggle && (all || older) ? `<div class="actions"><a class="btn ghost" href="${esc(toggle)}">${all ? "ارجع لمحادثات النهارده بس" : `اعرض كل المحادثات القديمة (${AR(older)})`}</a></div>` : ""}`;
 }
 
 /* ---------- المحادثة مع طالب ---------- */

@@ -45,19 +45,21 @@ export async function whoFor(sql, rows){
   };
 }
 
-// رسالة من رسايل الطالب للمعلم، ومعاها الرد عليها (back: الصفحة اللي يرجع لها بعد الحفظ)
-export function noteHtml(n, { who, back }){
+// رسالة من رسايل الطالب للمعلم، ومعاها الرد عليها (back: الصفحة اللي يرجع لها بعد الحفظ).
+// مقفولة زي سؤال المعلم الآلي (طلب المعلم ٢١ ديسمبر): فوق اسم الطالب ورسالته، ودوسة بتفتح اللي بيرد عليه وردك وخانة الرد
+export function noteHtml(n, { who, back, open = false }){
   const canReply = n.student_id != null || (n.device && n.device !== "anon");
-  return `<div class="chat" id="f${n.id}"><div class="chat-meta">${who(n)}${n.place ? ` · ${esc(n.place)}` : ""} · <span>${esc(when(n.ts))}</span>${n.reply ? ` · <span class="tag">${n.seen_at ? "رديت والطالب شاف ردك" : "رديت"}</span>` : ""}</div>
+  return `<details class="chat" id="f${n.id}"${open ? " open" : ""}>
+    <summary><div class="chat-meta">${who(n)}${n.place ? ` · ${esc(n.place)}` : ""} · <span>${esc(when(n.ts))}</span>${n.reply ? ` · <span class="tag">${n.seen_at ? "رديت والطالب شاف ردك" : "رديت"}</span>` : ` · <span class="tag gray">لسه ماردتش</span>`}</div>
+      <div class="q">${n.re_text ? "رده: " : ""}${text(n.message)}</div></summary>
     ${n.re_text ? `<div class="msg fix"><span>${n.re_kind === "correction" ? "بيرد على تصحيحك:" : "بيرد على ردك:"}</span>${text(n.re_text)}${n.re_kind === "reply" && n.re_id ? `<i><a href="#f${n.re_id}">رسالته اللي رديت عليها</a></i>` : ""}</div>` : ""}
-    <div class="msg me">${n.re_text ? "<span>رده:</span>" : ""}${text(n.message)}</div>
     ${n.reply ? `<div class="msg fix"><span>ردك:</span>${text(n.reply)}<i>${n.seen_at ? "الطالب شافه " + esc(when(n.seen_at)) : "لسه الطالب ما شافهوش"}</i></div>` : ""}
     ${canReply ? `<details class="fx"><summary>${n.reply ? "عدّل الرد أو امسحه" : "رد على الطالب"}</summary>
       <form method="post" action="/api/admin"><input type="hidden" name="action" value="reply"><input type="hidden" name="fid" value="${n.id}"><input type="hidden" name="back" value="${esc(back + "#f" + n.id)}">
         <textarea name="reply" placeholder="اكتب ردك اللي هيوصل للطالب. لو مسحت الكلام وحفظت، الرد بيتشال.">${esc(n.reply || "")}</textarea>
         <button>${n.reply ? "احفظ الرد" : "ابعت الرد"}</button></form></details>`
       : `<p class="note" style="margin:6px 0 0">مينفعش ترد على الرسالة دي: الجهاز اللي اتبعتت منه مش بيحفظ رقمه.</p>`}
-  </div>`;
+  </details>`;
 }
 
 // سؤال للمعلم الآلي، ورده، وخانة التصحيح
@@ -79,12 +81,22 @@ export function chatHtml(c, { who, back, full = false, open = false }){
 export async function messagesTab({ sql, q, flash, bad }){
   const T = await testIds(sql);
   await numberLegacy(sql);
-  const showAll = q.all === "1", wait = q.wait === "1";
+  // زي أسئلة المعلم الآلي (طلب المعلم ٢١ ديسمبر): كل قسم بيفتح على النهارده بس، والقديم ورا زرار «اعرض …» لكل قسم لوحده
+  // (all = أسئلة المعلم الآلي، nall = رسايل الطلاب، chall = المراسلة). «مستنية رد» بتعرض كل اللي مستني من أي يوم.
+  const showAll = q.all === "1", notesAll = q.nall === "1", chatAll = q.chall === "1", wait = q.wait === "1";
   const notes = wait
     ? await sql`SELECT id, ts, device, student_id, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback
         WHERE reply IS NULL AND (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[]) ORDER BY ts DESC LIMIT 200`
+    : notesAll
+    ? await sql`SELECT id, ts, device, student_id, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback
+        WHERE (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[]) ORDER BY ts DESC LIMIT 200`
     : await sql`SELECT id, ts, device, student_id, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback
-        WHERE (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[]) ORDER BY ts DESC LIMIT 200`;
+        WHERE (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[])
+          AND (ts AT TIME ZONE 'Africa/Cairo')::date = (now() AT TIME ZONE 'Africa/Cairo')::date ORDER BY ts DESC`;
+  // في عرض النهارده: كام رسالة قديمة لسه مستنية ردك، عشان متضيعش
+  const [{ old_wait }] = wait || notesAll ? [{ old_wait: 0 }] : await sql`SELECT COUNT(*)::int AS old_wait FROM feedback
+    WHERE reply IS NULL AND (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[])
+      AND (ts AT TIME ZONE 'Africa/Cairo')::date < (now() AT TIME ZONE 'Africa/Cairo')::date`;
   const chats = showAll
     ? await sql`SELECT id, ts, device, student_id, name, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens FROM tutor_log
         WHERE (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[]) ORDER BY ts DESC LIMIT 300`
@@ -92,16 +104,19 @@ export async function messagesTab({ sql, q, flash, bad }){
         WHERE (device IS NULL OR device NOT LIKE 'claude-test%') AND COALESCE(student_id, 0) <> ALL(${T}::int[])
           AND (ts AT TIME ZONE 'Africa/Cairo')::date = (now() AT TIME ZONE 'Africa/Cairo')::date ORDER BY ts DESC`;
   const who = await whoFor(sql, [...notes, ...chats]);
-  const back = "/api/admin?tab=messages" + (showAll ? "&all=1" : "") + (wait ? "&wait=1" : "");
+  const params = { tab: "messages", ...(showAll && { all: "1" }), ...(notesAll && { nall: "1" }), ...(chatAll && { chall: "1" }), ...(wait && { wait: "1" }) };
+  const back = "/api/admin?" + new URLSearchParams(params);
   const openId = Number(q.open) || null;
-  const keep = (k, v) => { const p = new URLSearchParams({ tab: "messages", ...(showAll && { all: "1" }), ...(wait && { wait: "1" }) }); v ? p.set(k, v) : p.delete(k); return "/api/admin?" + p; };
+  const keep = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); return "/api/admin?" + p; };
+  const notesTitle = wait ? "— مستنية ردك" : notesAll ? "— كلها" : "— النهارده";
   return page("الرسايل", `
     <h1>الرسايل</h1>
-    ${await chatsList(sql)}
-    <h2>رسايل الطلاب ليك</h2>
-    <p class="note">اللي الطلاب كتبوه في «رأيك في بيان؟» بعد كل مجموعة، وردودهم على ردودك وتصحيحاتك، ورسايل «قول ملاحظاتك» القديمة (من قبل «مراسلة المعلم» ١٩ ديسمبر). الأحدث فوق. ردك بيظهر للطالب أول ما يفتح المنصة من أي جهاز من جهازينه، وتحته خانة يرد بيها عليك.</p>
-    <div class="chips"><a href="${keep("wait", "")}"${!wait ? ' aria-current="true"' : ""}>كل الرسايل</a><a href="${keep("wait", "1")}"${wait ? ' aria-current="true"' : ""}>مستنية رد</a></div>
-    ${notes.length ? notes.map(n => noteHtml(n, { who, back })).join("") : `<p class="note">${wait ? "مفيش رسايل مستنية رد." : "لسه محدش بعت رسايل."}</p>`}
+    ${await chatsList(sql, { all: chatAll, toggle: `${keep("chall", chatAll ? "" : "1")}#chat` })}
+    <h2 id="notes">رسايل الطلاب ليك ${notesTitle}</h2>
+    <p class="note">اللي الطلاب كتبوه في «رأيك في بيان؟» بعد كل مجموعة، وردودهم على ردودك وتصحيحاتك، ورسايل «قول ملاحظاتك» القديمة. ${wait || notesAll ? "" : count(notes.length, "رسالة", "رسالة واحدة", "رسالتين", "رسايل") + " النهارده، "}الأحدث فوق. دوس على أي رسالة عشان ترد عليها. ردك بيظهر للطالب أول ما يفتح المنصة من أي جهاز من جهازينه، وتحته خانة يرد بيها عليك.${old_wait ? ` <a href="${keep("wait", "1")}#notes">وفيه ${count(old_wait, "رسالة قديمة", "رسالة قديمة واحدة", "رسالتين قديمين", "رسايل قديمة")} لسه مستنية ردك</a>.` : ""}</p>
+    <div class="chips"><a href="${keep("wait", "")}#notes"${!wait ? ' aria-current="true"' : ""}>${notesAll ? "كل الرسايل" : "النهارده"}</a><a href="${keep("wait", "1")}#notes"${wait ? ' aria-current="true"' : ""}>مستنية رد</a></div>
+    ${notes.length ? notes.map(n => noteHtml(n, { who, back, open: openId === Number(n.id) })).join("") : `<p class="note">${wait ? "مفيش رسايل مستنية رد." : notesAll ? "لسه محدش بعت رسايل." : "النهارده لسه محدش بعتلك رسايل."}</p>`}
+    ${wait ? "" : `<div class="actions"><a class="btn ghost" href="${keep("nall", notesAll ? "" : "1")}#notes">${notesAll ? "ارجع لرسايل النهارده بس" : "اعرض كل الرسايل القديمة"}</a></div>`}
     <h2 id="chats">أسئلة المعلم الآلي ${showAll ? "— كلها" : "— النهارده"}</h2>
     <p class="note">${showAll ? `آخر ${AR(chats.length)} سؤال` : count(chats.length, "سؤال", "سؤال واحد", "سؤالين", "أسئلة") + " النهارده"}، الأحدث فوق. دوس على أي سؤال عشان تشوف موضعه في الدرس، ورد المعلم الآلي، وتكتب تصحيح لو الرد غلط.</p>
     ${chats.map(c => chatHtml(c, { who, back, full: showAll, open: openId === Number(c.id) })).join("") || `<p class="note">${showAll ? "لسه مفيش أسئلة." : "النهارده لسه محدش سأل المعلم الآلي."}</p>`}

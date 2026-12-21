@@ -57,7 +57,7 @@ export function page(title, body, { tab = "", flash = "", bad = false, bare = fa
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
 <style>${CSS}</style></head><body>
 ${bare ? "" : `<header class="top"><a class="brand" href="/api/admin"><span>بيان</span><small>إدارة المنصة</small></a>${nav(tab)}<form method="post" action="/api/admin" class="out"><input type="hidden" name="action" value="logout"><button class="link">خروج</button></form></header>`}
-<main>${flash ? `<p class="flash${bad ? " bad" : ""}" role="status">${esc(flash)}</p>` : ""}${body}</main></body></html>`;
+<main>${flash ? `<p class="flash${bad ? " bad" : ""}" role="status">${esc(flash)}</p>` : ""}${body}</main><script>/* الرجوع بعد حفظ رد أو تصحيح بيفتح نفس الرسالة (#f… أو #c…) */(function(){const d=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d&&d.tagName==="DETAILS")d.open=true;})();</script></body></html>`;
 }
 
 const CSS = `:root{--bg:#F8F1E5;--surface:#FFFDF9;--surface-2:#F3EADB;--line:#E7D9C3;--ink:#2B2A22;--muted:#78685A;--palm:#2F7D5B;--palm-soft:#DDF0E4;--brand:#8C5629;--brand-soft:#F4DFC2;--rose:#B23A32;--rose-soft:#F6DEDA;--gold:#8F6410;--gold-soft:#FBF1D9}
