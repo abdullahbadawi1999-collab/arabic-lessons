@@ -1,7 +1,7 @@
 // الدخول بالكود (طلب المعلم ١٧ ديسمبر): كوكي موقّعة بالمفتاح SESSION_SECRET (في إعدادات Vercel).
 // نفس طريقة التوقيع موجودة في middleware.js (اللي بيقفل صفحات المنصة قدام أي حد مدخلش)، فلو اتغيّرت هنا لازم تتغيّر هناك.
 // الكوكي فيها رقم الطالب ورقم جهازه وver بتاعه بس، والتأكد إن الطالب مش موقوف وجهازه ما اتمسحش بيحصل هنا من القاعدة (getSession).
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual, scrypt, randomBytes, randomInt } from "node:crypto";
 import { sql, ensureTable, isFem } from "./_db.mjs";
 import { isClosed, CLOSED_MSG } from "./_closed.mjs";
 
@@ -9,6 +9,26 @@ export const STUDENT_COOKIE = "bayan_s";
 export const ADMIN_COOKIE = "bayan_admin";
 export const STUDENT_DAYS = 30;   // الطالب بيفضل داخل ٣٠ يوم، وبتتجدد مع كل فتح للمنصة (me)
 export const MAX_DEVICES = 2;     // الكود على جهازين بس
+
+// ===== اسم المستخدم وكلمة المرور (طلب المعلم ٢١ ديسمبر) =====
+// الأرقام العربية (١٢٣) بتتحوّل لأرقام عادية، عشان الطالب اللي كيبورده عربي يدخل عادي.
+const digits = s => String(s ?? "").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
+export const normUser = s => digits(s).normalize("NFKC").toLowerCase().replace(/\s+/g, "").slice(0, 60);
+export const normPass = s => digits(s).normalize("NFC").trim().slice(0, 100);
+export const PASS_MIN = 6;
+// كلمة مرور عشوائية ٦ أرقام (لما المعلم يدوس «كلمة مرور جديدة» في الإدارة)
+export const randomPass = () => String(randomInt(0, 1000000)).padStart(6, "0");
+const scryptP = (pw, salt) => new Promise((ok, no) => scrypt(pw, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k))));
+export async function hashPass(pw){
+  const salt = randomBytes(16);
+  return "s1$" + salt.toString("base64") + "$" + (await scryptP(normPass(pw), salt)).toString("base64");
+}
+export async function checkPass(pw, stored){
+  const [v, salt, h] = String(stored || "").split("$");
+  if (v !== "s1" || !salt || !h) return false;
+  const k = await scryptP(normPass(pw), Buffer.from(salt, "base64")), H = Buffer.from(h, "base64");
+  return H.length === k.length && timingSafeEqual(H, k);
+}
 
 const SECRET = () => process.env.SESSION_SECRET || "";
 
@@ -64,7 +84,7 @@ export async function getSession(req){
   if (!p || !Number.isInteger(p.s) || !Number.isInteger(p.d)) return { ok: false, why: "none" };
   if (!sql) return { ok: false, why: "db" };
   await ensureTable();
-  const [row] = await sql`SELECT s.id, s.name_ar, s.name_en, s.class, s.status, s.ver, s.code,
+  const [row] = await sql`SELECT s.id, s.name_ar, s.name_en, s.class, s.status, s.ver, s.code, s.username, s.pass_hash, s.pass_changed_at,
       d.id AS device_row, d.device, d.removed_at, d.last_seen AS device_seen
     FROM students s JOIN student_devices d ON d.student_id = s.id
     WHERE s.id = ${p.s} AND d.id = ${p.d}`;
@@ -75,7 +95,9 @@ export async function getSession(req){
   return {
     ok: true,
     studentId: Number(row.id), deviceRow: Number(row.device_row), device: row.device, ver: Number(row.ver),
-    student: { id: Number(row.id), name: row.name_ar, nameEn: row.name_en, cls: row.class, code: row.code },
+    student: { id: Number(row.id), name: row.name_ar, nameEn: row.name_en, cls: row.class, code: row.code,
+      username: row.username || "", hasPass: !!row.pass_hash, passDefault: !!row.pass_hash && !row.pass_changed_at },
+    passHash: row.pass_hash || "",
     deviceSeen: row.device_seen,
   };
 }

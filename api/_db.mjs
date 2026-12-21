@@ -91,6 +91,14 @@ export function ensureTable(){
       removed_at TIMESTAMPTZ
     )`;
     await sql`CREATE INDEX IF NOT EXISTS student_devices_student ON student_devices (student_id)`;
+    // ===== اسم مستخدم وكلمة مرور بدل الكود (طلب المعلم ٢١ ديسمبر) =====
+    // username بيتحفظ بحروف صغيرة ومن غير مسافات. pass_hash: كلمة المرور متشفّرة (hashPass في _auth.mjs)، محدش يقدر يقراها.
+    // pass_changed_at: الطالب غيّرها بنفسه (لو فاضية يبقى لسه بالكلمة اللي المعلم إداها له).
+    // اللي عنده كلمة مرور مبيدخلش بالكود تاني، واللي لسه ماعندوش بيدخل بالكود عادي.
+    await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS username TEXT`;
+    await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS pass_hash TEXT`;
+    await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS pass_changed_at TIMESTAMPTZ`;
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS students_username ON students (username)`;
     // تقدّم الطالب في كل درس (نفس اللي بيتحفظ على الجهاز)، عشان يلاقيه على جهازه التاني
     await sql`CREATE TABLE IF NOT EXISTS progress (
       student_id INTEGER NOT NULL REFERENCES students(id),

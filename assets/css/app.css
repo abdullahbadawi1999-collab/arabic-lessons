@@ -527,6 +527,17 @@ a.tile:not(.video){--acc:var(--brand)}
 .login.done{text-align:center}
 .login-dev{margin:4px 0 0;color:var(--ink);background:var(--brand-soft);border-radius:12px;padding:10px 12px;font-size:15px}
 .login.done .actions{justify-content:center;margin-top:10px}
+/* اسم المستخدم وكلمة المرور (طلب المعلم ٢١ ديسمبر) */
+.login-mode{display:grid;gap:10px}
+.login-mode[hidden]{display:none}
+.pass-row{position:relative}
+.pass-row input{padding-left:74px;padding-right:74px}
+.pass-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);font:inherit;font-size:13.5px;font-weight:600;color:var(--brand);background:none;border:0;padding:6px 8px;cursor:pointer}
+.login-alt{font:inherit;font-size:14px;color:var(--muted);background:none;border:0;padding:2px;text-decoration:underline;cursor:pointer;justify-self:center}
+.login-pass{margin:8px 0 0;font-size:14.5px}
+.acc-l{font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:-4px}
+.who a{color:var(--muted)}
+.hello-pass{display:block;margin-top:4px;font-size:14px;font-weight:600;color:var(--brand)}
 .gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
 .gate .card{max-width:420px}
 .who{margin:28px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}

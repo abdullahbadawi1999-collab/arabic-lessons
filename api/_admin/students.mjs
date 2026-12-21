@@ -6,6 +6,7 @@ import { suggestEn, clientScript, uniqueCode } from "./names.mjs";
 import { chatHtml, noteHtml, whoFor } from "./messages.mjs";
 import { LESSONS } from "../_db.mjs";
 import { studentGuidance } from "./guidance.mjs";
+import { accountBlock } from "./accounts.mjs";
 
 const MAX_DEVICES = 2;
 // نص جوه confirm(…) في onclick: JSON عشان أي علامة في الاسم متكسرش الكود، وesc عشان الـ attribute
@@ -21,10 +22,11 @@ const statusTag = s => s.status === "blocked" ? `<span class="tag off">موقو�
 // والكود اسمه «الرمز» زي صفحة الدخول (طلب المعلم ١٩ ديسمبر). الكود الطويل بيصغر شوية عشان يفضل في سطر واحد.
 const HOST = "arabic-lessons-nine.vercel.app";
 const slip = s => `<div class="slip"><div class="n">${esc(s.name_ar)}${s.status === "blocked" ? ` <span class="tag off">موقوف</span>` : ""}</div><div class="c">منصة بيان · الفصل <bdi>${esc(s.class)}</bdi></div>
-      <span class="code${String(s.code).length > 15 ? " long" : ""}">${esc(s.code)}</span><p>افتح موقع المنصة <b class="host" dir="ltr">${HOST}</b> واكتب فيه هذا الرمز.</p><p>يعمل على <b>جهازين فقط</b>، فلا تُعطِه لأحد.</p></div>`;
+      ${s.username ? `<p>اسم المستخدم:</p><span class="code${String(s.username).length > 15 ? " long" : ""}" dir="ltr">${esc(s.username)}</span><p>افتح موقع المنصة <b class="host" dir="ltr">${HOST}</b> وادخل باسم المستخدم هذا وكلمة المرور التي أعطاك إياها معلمك.</p><p>يعمل على <b>جهازين فقط</b>، فلا تُعطِ كلمة المرور لأحد.</p></div>`
+      : `<span class="code${String(s.code).length > 15 ? " long" : ""}">${esc(s.code)}</span><p>افتح موقع المنصة <b class="host" dir="ltr">${HOST}</b> واكتب فيه هذا الرمز.</p><p>يعمل على <b>جهازين فقط</b>، فلا تُعطِه لأحد.</p></div>`}`;
 
 export async function allStudents(sql){
-  return sql`SELECT s.id, s.code, s.name_ar, s.name_en, s.class, s.status, s.ver, s.created_at, s.last_seen,
+  return sql`SELECT s.id, s.code, s.name_ar, s.name_en, s.class, s.status, s.ver, s.created_at, s.last_seen, s.username, s.pass_changed_at, s.pass_hash IS NOT NULL AS has_pass,
       COUNT(d.id) FILTER (WHERE d.removed_at IS NULL) AS devs, COUNT(d.id) AS devs_ever
     FROM students s LEFT JOIN student_devices d ON d.student_id = s.id
     GROUP BY s.id ORDER BY s.class, s.name_ar`;
@@ -54,18 +56,19 @@ export async function studentsTab({ sql, q, flash, bad }){
   const weekAgo = Date.now() - 7 * 86400000;
   const rows = all.filter(s => (!cls || s.class === cls)
     && (!st || (st === "new" ? Number(s.devs_ever) === 0 : st === "blocked" ? s.status === "blocked" : Number(s.devs_ever) > 0 && (!s.last_seen || new Date(s.last_seen) < weekAgo)))
-    && (!term || s.name_ar.toLowerCase().includes(term) || s.code.includes(term) || s.name_en.toLowerCase().includes(term)));
+    && (!term || s.name_ar.toLowerCase().includes(term) || s.code.includes(term) || (s.username || "").includes(term) || s.name_en.toLowerCase().includes(term)));
   const link = (k, v) => { const p = new URLSearchParams({ tab: "students", ...(cls && { cls }), ...(st && { st }), ...(term && { q: term }) }); v ? p.set(k, v) : p.delete(k); return "/api/admin?" + p; };
   const perClass = c => all.filter(s => s.class === c).length;
   return page("الطلاب", `
     <h1>الطلاب</h1>
-    <div class="actions noprint"><a class="btn" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=pdf${cls ? "&cls=" + cls : ""}">الأسامي والأكواد PDF${cls ? " (" + cls + ")" : ""}</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
+    <div class="actions noprint"><a class="btn" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=accounts">حسابات الطلاب (ارفع الشيت)</a><a class="btn ghost" href="/api/admin?tab=pdf${cls ? "&cls=" + cls : ""}">الأسامي والأكواد PDF${cls ? " (" + cls + ")" : ""}</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
     <div class="chips" aria-label="الفصل"><a href="${link("cls", "")}"${!cls ? ' aria-current="true"' : ""}>الكل (${AR(all.length)})</a>${ALL_CLASSES.map(c => `<a href="${link("cls", c)}"${cls === c ? ' aria-current="true"' : ""}>${c} (${AR(perClass(c))})</a>`).join("")}</div>
     <div class="chips" aria-label="الحالة"><a href="${link("st", "")}"${!st ? ' aria-current="true"' : ""}>أي حالة</a><a href="${link("st", "new")}"${st === "new" ? ' aria-current="true"' : ""}>لسه ما دخلوش</a><a href="${link("st", "idle")}"${st === "idle" ? ' aria-current="true"' : ""}>مدخلوش من أسبوع</a><a href="${link("st", "blocked")}"${st === "blocked" ? ' aria-current="true"' : ""}>موقوفين</a></div>
     <form method="get" action="/api/admin" class="row noprint" style="margin:8px 0 12px"><input type="hidden" name="tab" value="students">${cls ? `<input type="hidden" name="cls" value="${cls}">` : ""}${st ? `<input type="hidden" name="st" value="${st}">` : ""}
-      <input type="search" name="q" value="${esc(term)}" placeholder="دوّر بالاسم أو الكود" aria-label="بحث"><button class="shrink ghost">دوّر</button></form>
-    ${rows.length ? `<div class="scroll"><table><tr><th>الاسم</th><th>الفصل</th><th>الكود</th><th>الحالة</th><th>الأجهزة</th><th>آخر دخول</th></tr>
+      <input type="search" name="q" value="${esc(term)}" placeholder="دوّر بالاسم أو الكود أو اسم المستخدم" aria-label="بحث"><button class="shrink ghost">دوّر</button></form>
+    ${rows.length ? `<div class="scroll"><table><tr><th>الاسم</th><th>الفصل</th><th>الكود</th><th>اسم المستخدم</th><th>الحالة</th><th>الأجهزة</th><th>آخر دخول</th></tr>
       ${rows.map(s => `<tr><td><a href="/api/admin?tab=student&id=${s.id}"><b>${esc(s.name_ar)}</b></a><div class="note">${esc(s.name_en)}</div></td><td>${esc(s.class)}</td><td><span class="code">${esc(s.code)}</span></td>
+        <td>${s.username ? `<span dir="ltr">${esc(s.username)}</span>${s.pass_changed_at ? "" : ` <span class="tag gray">كلمة المرور الأولى</span>`}` : `<span class="note">—</span>`}</td>
         <td>${statusTag(s)}</td><td>${AR(s.devs)} من ${AR(MAX_DEVICES)}</td><td>${esc(Number(s.devs_ever) ? ago(s.last_seen) : "—")}</td></tr>`).join("")}</table></div>`
       : `<p class="note">${all.length ? "مفيش طلاب بالشكل ده." : "لسه مفيش طلاب. دوس «إضافة طلاب» وابدأ بفصل."}</p>`}
     ${cls && perClass(cls) ? `<form method="post" action="/api/admin" class="panel danger-zone noprint" style="margin-top:28px"
@@ -192,7 +195,7 @@ export async function bulkPreview({ sql, f }){
 /* ---------- ورقة الأكواد للطباعة (بعد الإضافة أو «كود جديد») ---------- */
 export async function batchTab({ sql, q, flash }){
   const ids = String(q.ids || "").split(",").map(Number).filter(Number.isInteger).slice(0, 200);
-  const rows = ids.length ? await sql`SELECT id, code, name_ar, class FROM students WHERE id = ANY(${ids}::int[])` : [];
+  const rows = ids.length ? await sql`SELECT id, code, name_ar, class, username FROM students WHERE id = ANY(${ids}::int[])` : [];
   rows.sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
   const host = HOST;
   return page("الأكواد", `
@@ -249,6 +252,8 @@ export async function studentTab({ sql, q, flash, bad }){
         <button class="small warn" onclick="return confirm(${jsq("تعمل كود جديد لـ " + s.name_ar + "؟ الكود القديم هيبطل، وهيطلع من كل أجهزته، ويدخل بالجديد على جهازين.")})">كود جديد</button></form>
     </div>
 
+    ${accountBlock(s)}
+
     <h2>الأجهزة (${AR(active.length)} من ${AR(MAX_DEVICES)})</h2>
     <p class="note">الكود بيشتغل على جهازين بس. لو الطالب غيّر موبايله، امسح الجهاز القديم وهيقدر يدخل من الجديد.</p>
     ${devices.length ? `<div class="scroll"><table><tr><th>الجهاز</th><th>أول دخول</th><th>آخر دخول</th><th></th></tr>${devices.map((d, i) => `<tr${d.removed_at ? ' style="opacity:.55"' : ""}>
@@ -289,8 +294,8 @@ export async function csv({ sql, q, res }){
   const cls = ALL_CLASSES.includes(q.cls) ? q.cls : "";
   const rows = (await allStudents(sql)).filter(s => !cls || s.class === cls);
   const cell = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
-  const lines = [["الاسم", "الاسم بالإنجليزي", "الفصل", "الكود", "الحالة", "الأجهزة", "آخر دخول"].map(cell).join(",")]
-    .concat(rows.map(s => [s.name_ar, s.name_en, s.class, s.code, s.status === "blocked" ? "موقوف" : Number(s.devs_ever) ? "شغال" : "لسه ما دخلش", s.devs,
+  const lines = [["الاسم", "الاسم بالإنجليزي", "الفصل", "الكود", "اسم المستخدم", "الحالة", "الأجهزة", "آخر دخول"].map(cell).join(",")]
+    .concat(rows.map(s => [s.name_ar, s.name_en, s.class, s.code, s.username || "", s.status === "blocked" ? "موقوف" : Number(s.devs_ever) ? "شغال" : "لسه ما دخلش", s.devs,
       s.last_seen ? new Date(s.last_seen).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : ""].map(cell).join(",")));
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="bayan-students${cls ? "-" + cls : ""}.csv"`);

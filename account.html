@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيان | تغيير كلمة المرور</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#F8F1E5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1510" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<!-- «تغيير كلمة المرور» (طلب المعلم ٢١ ديسمبر): الطالب بيكتب الحالية والجديدة مرتين (/api/auth?op=passwd).
+     بعد التغيير أي جهاز تاني داخل بالحساب بيطلع ويدخل بالجديدة. اللي نسي كلمة المرور المعلم بيعمله واحدة جديدة من الإدارة. -->
+<div class="wrap" id="app">
+  <div class="top">
+    <a class="icon-btn" href="./">→ الرئيسية</a>
+    <div class="name">تغيير كلمة المرور</div>
+  </div>
+  <div id="acc"><p class="note">جارٍ التحميل…</p></div>
+  <footer class="sig">بيان · تعليم متمكن</footer>
+</div>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/track.js"></script>
+<script>
+(function(){
+  "use strict";
+  const box = document.getElementById("acc");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const field = (id, label, ac) => `<label for="${id}" class="acc-l">${label}</label>
+    <div class="pass-row"><input id="${id}" type="password" dir="ltr" autocomplete="${ac}" maxlength="100" aria-describedby="acc-st"><button type="button" class="pass-eye" data-eye="${id}" aria-pressed="false">إظهار</button></div>`;
+
+  Promise.resolve(window.bayanMe).then(st => {
+    if (!st) { box.innerHTML = `<p class="note">${g("تعذّر التحميل الآن. حدِّث الصفحة.", "تعذّر التحميل الآن. حدِّثي الصفحة.")}</p>`; return; }
+    if (!st.hasPass) {
+      box.innerHTML = `<div class="card enter" style="margin-top:14px"><p class="body">${g("تدخل إلى المنصة بالرمز، وليس لحسابك كلمة مرور بعد. إذا أردت اسم مستخدم وكلمة مرور، فتواصل مع معلمك.", "تدخلين إلى المنصة بالرمز، وليس لحسابك كلمة مرور بعد. إذا أردتِ اسم مستخدم وكلمة مرور، فتواصلي مع معلمك.")}</p><div class="actions"><a class="btn" href="./">العودة إلى الرئيسية</a></div></div>`;
+      return;
+    }
+    box.innerHTML = `<form class="card login enter" id="pf" novalidate style="margin-top:14px">
+      <p class="note" style="margin:0">اسم المستخدم: <b dir="ltr">${esc(st.username)}</b></p>
+      ${field("old", "كلمة المرور الحالية", "current-password")}
+      ${field("nw", "كلمة المرور الجديدة", "new-password")}
+      ${field("nw2", g("اكتب كلمة المرور الجديدة مرة أخرى", "اكتبي كلمة المرور الجديدة مرة أخرى"), "new-password")}
+      <p class="note" style="margin:0">ستة أحرف أو أرقام على الأقل. ${g("اختر كلمة تتذكرها، ولا تُعطِها لأحد.", "اختاري كلمة تتذكرينها، ولا تُعطيها لأحد.")}</p>
+      <button class="btn" type="submit">${g("احفظ كلمة المرور الجديدة", "احفظي كلمة المرور الجديدة")}</button>
+      <p class="login-st" id="acc-st" role="status" aria-live="polite"></p>
+      <p class="note" style="margin:0">${g("إذا نسيت كلمة المرور، فتواصل مع معلمك ليعطيك كلمة جديدة.", "إذا نسيتِ كلمة المرور، فتواصلي مع معلمك ليعطيكِ كلمة جديدة.")}</p>
+    </form>`;
+    const f = document.getElementById("pf"), say = (t, bad) => { const s = document.getElementById("acc-st"); s.textContent = t; s.className = "login-st" + (bad ? " bad" : ""); };
+    const $ = id => document.getElementById(id);
+    f.querySelectorAll("[data-eye]").forEach(b => b.addEventListener("click", () => {
+      const i = $(b.dataset.eye), show = i.type === "password";
+      i.type = show ? "text" : "password"; b.textContent = show ? "إخفاء" : "إظهار"; b.setAttribute("aria-pressed", String(show));
+    }));
+    $("old").focus();
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const old = $("old").value, nw = $("nw").value, nw2 = $("nw2").value;
+      if (!old) { say(g("اكتب كلمة المرور الحالية.", "اكتبي كلمة المرور الحالية."), true); $("old").focus(); return; }
+      if (nw.trim().length < 6) { say("يجب أن تكون كلمة المرور الجديدة ستة أحرف أو أرقام على الأقل.", true); $("nw").focus(); return; }
+      if (nw !== nw2) { say(g("كلمتا المرور الجديدتان غير متطابقتين. اكتبهما مرة أخرى.", "كلمتا المرور الجديدتان غير متطابقتين. اكتبيهما مرة أخرى."), true); $("nw2").focus(); $("nw2").select(); return; }
+      const btn = f.querySelector("button[type=submit]"); btn.disabled = true; say(g("انتظر لحظة…", "انتظري لحظة…"), false);
+      fetch("/api/auth?op=passwd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ old, new: nw }) })
+        .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, j })))
+        .then(({ status, j }) => {
+          if (status !== 200 || !j.ok) { const err = new Error(j.error || ""); err.field = j.field; throw err; }
+          window.student && (window.student.passDefault = false);
+          box.innerHTML = `<div class="card enter" style="margin-top:14px"><h2 class="title">تغيّرت كلمة المرور</h2>
+            <p class="body">${g("من الآن ادخل بكلمة المرور الجديدة على أي جهاز. وإذا كان حسابك مفتوحًا على جهاز آخر، فستحتاج إلى الدخول عليه من جديد.", "من الآن ادخلي بكلمة المرور الجديدة على أي جهاز. وإذا كان حسابك مفتوحًا على جهاز آخر، فستحتاجين إلى الدخول عليه من جديد.")}</p>
+            <div class="actions"><a class="btn" href="./">العودة إلى الرئيسية</a></div></div>`;
+        })
+        .catch(err => {
+          say((err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر الحفظ الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "تعذّر الحفظ الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى."), true);
+          btn.disabled = false;
+          const i = $(err && err.field === "new" ? "nw" : "old"); if (i) { i.focus(); i.select(); }
+        });
+    });
+  });
+})();
+</script>
+</body>
+</html>

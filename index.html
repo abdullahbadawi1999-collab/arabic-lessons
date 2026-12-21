@@ -76,7 +76,9 @@ function hello(){
   Promise.resolve(window.bayanMe).then(st=>{
     const n=st&&twoNames(st.name);
     if(!n){el.remove();return;}
-    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">"+(st.fem?"تحبي تذاكري إيه النهاردة؟":"تحب تذاكر إيه النهاردة؟")+"</span>";
+    el.innerHTML="أهلًا يا <b>"+esc(n)+"</b>،<span class=\"hello-q\">"+(st.fem?"تحبي تذاكري إيه النهاردة؟":"تحب تذاكر إيه النهاردة؟")+"</span>"
+      // لسه بكلمة المرور اللي المعلم إداها له (طلب المعلم ٢١ ديسمبر): لينك صغير لصفحة التغيير، وبيختفي بعد ما يغيّرها
+      +(st.passDefault?'<a class="hello-pass" href="account.html">'+(st.fem?"غيّري كلمة المرور التي أعطاها لكِ المعلم":"غيّر كلمة المرور التي أعطاها لك المعلم")+"</a>":"");
     el.classList.add("on");
   });
 }

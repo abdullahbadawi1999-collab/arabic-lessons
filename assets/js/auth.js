@@ -49,7 +49,7 @@
     ready(() => {
       const sig = document.querySelector("footer.sig");
       if (!sig || document.querySelector(".who")) return;
-      sig.insertAdjacentHTML("beforebegin", `<p class="who">${st.fem ? "مسجَّلة" : "مسجَّل"} باسم <b>${esc(st.name)}</b> · ${esc(st.cls)} · <button type="button" class="who-out">${st.fem ? "لستِ أنتِ؟ سجّلي الخروج" : "لستَ أنت؟ سجّل الخروج"}</button></p>`);
+      sig.insertAdjacentHTML("beforebegin", `<p class="who">${st.fem ? "مسجَّلة" : "مسجَّل"} باسم <b>${esc(st.name)}</b> · ${esc(st.cls)} · ${st.hasPass && !/account\.html$/.test(location.pathname) ? `<a href="account.html">تغيير كلمة المرور</a> · ` : ""}<button type="button" class="who-out">${st.fem ? "لستِ أنتِ؟ سجّلي الخروج" : "لستَ أنت؟ سجّل الخروج"}</button></p>`);
       document.querySelector(".who-out").addEventListener("click", () => {
         post("auth?op=logout").catch(() => {}).finally(() => location.replace("/login.html"));
       });
@@ -61,7 +61,7 @@
     .then(({ status, j }) => {
       if (status === 200 && j.ok) {
         const fem = !!j.fem;
-        window.student = { name: j.name, cls: j.cls, fem };
+        window.student = { name: j.name, cls: j.cls, fem, username: j.username || "", hasPass: !!j.hasPass, passDefault: !!j.passDefault };
         let stored = false;
         try { localStorage.setItem(GKEY, fem ? "f" : "m"); stored = localStorage.getItem(GKEY) === (fem ? "f" : "m"); } catch (e) {}
         if (fem !== window.bayanFem) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بيان | أدخل الرمز</title>
+<title>بيان | الدخول</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,21 +14,31 @@
 <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
-<!-- صفحة الدخول بالكود (طلب المعلم ١٧ ديسمبر). المنصة كلها مقفولة (middleware.js) على اللي مدخلش من هنا. -->
+<!-- صفحة الدخول (طلب المعلم ١٧ ديسمبر بالكود، و٢١ ديسمبر باسم المستخدم وكلمة المرور). المنصة كلها مقفولة (middleware.js) على اللي مدخلش من هنا. -->
 <div class="wrap" id="app">
   <div class="hero home"><h1>بيان</h1>
   <div class="unit">تعليم متمكن</div></div>
 
-  <form class="card login" id="login" novalidate>
-    <label for="code" class="title">أدخل الرمز الذي استلمته من معلمك</label>
-    <input id="code" name="code" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="الرمز" aria-describedby="login-st">
-    <button class="btn" type="submit">دخول</button>
+  <form class="card login" id="login" novalidate style="visibility:hidden">
+    <!-- اسم المستخدم وكلمة المرور (طلب المعلم ٢١ ديسمبر). اللي لسه ماعندوش حساب بيدخل بالرمز من «الدخول بالرمز» -->
+    <div class="login-mode" id="m-user">
+      <p class="title" id="t-user">ادخل باسم المستخدم وكلمة المرور</p>
+      <input id="user" name="username" type="text" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" placeholder="اسم المستخدم" aria-label="اسم المستخدم" aria-describedby="login-st">
+      <div class="pass-row"><input id="pass" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="100" placeholder="كلمة المرور" aria-label="كلمة المرور" aria-describedby="login-st"><button type="button" class="pass-eye" data-eye="pass" aria-pressed="false">إظهار</button></div>
+    </div>
+    <div class="login-mode" id="m-code" hidden>
+      <label for="code" class="title">أدخل الرمز الذي استلمته من معلمك</label>
+      <input id="code" name="code" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="الرمز" aria-describedby="login-st">
+    </div>
+    <button class="btn" type="submit" id="go-in">دخول</button>
     <p class="login-st" id="login-st" role="status" aria-live="polite"></p>
+    <button type="button" class="login-alt" id="alt">الدخول بالرمز</button>
   </form>
 
   <div class="card login done" id="welcome" hidden>
     <h2 class="title"></h2>
     <p class="login-dev"></p>
+    <p class="note login-pass" hidden></p>
     <div class="actions"><a class="btn" id="go" href="./">ابدأ الآن</a></div>
   </div>
 
@@ -38,12 +48,13 @@
 (function(){
   "use strict";
   const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
-  const form = document.getElementById("login"), input = document.getElementById("code"), st = document.getElementById("login-st");
-  const btn = form.querySelector("button"), welcome = document.getElementById("welcome");
+  const $ = id => document.getElementById(id);
+  const form = $("login"), st = $("login-st"), btn = $("go-in"), welcome = $("welcome"), alt = $("alt");
+  const user = $("user"), pass = $("pass"), code = $("code");
   // يرجع للصفحة اللي كان فاتحها (lesson.html?id=…)، وبس جوه المنصة نفسها
   const want = new URLSearchParams(location.search).get("next") || "";
   const next = /^\/(?!\/)[^\s\\]*$/.test(want) ? want : "./";
-  document.getElementById("go").href = next;
+  $("go").href = next;
 
   // رقم الجهاز اللي بيتحفظ عليه (نفس رقمه من قبل الأكواد)، عشان أسئلته ورسايله القديمة تتربط باسمه
   function deviceId(){
@@ -60,40 +71,72 @@
   let fem = false;
   try { fem = localStorage.getItem("bayan:g") === "f"; } catch (e) {}
   const g = (m, f) => (fem ? f : m);
-  if (fem) { document.querySelector("label[for=code]").textContent = "أدخلي الرمز الذي استلمتِه من معلمك"; }
+  if (fem) {
+    document.querySelector("label[for=code]").textContent = "أدخلي الرمز الذي استلمتِه من معلمك";
+    $("t-user").textContent = "ادخلي باسم المستخدم وكلمة المرور";
+  }
+
+  // طريقة الدخول: اسم المستخدم وكلمة المرور (user) أو الرمز (code). السيرفر بيقول أنهي الأول (mode في رد me)
+  let mode = "user", chosen = false;
+  function setMode(m, focus){
+    mode = m;
+    $("m-user").hidden = m !== "user"; $("m-code").hidden = m !== "code";
+    alt.textContent = m === "user" ? "الدخول بالرمز" : "الدخول باسم المستخدم وكلمة المرور";
+    if (focus) (m === "user" ? user : code).focus();
+  }
+  alt.addEventListener("click", () => { chosen = true; say("", false); setMode(mode === "user" ? "code" : "user", true); });
+  // إظهار كلمة المرور وإخفاؤها
+  document.querySelectorAll("[data-eye]").forEach(b => b.addEventListener("click", () => {
+    const i = $(b.dataset.eye), show = i.type === "password";
+    i.type = show ? "text" : "password"; b.textContent = show ? "إخفاء" : "إظهار"; b.setAttribute("aria-pressed", String(show));
+  }));
+  const reveal = () => { if (form.style.visibility) { form.style.visibility = ""; (mode === "user" ? user : code).focus(); } };
+  setTimeout(reveal, 1500);
 
   // لو داخل خلاص على الجهاز ده، يكمّل على طول
   post("me").then(({ status, j }) => {
-    if (status === 200 && j.ok) location.replace(next);
-    else if (j.why === "blocked") say(g("حسابك موقوف. تواصل مع معلمك.", "حسابك موقوف. تواصلي مع معلمك."), true);
-    else if (j.why === "removed") say(g("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فأدخل الرمز مرة أخرى.", "أُزيل هذا الجهاز من حسابك. إن أردتِ الدخول منه، فأدخلي الرمز مرة أخرى."), false);
-    else if (j.why === "changed") say(g("تغيّر رمزك. أدخل الرمز الجديد الذي استلمته من معلمك.", "تغيّر رمزك. أدخلي الرمز الجديد الذي استلمتِه من معلمك."), false);
-  }).catch(function(){});
+    if (status === 200 && j.ok) { location.replace(next); return; }
+    if (!chosen) setMode(j.mode === "code" ? "code" : "user");
+    reveal();
+    if (j.why === "blocked") say(g("حسابك موقوف. تواصل مع معلمك.", "حسابك موقوف. تواصلي مع معلمك."), true);
+    else if (j.why === "removed") say(g("أُزيل هذا الجهاز من حسابك. إن أردت الدخول منه، فادخل مرة أخرى.", "أُزيل هذا الجهاز من حسابك. إن أردتِ الدخول منه، فادخلي مرة أخرى."), false);
+    else if (j.why === "changed") say(g("تغيّرت كلمة المرور أو الرمز. ادخل بالجديد.", "تغيّرت كلمة المرور أو الرمز. ادخلي بالجديد."), false);
+  }).catch(reveal);
 
   function say(t, bad){ st.textContent = t; st.className = "login-st" + (bad ? " bad" : ""); }
 
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const code = input.value.trim();
-    if (!code) { say(g("اكتب الرمز أولًا.", "اكتبي الرمز أولًا."), true); input.focus(); return; }
+    let body;
+    if (mode === "user") {
+      if (!user.value.trim() || !pass.value) { say(g("اكتب اسم المستخدم وكلمة المرور.", "اكتبي اسم المستخدم وكلمة المرور."), true); (user.value.trim() ? pass : user).focus(); return; }
+      body = { username: user.value, password: pass.value, device: deviceId() };
+    } else {
+      if (!code.value.trim()) { say(g("اكتب الرمز أولًا.", "اكتبي الرمز أولًا."), true); code.focus(); return; }
+      body = { code: code.value.trim(), device: deviceId() };
+    }
     btn.disabled = true; say(g("انتظر لحظة…", "انتظري لحظة…"), false);
-    post("login", { code, device: deviceId() }).then(({ status, j }) => {
-      if (status !== 200 || !j.ok) throw new Error(j && j.error || "");
+    post("login", body).then(({ status, j }) => {
+      if (status !== 200 || !j.ok) { const err = new Error(j && j.error || ""); err.why = j && j.why; throw err; }
       try { if (j.device) localStorage.setItem("device:v1", j.device); } catch (e) {}
       fem = !!j.fem;
       try { localStorage.setItem("bayan:g", fem ? "f" : "m"); } catch (e) {}
       form.hidden = true;
+      const what = mode === "user" ? "هذا الحساب" : "هذا الرمز";
       welcome.querySelector(".title").textContent = g("أهلًا بك يا ", "أهلًا بكِ يا ") + j.name;
-      welcome.querySelector(".login-dev").innerHTML = "هذا الرمز يعمل على <b>جهازين فقط</b>، وهذا هو الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + g(". لا تُعطِ رمزك لأحد.", ". لا تُعطي رمزكِ لأحد.");
-      document.getElementById("go").textContent = g("ابدأ الآن", "ابدئي الآن");
+      welcome.querySelector(".login-dev").innerHTML = what + " يعمل على <b>جهازين فقط</b>، وهذا هو الجهاز رقم <b>" + ar(j.deviceNo) + "</b> من " + ar(j.maxDevices || 2) + ". "
+        + (mode === "user" ? g("لا تُعطِ كلمة المرور لأحد.", "لا تُعطي كلمة المرور لأحد.") : g("لا تُعطِ رمزك لأحد.", "لا تُعطي رمزكِ لأحد."));
+      if (j.passDefault) { const p = welcome.querySelector(".login-pass"); p.textContent = g("يمكنك تغيير كلمة المرور التي أعطاها لك المعلم من «تغيير كلمة المرور» في أسفل الصفحة الرئيسية.", "يمكنكِ تغيير كلمة المرور التي أعطاها لكِ المعلم من «تغيير كلمة المرور» في أسفل الصفحة الرئيسية."); p.hidden = false; }
+      $("go").textContent = g("ابدأ الآن", "ابدئي الآن");
       welcome.hidden = false;
-      document.getElementById("go").focus();
+      $("go").focus();
     }).catch(err => {
-      say((err && /[؀-ۿ]/.test(err.message) && err.message) || "تعذّر الدخول الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", true);
-      btn.disabled = false; input.focus(); input.select();
+      if (err && err.why === "useuser") { chosen = true; setMode("user", true); }
+      say((err && /[؀-ۿ]/.test(err.message) && err.message) || g("تعذّر الدخول الآن. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.", "تعذّر الدخول الآن. تأكدي من اتصالك بالإنترنت وحاولي مرة أخرى."), true);
+      btn.disabled = false;
+      if (!(err && err.why === "useuser")) { const i = mode === "user" ? pass : code; i.focus(); i.select(); }
     });
   });
-  input.focus();
 })();
 </script>
 </body>
