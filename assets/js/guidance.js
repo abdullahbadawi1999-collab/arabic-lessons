@@ -63,7 +63,7 @@
   }
   async function list(){
     stopExam();
-    render(`${topbar("home", "امتحانات النماذج الاسترشادية")}<div id="glist"><p class="note">جارٍ تحميل النماذج…</p></div><footer class="sig">بيان · تعليم متمكن</footer>`);
+    render(`${topbar("home", "امتحانات النماذج الاسترشادية")}<div id="glist"><p class="note">جارٍ تحميل النماذج…</p></div><footer class="sig">بيان · تعليم ذاتيّ</footer>`);
     let d;
     try { d = await api("list"); } catch (e) { return fail(e.message, "home"); }
     document.getElementById("glist").innerHTML = `

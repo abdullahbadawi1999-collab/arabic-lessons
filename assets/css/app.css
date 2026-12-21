@@ -255,7 +255,7 @@ button.tile:nth-of-type(3n+3), a.lesson:nth-of-type(3n+3){--acc:var(--ink)}
 :root[data-theme="dark"]{--gold:#D9B26A}
 /* العناوين الكبيرة بس بخط الرقعة، والباقي زي ما هو عشان القراية */
 .hero h1{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:40px;line-height:1.45;margin-top:4px}
-/* الصفحة الرئيسية: اسم المنصة كبير في النص وتحته الشعار «تعليم متمكن» */
+/* الصفحة الرئيسية: اسم المنصة كبير في النص وتحته الشعار «تعليم ذاتيّ» */
 .hero.home{text-align:center;padding:26px 22px 26px}
 .hero.home h1{font-size:clamp(84px, 26vw, 120px);line-height:1.35;margin-top:0}
 .hero.home .unit{font-size:20px;font-weight:600;letter-spacing:0;margin-top:4px}
@@ -406,13 +406,13 @@ a.tile:not(.video){--acc:var(--brand)}
 .hero::before{border-radius:0;width:28px;height:84px;top:14px;left:22px;background:linear-gradient(var(--palm) 0 33.4%, var(--brand) 33.4% 66.7%, var(--ink) 66.7% 100%);-webkit-mask:var(--chain-mask) center/contain no-repeat;mask:var(--chain-mask) center/contain no-repeat}
 /* في صفحات الدروس: العنوان يسيب مكان النقط عشان العنوان الطويل ميركبش عليها */
 .hero:not(.home) > .unit, .hero:not(.home) > h1{margin-inline-end:40px}
-/* اسم «بيان» وتحته «تعليم متمكن» بالخط الديواني (طلب المعلم ٤ ديسمبر). الخط الديواني المجاني للويب طالع مكسور،
+/* اسم «بيان» وتحته «تعليم ذاتيّ» بالخط الديواني (طلب المعلم ٤ ديسمبر). الخط الديواني المجاني للويب طالع مكسور،
    فكلمة «بيان» اترسمت صورة بخط Aldhabi (ديواني) بتاع ويندوز، والصورة بتتلوّن هنا بالـ CSS عشان الوضع الليلي.
    الكلام نفسه لسه موجود جوه الـ HTML (حجمه صفر) عشان قارئ الشاشة ومحركات البحث. */
 .hero.home h1{color:transparent;font-size:0;line-height:0;margin-inline:auto;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .hero.home h1{width:min(236px,60vw);aspect-ratio:786/590;background:var(--brand);-webkit-mask-image:url(../img/bayan-diwani.png);mask-image:url(../img/bayan-diwani.png)}
-/* «تعليم متمكن» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني.
-   الألوان (طلب المعلم ٥ ديسمبر): «بيان» بني بنقطها، و«تعليم متمكن» حبر (أسود)، والفاصل اللي تحتهم أخضر نخيلي */
+/* «تعليم ذاتيّ» بخط الرقعة (طلب المعلم)، و«بيان» لوحدها بالديواني.
+   الألوان (طلب المعلم ٥ ديسمبر): «بيان» بني بنقطها، و«تعليم ذاتيّ» حبر (أسود)، والفاصل اللي تحتهم أخضر نخيلي */
 .hero.home .unit{font-family:"Aref Ruqaa", var(--ar);font-weight:700;font-size:26px;line-height:1.5;color:var(--ink);margin-top:10px}
 /* هيدر الرئيسية مفتوح من غير صندوق (اختيار المعلم، التصميم ١): «بيان» على خلفية الصفحة على طول، ونقط حروفها خضرا */
 .hero.home{background:none;border:0;border-radius:0;overflow:visible;padding-block:30px 8px}

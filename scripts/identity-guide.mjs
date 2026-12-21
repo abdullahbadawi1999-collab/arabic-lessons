@@ -37,14 +37,14 @@ const icon = p => `<svg class="bi" viewBox="0 0 24 24">${p}</svg>`;
 
 /* ---------- الشاشات: نفس الـ HTML اللي المنصة بتطلّعه ---------- */
 const S_HOME = `<div class="wrap">
-  <div class="hero home"><h1>بيان</h1><div class="unit">تعليم متمكن</div></div>
+  <div class="hero home"><h1>بيان</h1><div class="unit">تعليم ذاتيّ</div></div>
   <div id="list"><section class="year"><h2>الصف الثالث الإعدادي</h2><div class="unitname">المشتقات</div>
     <a class="lesson"><span class="num">١</span><span class="tx"><b>الميزان الصرفي</b></span></a>
     <a class="lesson"><span class="num">٢</span><span class="tx"><b>اسم الفاعل</b></span></a>
     <a class="lesson"><span class="num">٣</span><span class="tx"><b>اسم المفعول</b></span></a>
   </section></div>
   <section class="fbk hask"><button class="fbk-open" type="button"><span class="ic">${icon(ICONS[0][2])}</span><span class="tx"><b>اسأل المعلم الآلي</b></span></button></section>
-  <footer class="sig">بيان · تعليم متمكن</footer>
+  <footer class="sig">بيان · تعليم ذاتيّ</footer>
 </div>`;
 
 const S_LESSON = `<div class="wrap">
@@ -285,7 +285,7 @@ body{padding-block:0 90px}
   ${mark(...MK, 132)}
   <div>
     <h1>بيان</h1>
-    <div class="tag">تعليم متمكن</div>
+    <div class="tag">تعليم ذاتيّ</div>
     <div class="sub">دليل هوية المنصة · فكرة واحدة: <b>النقطة</b></div>
     <div class="g-draft">منشورة على الموقع من ٤ ديسمبر ٢٠٢٦</div>
   </div>
@@ -303,7 +303,7 @@ body{padding-block:0 90px}
 
 <section class="g-sec">
   <h2>العلامة</h2>
-  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني بالبني (هو ونقط حروفه)، وتحته «تعليم متمكن» بخط الرقعة بالحبر (أسود)، وتحتهم فاصل أخضر. وفي الصفحة الرئيسية الاسم مكتوب على الورق على طول، من غير صندوق.</p>
+  <p class="g-lead">العلامة هي حرف <b>الباء بنقطته</b>: أول حرف في «بيان»، مكتوب بالحبر على ورق بني فاتح، ونقطته <b>خضرا</b> ومعيّنة زي نقطة القلم. بتظهر أيقونة للموقع في المتصفح، وجنب اسم الدرس في الشريط اللي فوق. واسم «بيان» مكتوب بالخط الديواني بالبني (هو ونقط حروفه)، وتحته «تعليم ذاتيّ» بخط الرقعة بالحبر (أسود)، وتحتهم فاصل أخضر. وفي الصفحة الرئيسية الاسم مكتوب على الورق على طول، من غير صندوق.</p>
   <div class="g-marks">
     <div class="g-mk" style="background:var(--surface)">${mark(...MK, 84)}الأساسية</div>
     <div class="g-mk" style="background:var(--surface)">${mark("#2B2A22", "#F4DFC2", "#74C69D", 84)}على حبر</div>
@@ -311,7 +311,7 @@ body{padding-block:0 90px}
     <div class="g-mk" style="background:var(--surface)">${mark("none", "#2B2A22", "#2B2A22", 84)}لون واحد</div>
     <div class="g-mk" style="background:var(--surface)"><div class="g-sizes">${mark(...MK, 56)}${mark(...MK, 32)}${mark(...MK, 16)}</div><div style="margin-top:12px">بتفضل واضحة وهي صغيرة</div></div>
   </div>
-  <div class="g-box" style="margin-top:16px"><div class="g-word">${mark(...MK, 58)}<b>بيان</b><span>تعليم متمكن</span></div></div>
+  <div class="g-box" style="margin-top:16px"><div class="g-word">${mark(...MK, 58)}<b>بيان</b><span>تعليم ذاتيّ</span></div></div>
 </section>
 
 <section class="g-sec">
@@ -346,7 +346,7 @@ body{padding-block:0 90px}
     <div class="g-box"><div class="demo"><div class="row"><span class="chip lv-easy"><span class="dot"></span>الثلاثي</span><span class="chip lv-med"><span class="dot"></span>غير الثلاثي</span><span class="chip lv-exam"><span class="dot"></span>امتحان</span></div></div><div class="g-cap"><b>شارات المستوى</b>نقطة بلون المستوى</div></div>
     <div class="g-box"><div class="demo"><div><div class="stage" style="margin:0 0 8px">يعني إيه اسم فاعل؟</div><div class="rule" style="padding:8px 14px;margin:0"><span class="tag" style="margin:0">القاعدة</span></div></div></div><div class="g-cap"><b>عناوين الأجزاء</b>نقطة خضرا قبل كل عنوان صغير</div></div>
     <div class="g-box"><div class="demo"><div class="wide"><div class="bayt g-bayt" style="margin:0;box-shadow:none"><div class="lines"><span class="sh">بَرَزَ الثَّعلَبُ يَومًا</span><span class="sh">في شِعارِ الواعِظينا</span></div><div class="poet">أحمد شوقي</div></div></div></div><div class="g-cap"><b>بيت الشعر</b>تلات نقط دهبي فوق كل بيت</div></div>
-    <div class="g-box"><div class="demo"><footer class="sig" style="margin:0">بيان · تعليم متمكن</footer></div><div class="g-cap"><b>توقيع المنصة</b>نقط كلمة «بيان» بترتيبها بالأخضر: نقطة الباء، ونقطتين الياء، ونقطة النون</div></div>
+    <div class="g-box"><div class="demo"><footer class="sig" style="margin:0">بيان · تعليم ذاتيّ</footer></div><div class="g-cap"><b>توقيع المنصة</b>نقط كلمة «بيان» بترتيبها بالأخضر: نقطة الباء، ونقطتين الياء، ونقطة النون</div></div>
     <div class="g-box"><div class="demo"><div class="row"><button class="btn ghost tutor-open">اسأل المعلم الآلي</button></div></div><div class="g-cap"><b>المعلم الآلي</b>بلون الحبر، والنقطة الخضرا جوه علامة الكلام</div></div>
   </div>
 </section>
@@ -362,7 +362,7 @@ body{padding-block:0 90px}
   <p class="g-lead">أربع خطوط، كل واحد ليه مكانه.</p>
   <div class="g-fonts">
     <div class="g-box g-font f0"><div class="s">بيان</div><div class="g-cap"><b>الديواني (Aldhabi)</b>اسم «بيان» بس. مرسوم صورة، لأن الخط ده بتاع ويندوز ومينفعش يترفع على الموقع</div></div>
-    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>عناوين الدروس الكبيرة، و«تعليم متمكن» تحت اسم «بيان»</div></div>
+    <div class="g-box g-font f1"><div class="s">اسم الفاعل</div><div class="g-cap"><b>الرقعة (Aref Ruqaa)</b>عناوين الدروس الكبيرة، و«تعليم ذاتيّ» تحت اسم «بيان»</div></div>
     <div class="g-box g-font f2"><div class="s">اكتشف القاعدة بنفسك</div><div class="g-cap"><b>IBM Plex Sans Arabic</b>كل كلام الواجهة: الأزرار والشرح والأسئلة</div></div>
     <div class="g-box g-font f3"><div class="s">المعلمُ شارحٌ الدرسَ</div><div class="g-cap"><b>النسخ (Noto Naskh Arabic)</b>الأمثلة وبيوت الشعر، عشان التشكيل يبان</div></div>
   </div>
