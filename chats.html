@@ -27,6 +27,7 @@
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/track.js"></script>
 <script src="assets/js/tutor.js"></script>
+<script src="assets/js/mic.js"></script>
 <script>
 (function(){
   "use strict";
@@ -74,7 +75,7 @@
     const st = { d, history: T.historyOf(d.messages), busy: false };
     body.innerHTML = `<div class="tutor-chat">
         <div class="tutor-log" aria-live="polite">${T.pastHTML(d.messages)}</div>
-        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="${g("اكتب سؤالك لتكمل المحادثة", "اكتبي سؤالك لتكملي المحادثة")}"></textarea><button class="btn" type="button">${g("أرسل", "أرسلي")}</button></div>
+        <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="${g("اكتب سؤالك لتكمل المحادثة", "اكتبي سؤالك لتكملي المحادثة")}"></textarea>${window.BayanMic?.button() || ""}<button class="btn" type="button">${g("أرسل", "أرسلي")}</button></div>
         ${d.lesson === "guidance" ? `<div class="actions"><a class="btn ghost" href="guidance.html${/^g\d+:/.test(d.spot || "") ? "#m=" + d.spot.slice(1).split(":")[0] : ""}">${g("افتح تصحيح النموذج", "افتحي تصحيح النموذج")}</a></div>` : d.lesson && d.lesson !== "home" ? `<div class="actions"><a class="btn ghost" href="lesson.html?id=${encodeURIComponent(d.lesson)}">${g("افتح درس", "افتحي درس")} ${esc(d.lessonTitle)}</a></div>` : ""}
       </div>`;
     const input = body.querySelector(".tutor-input"), send = body.querySelector(".tutor-row .btn");

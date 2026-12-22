@@ -42,6 +42,7 @@
 <script src="assets/js/track.js"></script>
 <script src="assets/js/opine.js"></script>
 <script src="assets/js/tutor.js"></script>
+<script src="assets/js/mic.js"></script>
 <script>
 const AR="٠١٢٣٤٥٦٧٨٩",ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 track("visit");
@@ -93,6 +94,7 @@ function hello(){
   const T = window.BayanTutor;
   const head = box.querySelector(".tutor-head span");
   if (T && head) head.insertAdjacentHTML("beforeend", T.allLink());
+  input.insertAdjacentHTML("afterend", window.BayanMic?.button() || ""); // السؤال بالصوت (mic.js)
   const bubble = (who, html) => `<div class="tmsg ${who}">${html}</div>`;
   // اللي بيتبعت مع السؤال عشان المعلم الآلي يعرف إن الطالب مش جوه درس، ويعرف الدروس اللي في المنصة
   function context(){

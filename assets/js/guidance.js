@@ -441,7 +441,7 @@
     box.innerHTML = `<div class="tutor-chat enter">
       <div class="tutor-head"><b>المعلم الآلي</b><span>${gg("ناقشه", "ناقشيه")} في تصحيح هذا السؤال · لا تتغير درجتك بالمناقشة · تصل المحادثة إلى معلمك${T.allLink()}</span></div>
       <div class="tutor-log" aria-live="polite"></div>
-      <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="${gg("اكتب اعتراضك أو سؤالك عن التصحيح", "اكتبي اعتراضك أو سؤالك عن التصحيح")}"></textarea><button class="btn" type="button" data-tsend="${key}">${gg("أرسل", "أرسلي")}</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" maxlength="600" placeholder="${gg("اكتب اعتراضك أو سؤالك عن التصحيح", "اكتبي اعتراضك أو سؤالك عن التصحيح")}"></textarea>${window.BayanMic?.button() || ""}<button class="btn" type="button" data-tsend="${key}">${gg("أرسل", "أرسلي")}</button></div>
     </div>`;
     box.querySelector(".tutor-input").focus({ preventScroll: true });
     T.restore(box, st, "guidance");

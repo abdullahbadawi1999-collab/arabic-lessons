@@ -214,6 +214,16 @@ a.lesson:hover{border-color:var(--brand)}
 .tutor-input{flex:1;min-width:0;font:inherit;font-size:15.5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);resize:vertical}
 .tutor-input:focus{border-color:var(--lv-exam);outline:none}
 .tutor-row .btn{min-height:44px;padding:8px 18px}
+/* السؤال بالصوت (mic.js) */
+.mic{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--lv-exam);cursor:pointer}
+.mic:hover{border-color:var(--lv-exam)}
+.mic.on{background:var(--lv-hard);border-color:var(--lv-hard);color:var(--surface);animation:mic 1.4s ease-out infinite}
+.mic-note{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.mic-note:empty{display:none}
+.mic-note.bad{color:var(--lv-hard);font-weight:600}
+@keyframes mic{from{box-shadow:0 0 0 0 color-mix(in srgb, var(--lv-hard) 45%, transparent)}to{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+@media (max-width:520px){.tutor-row:has(.mic){flex-wrap:wrap}.tutor-row:has(.mic) .tutor-input{flex:1 0 100%}.tutor-row .mic + .btn{flex:1}}
 
 
 /* ---------- الطبقة البصرية: ألوان هادية وأشكال خفيفة ---------- */

@@ -84,7 +84,7 @@ function tutorOpen(key){
       <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">لم أفهم، اشرح لي بطريقة أسهل</button></div>
-      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="${gg("اكتب سؤالك هنا", "اكتبي سؤالك هنا")}"></textarea><button class="btn" data-act="tsend" data-tkey="${key}">${gg("أرسل", "أرسلي")}</button></div>
+      <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="${gg("اكتب سؤالك هنا", "اكتبي سؤالك هنا")}"></textarea>${window.BayanMic?.button() || ""}<button class="btn" data-act="tsend" data-tkey="${key}">${gg("أرسل", "أرسلي")}</button></div>
     </div>`;
   document.querySelector(`#${key} .tutor-input`).focus({ preventScroll: true });
   window.BayanTutor?.restore(document.getElementById(key), TUTOR[key], L.id); // محادثته السابقة هنا (لو فيه)
