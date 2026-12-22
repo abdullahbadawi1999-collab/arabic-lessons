@@ -323,15 +323,29 @@ export default async function handler(req, res){
   logEvent({ device: s.device, studentId: s.studentId, kind: "tutor", lesson: body?.lessonId, detail: body?.place }).catch(e => console.error("log:", e.message));
 
   // الطالب: اسمه ونوعه (طلب المعلم ٢٠ ديسمبر): البنت بتتكلّم بالمؤنث، والمعلم الآلي بينده الطالب باسمه.
+  // الاسم مرة واحدة في أول الكلام بس، مش في كل رد (طلب المعلم ٢٢ ديسمبر): أول سؤال في المحادثة، ولو مسألش من أي مكان تاني في آخر ساعة
+  // (كل مكان في الدرس ليه محادثة لوحده، فاللي بيسأل من كذا مكان ورا بعض كان هيسمع اسمه كل مرة).
+  // بعد أول رد الاسم مبيتبعتش أصلًا (إلا لو الطالب سأل عن اسمه)، والتنبيه بيتحط جنب آخر سؤال عشان الردود القديمة اللي فيها الاسم ماتتقلّدش.
   // بيتحط هنا مش في التعليمات الثابتة، عشان الـ cache يفضل واحد لكل الطلاب
   const fname = firstName(s.student.name), fem = isFem(s.student.cls, s.student.name);
-  const who = !fname ? "" : fem
-    ? `<student>\nبتكلّم طالبة اسمها «${fname}». هي بنت، فكلّمها بصيغة المؤنث في كل كلامك (إنتِ، شوفي، ركّزي، اخترتي، عارفة، خلّي بالك…). ناديها باسمها «${fname}» مرة واحدة في كل رد بشكل طبيعي. وحتى الجمل الجاهزة اللي في التعليمات (زي «إنت في تالتة إعدادي…») قولها لها بالمؤنث.\n</student>\n\n`
-    : `<student>\nبتكلّم طالب اسمه «${fname}». هو ولد، فكلّمه بصيغة المذكر. ناديه باسمه «${fname}» مرة واحدة في كل رد بشكل طبيعي.\n</student>\n\n`;
+  let greeted = history.length > 0;
+  if (fname && !greeted) {
+    try { greeted = (await sql`SELECT 1 FROM tutor_log WHERE student_id = ${s.studentId} AND ts > now() - interval '1 hour' LIMIT 1`).length > 0; }
+    catch (e) { console.error("greeted:", e.message); }
+  }
+  const asksName = /(^|\s)[اإ]سمي(?=$|[\s؟?!.،])/.test(message);
+  const nameRule = !fname ? ""
+    : asksName ? (fem ? `الطالبة اسمها «${fname}». قول لها اسمها في الرد ده لو بتسأل عنه بس.` : `الطالب اسمه «${fname}». قول له اسمه في الرد ده لو بيسأل عنه بس.`)
+    : greeted ? (fem ? "سلّمت على الطالبة باسمها قبل كده، فماتناديهاش باسمها في الرد ده، حتى لو ردودك اللي فاتت فيها اسمها. ادخل في الإجابة على طول." : "سلّمت على الطالب باسمه قبل كده، فماتناديهوش باسمه في الرد ده، حتى لو ردودك اللي فاتت فيها اسمه. ادخل في الإجابة على طول.")
+    : (fem ? `ده أول كلام بينكم: الطالبة اسمها «${fname}»، فناديها باسمها مرة واحدة بس في أول الرد بشكل طبيعي.` : `ده أول كلام بينكم: الطالب اسمه «${fname}»، فناديه باسمه مرة واحدة بس في أول الرد بشكل طبيعي.`);
+  const who = fem
+    ? `<student>\nبتكلّم طالبة. هي بنت، فكلّمها بصيغة المؤنث في كل كلامك (إنتِ، شوفي، ركّزي، اخترتي، عارفة، خلّي بالك…). وحتى الجمل الجاهزة اللي في التعليمات (زي «إنت في تالتة إعدادي…») قولها لها بالمؤنث.\n</student>\n\n`
+    : `<student>\nبتكلّم طالب. هو ولد، فكلّمه بصيغة المذكر.\n</student>\n\n`;
   const first = `${who}<lesson_context>\nالدرس: ${lesson}\n${context}\n</lesson_context>`;
+  const last = (nameRule ? `<student_name>\n${nameRule}\n</student_name>\n\n` : "") + message;
   const messages = history.length
-    ? [{ role: "user", content: `${first}\n\n${history[0].content}` }, ...history.slice(1), { role: "user", content: message }]
-    : [{ role: "user", content: `${first}\n\n${message}` }];
+    ? [{ role: "user", content: `${first}\n\n${history[0].content}` }, ...history.slice(1), { role: "user", content: last }]
+    : [{ role: "user", content: `${first}\n\n${last}` }];
 
   try {
     const response = await client.beta.messages.create({
