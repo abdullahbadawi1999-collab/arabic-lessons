@@ -48,7 +48,7 @@ export function lessonMeta(id){
 }
 
 export const TABS = [["overview", "نظرة سريعة"], ["students", "الطلاب"], ["messages", "الرسايل"], ["guidance", "النماذج"], ["stats", "الإحصائيات"]];
-const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || ((tab === "student" || tab === "add" || tab === "batch" || tab === "pdf" || tab === "accounts") && k === "students" || tab === "guidance_one" && k === "guidance" || tab === "chat" && k === "messages") ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const nav = tab => `<nav class="tabs" aria-label="أقسام الإدارة">${TABS.map(([k, t]) => `<a href="/api/admin?tab=${k}"${k === tab || ((tab === "student" || tab === "add" || tab === "batch" || tab === "pdf" || tab === "accounts" || tab === "today") && k === "students" || tab === "guidance_one" && k === "guidance" || tab === "chat" && k === "messages") ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 export function page(title, body, { tab = "", flash = "", bad = false, bare = false } = {}){
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -57,12 +57,13 @@ export function page(title, body, { tab = "", flash = "", bad = false, bare = fa
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Aref+Ruqaa:wght@700&display=swap">
 <style>${CSS}</style></head><body>
 ${bare ? "" : `<header class="top"><a class="brand" href="/api/admin"><span>بيان</span><small>إدارة المنصة</small></a>${nav(tab)}<form method="post" action="/api/admin" class="out"><input type="hidden" name="action" value="logout"><button class="link">خروج</button></form></header>`}
-<main>${flash ? `<p class="flash${bad ? " bad" : ""}" role="status">${esc(flash)}</p>` : ""}${body}</main><script>/* الرجوع بعد حفظ رد أو تصحيح بيفتح نفس الرسالة (#f… أو #c…) */(function(){const d=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d&&d.tagName==="DETAILS")d.open=true;})();</script></body></html>`;
+<main>${flash ? `<p class="flash${bad ? " bad" : ""}" role="status">${esc(flash)}</p>` : ""}${body}</main><script>/* الرجوع بعد حفظ رد أو تصحيح بيفتح نفس الرسالة (#f… أو #c…) */(function(){const go=()=>{const d=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d&&d.tagName==="DETAILS")d.open=true;};go();addEventListener("hashchange",go);})();</script></body></html>`;
 }
 
 const CSS = `:root{--bg:#F8F1E5;--surface:#FFFDF9;--surface-2:#F3EADB;--line:#E7D9C3;--ink:#2B2A22;--muted:#78685A;--palm:#2F7D5B;--palm-soft:#DDF0E4;--brand:#8C5629;--brand-soft:#F4DFC2;--rose:#B23A32;--rose-soft:#F6DEDA;--gold:#8F6410;--gold-soft:#FBF1D9}
 *{box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;margin:0;background:var(--bg);color:var(--ink);line-height:1.7}
 main{max-width:980px;margin:0 auto;padding:18px 16px 48px}
+html{scroll-padding-top:72px}@media(max-width:760px){html{scroll-padding-top:150px}}
 .top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--brand)}.brand span{font-family:"Aref Ruqaa",serif;font-size:28px;line-height:1}.brand small{color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1}.tabs a{padding:6px 12px;border-radius:99px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14.5px}.tabs a:hover{background:var(--surface-2)}.tabs a[aria-current]{background:var(--palm);color:#fff}

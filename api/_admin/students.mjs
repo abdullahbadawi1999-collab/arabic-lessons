@@ -7,6 +7,7 @@ import { chatHtml, noteHtml, whoFor } from "./messages.mjs";
 import { LESSONS } from "../_db.mjs";
 import { studentGuidance } from "./guidance.mjs";
 import { accountBlock } from "./accounts.mjs";
+import { studentDay } from "./today.mjs";
 
 const MAX_DEVICES = 2;
 // نص جوه confirm(…) في onclick: JSON عشان أي علامة في الاسم متكسرش الكود، وesc عشان الـ attribute
@@ -61,7 +62,7 @@ export async function studentsTab({ sql, q, flash, bad }){
   const perClass = c => all.filter(s => s.class === c).length;
   return page("الطلاب", `
     <h1>الطلاب</h1>
-    <div class="actions noprint"><a class="btn" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=accounts">حسابات الطلاب (ارفع الشيت)</a><a class="btn ghost" href="/api/admin?tab=pdf${cls ? "&cls=" + cls : ""}">الأسامي والأكواد PDF${cls ? " (" + cls + ")" : ""}</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
+    <div class="actions noprint"><a class="btn" href="/api/admin?tab=today${cls ? "&cls=" + cls : ""}">مين دخل النهارده؟</a><a class="btn ghost" href="/api/admin?tab=add">إضافة طلاب</a><a class="btn ghost" href="/api/admin?tab=accounts">حسابات الطلاب (ارفع الشيت)</a><a class="btn ghost" href="/api/admin?tab=pdf${cls ? "&cls=" + cls : ""}">الأسامي والأكواد PDF${cls ? " (" + cls + ")" : ""}</a><a class="btn ghost" href="/api/admin?tab=csv${cls ? "&cls=" + cls : ""}">تصدير Excel${cls ? " (" + cls + ")" : ""}</a></div>
     <div class="chips" aria-label="الفصل"><a href="${link("cls", "")}"${!cls ? ' aria-current="true"' : ""}>الكل (${AR(all.length)})</a>${ALL_CLASSES.map(c => `<a href="${link("cls", c)}"${cls === c ? ' aria-current="true"' : ""}>${c} (${AR(perClass(c))})</a>`).join("")}</div>
     <div class="chips" aria-label="الحالة"><a href="${link("st", "")}"${!st ? ' aria-current="true"' : ""}>أي حالة</a><a href="${link("st", "new")}"${st === "new" ? ' aria-current="true"' : ""}>لسه ما دخلوش</a><a href="${link("st", "idle")}"${st === "idle" ? ' aria-current="true"' : ""}>مدخلوش من أسبوع</a><a href="${link("st", "blocked")}"${st === "blocked" ? ' aria-current="true"' : ""}>موقوفين</a></div>
     <form method="get" action="/api/admin" class="row noprint" style="margin:8px 0 12px"><input type="hidden" name="tab" value="students">${cls ? `<input type="hidden" name="cls" value="${cls}">` : ""}${st ? `<input type="hidden" name="st" value="${st}">` : ""}
@@ -221,7 +222,7 @@ export async function studentTab({ sql, q, flash, bad }){
     FROM events WHERE student_id = ${id} AND lesson IS NOT NULL AND lesson <> 'home' GROUP BY lesson`;
   const done = await sql`SELECT lesson, detail, ts FROM events WHERE student_id = ${id} AND kind = 'groupdone' ORDER BY ts DESC LIMIT 80`;
   const chats = await sql`SELECT id, ts, device, student_id, name, lesson, place, context, message, reply, correction, seen_at, model, input_tokens, output_tokens
-    FROM tutor_log WHERE student_id = ${id} ORDER BY ts DESC LIMIT 60`;
+    FROM tutor_log WHERE student_id = ${id} ORDER BY ts DESC LIMIT 200`;
   const notes = await sql`SELECT id, ts, device, student_id, name, message, place, reply, seen_at, re_kind, re_id, re_text FROM feedback WHERE student_id = ${id} ORDER BY ts DESC LIMIT 60`;
   const [mc] = await sql`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE NOT from_teacher AND seen_at IS NULL)::int AS fresh, MAX(ts) AS last FROM teacher_chat WHERE student_id = ${id}`;
   const who = await whoFor(sql, [...chats, ...notes]);
@@ -254,6 +255,8 @@ export async function studentTab({ sql, q, flash, bad }){
       <form method="post" action="/api/admin"><input type="hidden" name="action" value="newcode"><input type="hidden" name="id" value="${id}">
         <button class="small warn" onclick="return confirm(${jsq("تعمل كود جديد لـ " + s.name_ar + "؟ الكود القديم هيبطل، وهيطلع من كل أجهزته، ويدخل بالجديد على جهازين.")})">كود جديد</button></form>
     </div>
+
+    ${await studentDay(sql, s, q)}
 
     ${accountBlock(s)}
 

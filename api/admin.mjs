@@ -11,6 +11,7 @@ import { studentsTab, studentTab, addTab, bulkPreview, batchTab, pdfTab, csv, st
 import { guidanceTab, guidanceOneTab, guidanceAction } from "./_admin/guidance.mjs";
 import { chatTab, chatAction } from "./_admin/chat.mjs";
 import { accountsTab, accountsPreview, accountAction } from "./_admin/accounts.mjs";
+import { todayTab } from "./_admin/today.mjs";
 
 const HOURS = 12;
 const FLASH = "bayan_flash";
@@ -83,6 +84,7 @@ export default async function handler(req, res){
     const ctx = { sql, q, res, flash, bad };
     switch (q.tab) {
       case "students": return html(await studentsTab(ctx));
+      case "today": return html(await todayTab(ctx));
       case "student": return html(await studentTab(ctx));
       case "add": return html(addTab(ctx));
       case "batch": return html(await batchTab(ctx));

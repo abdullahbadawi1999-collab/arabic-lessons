@@ -45,7 +45,7 @@ export async function overviewTab({ sql, flash, bad }){
   return page("نظرة سريعة", `
     <h1>إدارة منصة بيان</h1>
     <div class="cards" style="margin-top:12px">
-      ${card(act.today, "طالب دخل النهارده")}${card(act.week, "طالب دخل في آخر ٧ أيام")}${card(total, "طالب عنده كود", "/api/admin?tab=students")}
+      ${card(act.today, "طالب دخل النهارده", "/api/admin?tab=today")}${card(act.week, "طالب دخل في آخر ٧ أيام")}${card(total, "طالب عنده كود", "/api/admin?tab=students")}
       ${card(chatNew, chatNew === 1 ? "رسالة جديدة في المراسلة" : "رسايل جديدة في المراسلة", "/api/admin?tab=messages#chat")}${card(waiting, "رسالة مستنية ردك", "/api/admin?tab=messages&wait=1")}${card(act.tutor_today, "سؤال للمعلم الآلي النهارده", "/api/admin?tab=messages")}
       <div class="card"><b>${C.month.n ? money(C.month.usd) : "—"}</b><span>تكلفة المعلم الآلي الشهر ده${C.month.n ? ` · ${egp(C.month.usd)}` : ""}</span></div>
     </div>
