@@ -28,7 +28,7 @@ export async function guidanceTab({ sql, q, flash, bad }){
 
   return page("النماذج الاسترشادية", `
     <h1>النماذج الاسترشادية</h1>
-    <p class="note">البند ١١ عند الطلاب. كل طالب بيحل النموذج مرة واحدة، والمعلم الآلي بيصححه بتفكير high. التكلفة بالجنيه تقريبًا (الدولار بـ ${AR(EGP)}).</p>
+    <p class="note">البند ١٢ عند الطلاب. كل طالب بيحل النموذج مرة واحدة، والمعلم الآلي بيصححه بتفكير high. التكلفة بالجنيه تقريبًا (الدولار بـ ${AR(EGP)}).</p>
     <div class="cards">
       <div class="card"><b>${AR(have.size)} من ١٢</b><span>نماذج إجابتها اترفعت</span></div>
       <div class="card"><b>${AR(rows.filter(r => r.status === "started").length)}</b><span>بيحلوا دلوقتي</span></div>

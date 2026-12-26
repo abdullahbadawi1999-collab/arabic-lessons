@@ -193,6 +193,15 @@ a.lesson:hover{border-color:var(--brand)}
 .xpart .actions{margin-top:10px}
 .xmodel .fb{margin-top:12px}
 .xmodel p{margin:4px 0}
+/* امتحانات النصوص: البيت (العجز على الشمال لو نزل سطر لوحده على الموبايل)، وكروت «شرح النصوص» */
+.nt-verse span + span{margin-inline-start:auto}
+.nt-verse + .nt-verse{margin-top:8px}
+.nt-poet{margin:4px 0 8px;font-weight:700}
+.nt-quote{margin:10px 0}
+.nt-note{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+.nt-title{font-family:var(--ar);font-size:32px;line-height:1.6;text-align:center;margin:4px 0 14px}
+.nt-n{font-weight:700;font-size:15px;color:var(--brand);margin-bottom:4px}
+.nt-card h3{margin:14px 0 8px;font-size:15px;font-weight:800;color:var(--brand)}
 
 /* اسأل المعلم الآلي */
 .tutor{margin-top:12px}

@@ -149,24 +149,49 @@ function checkExams(L, file, r){
   for (const k of ["title", "grade", "unit"]) if (typeof L[k] !== "string" || !L[k].trim()) r.error(k, "ناقص أو فاضي");
   if (!Array.isArray(L.exams) || !L.exams.length) { r.error("exams", "لازم يبقى فيه امتحان واحد على الأقل"); return; }
   const ids = new Set(), str = v => typeof v === "string" && v.trim();
+  const strs = a => Array.isArray(a) && a.length > 0 && a.every(str), pair = a => Array.isArray(a) && a.length === 2 && a.every(str);
   let parts = 0;
+  // texts (امتحانات النصوص، زي lessons/nusus-exams.json): كل نص بأبياته ومعانيها، وكل سؤال بيشاور على نصه وأرقام أبياته بدل الفقرة
+  const texts = new Map();
+  if (L.texts != null && !strs((L.texts || []).map?.(t => t?.id))) r.error("texts", "لازم يبقى قايمة نصوص، كل واحد ليه id");
+  else (L.texts || []).forEach((t, ti) => {
+    const at = `texts[${ti}]`;
+    if (texts.has(t.id)) r.error(`${at}.id`, `id النص «${t.id}» متكرر`);
+    texts.set(t.id, t);
+    for (const k of ["title", "name", "poet"]) if (!str(t[k])) r.error(`${at}.${k}`, "ناقص أو فاضي");
+    if (!Array.isArray(t.verses) || !t.verses.length) { r.error(`${at}.verses`, "لازم يبقى فيه بيت واحد على الأقل"); return; }
+    t.verses.forEach((v, vi) => {
+      if (!pair(v.lines)) r.error(`${at}.verses[${vi}].lines`, "لازم شطرين (صدر وعجز)");
+      if (!Array.isArray(v.words) || !v.words.length || !v.words.every(pair)) r.error(`${at}.verses[${vi}].words`, "كل كلمة لازم يبقى معاها معناها");
+      if (!str(v.meaning)) r.error(`${at}.verses[${vi}].meaning`, "ناقص معنى البيت");
+    });
+    if (!L.exams.some(e => e.text === t.id)) r.error(at, "النص ملوش أسئلة");
+  });
+  if (L.pdf != null && !existsSync(join(ROOT, String(L.pdf)))) r.error("pdf", `الملف «${L.pdf}» مش موجود`);
   L.exams.forEach((e, ei) => {
     const at = `exams[${ei}]`;
     if (!str(e.id) || !/^[a-z0-9-]+$/.test(e.id)) r.error(`${at}.id`, "ناقص أو شكله مش مسموح");
     else if (ids.has(e.id)) r.error(`${at}.id`, `id الامتحان «${e.id}» متكرر`);
     ids.add(e.id);
-    for (const k of ["title", "passage"]) if (!str(e[k])) r.error(`${at}.${k}`, "ناقص أو فاضي");
+    for (const k of texts.size ? ["title"] : ["title", "passage"]) if (!str(e[k])) r.error(`${at}.${k}`, "ناقص أو فاضي");
+    if (texts.size) {
+      const t = texts.get(e.text);
+      if (!t) r.error(`${at}.text`, `النص «${e.text}» مش موجود في texts`);
+      else if (!Array.isArray(e.verses) || !e.verses.length || !e.verses.every(n => Number.isInteger(n) && n >= 1 && n <= (t.verses || []).length)) r.error(`${at}.verses`, "أرقام الأبيات لازم تبقى من أبيات النص");
+    }
     if (!Array.isArray(e.parts) || !e.parts.length) { r.error(`${at}.parts`, "لازم يبقى فيه سؤال واحد على الأقل"); return; }
     e.parts.forEach((p, pi) => {
       const pa = `${at}.parts[${pi}]`;
       for (const k of ["label", "prompt"]) if (!str(p[k])) r.error(`${pa}.${k}`, "ناقص أو فاضي");
-      for (const k of ["answer", "explain"]) if (!Array.isArray(p[k]) || !p[k].length || !p[k].every(str)) r.error(`${pa}.${k}`, "لازم يبقى قايمة سطور مش فاضية");
+      for (const k of ["answer", "explain"]) if (!strs(p[k])) r.error(`${pa}.${k}`, "لازم يبقى قايمة سطور مش فاضية");
+      if (p.quote != null && !(Array.isArray(p.quote) && p.quote.length && p.quote.every(pair))) r.error(`${pa}.quote`, "كل بيت لازم يبقى شطرين");
+      for (const k of ["prompt_f", "ask", "ask_f", "note"]) if (p[k] != null && !str(p[k])) r.error(`${pa}.${k}`, "فاضي");
       parts++;
     });
     // كل كلمة تحتها خط في الفقرة لازم تبقى مقفولة صح
-    if ((e.passage.match(/\[\[/g) || []).length !== (e.passage.match(/\]\]/g) || []).length) r.error(`${at}.passage`, "[[ و ]] مش متساويين");
+    if (str(e.passage) && (e.passage.match(/\[\[/g) || []).length !== (e.passage.match(/\]\]/g) || []).length) r.error(`${at}.passage`, "[[ و ]] مش متساويين");
   });
-  r.note = `${L.exams.length} امتحان، ${parts} سؤال`;
+  r.note = texts.size ? `${texts.size} نصوص، ${L.exams.length} سؤال، ${parts} فرع` : `${L.exams.length} امتحان، ${parts} سؤال`;
 }
 
 /* ---------- درس مواطن الجمال (type: "jamal"، الصفحة في assets/js/jamal.js) ---------- */

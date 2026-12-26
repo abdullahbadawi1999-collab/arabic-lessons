@@ -2,6 +2,8 @@ function start(L){
 "use strict";
 // type: "exams": صفحة امتحانات بس من غير اكتشاف ولا تدريبات (نماذج امتحانات المحافظات، lessons/nahw-exams.json، ١٨ ديسمبر)
 const ONLY_EXAMS = L.type === "exams";
+// texts: صفحة امتحانات النصوص (lessons/nusus-exams.json، ٢٦ ديسمبر): شرح كل نص، وأسئلة كل نص على أبياته بدل الفقرة
+const TEXTS = L.texts || null;
 document.title = (ONLY_EXAMS ? "" : "درس ") + L.title + " | بيان";
 const track = window.track || function(){};
 track("lesson", L.id);
@@ -51,7 +53,7 @@ const partName = i => "أسئلة الجزء " + (ORD[i] || ar(i + 1));
 function topbar(title, sub, back){
   return `<div class="top">
     <button class="icon-btn" data-act="${back || "home"}" aria-label="رجوع">→ ${back === "home" || back === "site" || !back ? "الرئيسية" : "رجوع"}</button>
-    <div class="name">${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>
+    <div class="name">${esc(title)}${sub ? `&zwnj;<small>${esc(sub)}</small>` : ""}</div>
   </div>`;
 }
 function ruleCard(r, i){
@@ -81,7 +83,7 @@ function tutorBox(context, place, spot, title){
 }
 function tutorOpen(key){
   document.getElementById(key).innerHTML = `<div class="tutor-chat enter">
-      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة النحو فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
+      <div class="tutor-head"><b>المعلم الآلي</b><span>يجيب عن أسئلة ${esc(L.subject || "النحو")} فقط · تصل أسئلتك إلى معلمك${window.BayanTutor ? window.BayanTutor.allLink() : ""}</span></div>
       <div class="tutor-log"></div>
       <div class="tutor-chips"><button class="chip" data-act="tquick" data-tkey="${key}">لم أفهم، اشرح لي بطريقة أسهل</button></div>
       <div class="tutor-row"><textarea class="tutor-input" rows="2" placeholder="${gg("اكتب سؤالك هنا", "اكتبي سؤالك هنا")}"></textarea>${window.BayanMic?.button() || ""}<button class="btn" data-act="tsend" data-tkey="${key}">${gg("أرسل", "أرسلي")}</button></div>
@@ -140,6 +142,7 @@ function patternBlock(p){
     ${p.caption ? `<div class="pattern-cap">${md(gg(p.caption, p.caption_f || p.caption))}</div>` : ""}`;
 }
 function home(){
+  if (TEXTS) return textsHome();
   if (ONLY_EXAMS) return examsList();
   const doneG = groups.filter(g => (P.groups[g.id] || {}).best >= unlockOf(g)).length;
   render(`
@@ -268,28 +271,99 @@ function examsList(){
         <span class="sc"><em>${ar(e.parts.length)} أسئلة</em></span>
       </button>`).join("")}`);
 }
+/* امتحانات النصوص (L.texts): أربع خانات: شرح النصوص، وخانة لأسئلة كل نص */
+const textOf = e => TEXTS.find(t => t.id === e.text);
+const versesOf = e => e.verses.map(n => textOf(e).verses[n - 1]);
+const examsOf = t => EXAMS.map((e, i) => i).filter(i => EXAMS[i].text === t.id);
+const examNo = i => "السؤال " + ORD[examsOf(textOf(EXAMS[i])).indexOf(i)]; // رقم السؤال جوه نصه
+const verseLine = (ls, cls) => `<div class="g-verse ${cls}"><span>${md(ls[0])}</span><span>${md(ls[1])}</span></div>`;
+let curText = 0;
+function textsHome(){
+  render(`${topbar(L.title, L.unit, "site")}
+    <div class="meta"><span>${gg("ابدأ بشرح النصوص، ثم اختر نصًّا وأجب عن أسئلته", "ابدئي بشرح النصوص، ثم اختاري نصًّا وأجيبي عن أسئلته")}</span></div>
+    <button class="grp enter lv-easy" data-act="sharh" data-focus>
+        <span class="lv"></span>
+        <span class="tx"><b style="color:var(--ink)">شرح النصوص</b><span>أبيات كل نص بمعاني كلماتها ومعنى كل بيت</span></span>
+        <span class="sc"><em>${ar(TEXTS.length)} نصوص</em></span>
+      </button>
+    ${TEXTS.map((t, i) => `<button class="grp enter lv-exam" data-text="${i}">
+        <span class="lv"></span>
+        <span class="tx"><b style="color:var(--ink)">${esc(t.title)}</b><span>${esc(t.poet)} · أسئلة على الأبيات بإجاباتها وأسبابها</span></span>
+        <span class="sc"><em>${ar(examsOf(t).length)} أسئلة</em></span>
+      </button>`).join("")}`);
+}
+function sharhList(){
+  render(`${topbar("شرح النصوص", "", "texts")}
+    ${L.pdf ? `<a class="btn ghost g-pdf" href="${esc(L.pdf)}" download="شرح النصوص الثلاثة - بيان.pdf">${gg("نزّل الشرح (PDF)", "نزّلي الشرح (PDF)")}<small>شرح النصوص الثلاثة في ملف واحد</small></a>` : ""}
+    ${TEXTS.map((t, i) => `<button class="grp enter lv-easy" data-sharh="${i}" ${i ? "" : "data-focus"}>
+        <span class="lv"></span>
+        <span class="tx"><b style="color:var(--ink)">${esc(t.title)}</b><span>${esc(t.poet)}</span></span>
+        <span class="sc"><em>${ar(t.verses.length)} أبيات</em></span>
+      </button>`).join("")}`);
+}
+// نفس كلام ملف الوورد بتاع المعلم بالحرف: البيت، ثم معاني كلماته، ثم معناه
+function sharhView(ti){
+  const t = TEXTS[ti];
+  render(`${topbar(t.title, "شرح النص", "sharh")}
+    <h1 class="nt-title">${esc(t.name)}</h1>
+    ${t.verses.map((v, i) => `<div class="card enter nt-card">
+      <div class="nt-n">${ar(i + 1)}</div>
+      ${verseLine(v.lines, "nt-verse")}
+      <h3>معاني الكلمات</h3>
+      <ul class="jgloss">${v.words.map(([w, m]) => `<li><b>${esc(w)}</b><span>${md(m)}</span></li>`).join("")}</ul>
+      <h3>معنى البيت</h3>
+      <p class="jmean-p">${md(v.meaning)}</p>
+    </div>`).join("")}
+    <div class="actions">
+      ${ti + 1 < TEXTS.length ? `<button class="btn" data-sharh="${ti + 1}">النص التالي: ${esc(TEXTS[ti + 1].title)}</button>` : ""}
+      <button class="btn ghost" data-text="${ti}">أسئلة هذا النص</button>
+      <button class="btn ghost" data-act="sharh">كل النصوص</button>
+    </div>`);
+}
+function textExams(ti){
+  curText = ti;
+  const t = TEXTS[ti], list = ns => ns.length === 2 ? `البيتان ${ar(ns[0])} و${ar(ns[1])}` : `الأبيات ${ns.map(ar).join(" و")}`;
+  render(`${topbar(t.title, t.poet, "texts")}
+    <div class="meta"><span>${gg("اختر سؤالًا، واقرأ الأبيات وأجب، ثم اعرض الإجابة وسببها", "اختاري سؤالًا، واقرئي الأبيات وأجيبي، ثم اعرضي الإجابة وسببها")}</span></div>
+    ${examsOf(t).map((i, k) => `<button class="grp enter lv-exam" data-exam="${i}" ${k ? "" : "data-focus"}>
+        <span class="lv"></span>
+        <span class="tx"><b style="color:var(--ink)">${examNo(i)}</b><span>${list(EXAMS[i].verses)}: ${esc(versesOf(EXAMS[i])[0].lines[0])}…</span></span>
+        <span class="sc"><em>${ar(EXAMS[i].parts.length)} أسئلة</em></span>
+      </button>`).join("")}`);
+}
+// نص السؤال: المؤنث للبنات (prompt_f)، وبيت شاعر تاني (quote) والمطلوب بعده (ask) وحاشية الكتاب (note)
+const br = s => md(s).replace(/\n/g, "<br>");
+const promptOf = p => gg(p.prompt, p.prompt_f || p.prompt), askOf = p => p.ask ? gg(p.ask, p.ask_f || p.ask) : "";
+const stem = p => `<div class="stem"><span class="xlabel">(${esc(p.label)})</span> ${br(promptOf(p))}</div>${p.quote ? `<div class="nt-quote">${p.quote.map(q => verseLine(q, "nt-verse")).join("")}</div>` : ""}${p.ask ? `<div class="stem">${br(askOf(p))}</div>` : ""}${p.note ? `<p class="nt-note">${md(p.note)}</p>` : ""}`;
+const plainPrompt = p => [promptOf(p), ...(p.quote || []).map(q => q.join(" ... ")), askOf(p), p.note ? `(${p.note})` : ""].filter(Boolean).map(plain).join("\n");
+// اللي المعلم الآلي بيعرفه عن الأبيات: نصها ومعانيها زي ما هي في «شرح النصوص»
+const versesContext = e => `الطالب بيحل سؤال على أبيات من نص «${textOf(e).title}» (${textOf(e).poet}).\nالأبيات اللي قدامه بالترتيب:\n` + versesOf(e).map((v, k) => `البيت ${ORD[k]}: ${v.lines.join(" ... ")}\nمعاني كلماته: ${v.words.map(w => w.join(": ")).join(" | ")}\nمعناه: ${v.meaning}`).join("\n");
+
 // كل سؤال جنبه زرار «اعرض الإجابة» بيفتح الإجابة النموذجية وشرحها لوحده
 function examView(i){
   const e = EXAMS[i];
   track("exam", L.id, e.id);
-  const NEXT = ONLY_EXAMS ? ["الامتحان التالي", "الامتحان السابق", "كل الامتحانات"] : ["السؤال التالي", "السؤال السابق", "كل النماذج"];
-  render(`${topbar(L.title, (ONLY_EXAMS ? "" : "نماذج امتحان · ") + e.title, "exams")}
+  if (TEXTS) curText = TEXTS.indexOf(textOf(e));
+  // «التالي» و«السابق» في النصوص جوه نفس النص بس
+  const has = k => !!EXAMS[k] && (!TEXTS || EXAMS[k].text === e.text), two = TEXTS && e.verses.length === 2;
+  const NEXT = TEXTS ? ["السؤال التالي", "السؤال السابق", "كل أسئلة النص"] : ONLY_EXAMS ? ["الامتحان التالي", "الامتحان السابق", "كل الامتحانات"] : ["السؤال التالي", "السؤال السابق", "كل النماذج"];
+  render(`${TEXTS ? topbar(textOf(e).title, examNo(i), "text") : topbar(L.title, (ONLY_EXAMS ? "" : "نماذج امتحان · ") + e.title, "exams")}
     <div class="meta"><span>${esc(e.title)}</span>${e.source ? `<span>${esc(e.source)}</span>` : ""}</div>
-    <div class="card enter passage"><div class="kind">${gg("اقرأ الفقرة الآتية، ثم أجب:", "اقرئي الفقرة الآتية، ثم أجيبي:")}</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>
+    ${TEXTS ? `<div class="card enter passage"><div class="kind">${two ? gg("اقرأ البيتين الآتيين، ثم أجب:", "اقرئي البيتين الآتيين، ثم أجيبي:") : gg("اقرأ الأبيات الآتية، ثم أجب:", "اقرئي الأبيات الآتية، ثم أجيبي:")}</div><p class="nt-poet">قال ${esc(textOf(e).poet)}:</p>${versesOf(e).map(v => verseLine(v.lines, "nt-verse")).join("")}</div>` : `<div class="card enter passage"><div class="kind">${gg("اقرأ الفقرة الآتية، ثم أجب:", "اقرئي الفقرة الآتية، ثم أجيبي:")}</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>`}
     ${e.parts.map((p, pi) => `<div class="card enter xpart">
-      <div class="stem"><span class="xlabel">(${esc(p.label)})</span> ${md(p.prompt).replace(/\n/g, "<br>")}</div>
+      ${stem(p)}
       <textarea class="xinput" rows="2" placeholder="${gg("اكتب إجابتك هنا", "اكتبي إجابتك هنا")}"></textarea>
       <div class="actions"><button class="btn ghost" data-reveal="${pi}">${gg("اعرض الإجابة", "اعرضي الإجابة")}</button></div>
       <div class="xmodel" id="xm${pi}" hidden>
-        <div class="fb good"><b class="h">الإجابة النموذجية</b>${lines(p.answer)}</div>
+        <div class="fb good"><b class="h">${p.suggested ? "إجابة مقترحة" : "الإجابة النموذجية"}</b>${lines(p.answer)}</div>
         <div class="explain"><span class="lbl">لماذا؟</span>${lines(p.explain)}</div>
-        ${tutorBox(`الطالب بيحل نموذج امتحان.\nالفقرة: «${plain(e.passage)}»\nالسؤال (${plain(p.label)}): ${plain(p.prompt)}\nالإجابة النموذجية:\n${p.answer.map(plain).join("\n")}\nالشرح اللي قدامه:\n${p.explain.map(plain).join("\n")}`, "exam", `exam:${e.id}:${pi}`, `نموذج امتحان: ${plain(e.title)} (${plain(p.label)})`)}
+        ${tutorBox(`${TEXTS ? versesContext(e) : `الطالب بيحل نموذج امتحان.\nالفقرة: «${plain(e.passage)}»`}\nالسؤال (${plain(p.label)}): ${plainPrompt(p)}\n${p.suggested ? "إجابة مقترحة من المنصة (السؤال مفتوح، وأي إجابة معقولة بدليل من الأبيات صح)" : "الإجابة النموذجية"}:\n${p.answer.map(plain).join("\n")}\nالشرح اللي قدامه:\n${p.explain.map(plain).join("\n")}`, "exam", `exam:${e.id}:${pi}`, `${TEXTS ? "" : "نموذج امتحان: "}${plain(e.title)} (${plain(p.label)})`)}
       </div>
     </div>`).join("")}
     <div class="actions">
-      ${i + 1 < EXAMS.length ? `<button class="btn" data-exam="${i + 1}">${NEXT[0]}</button>` : ""}
-      ${i > 0 ? `<button class="btn ghost" data-exam="${i - 1}">${NEXT[1]}</button>` : ""}
-      <button class="btn ghost" data-act="exams">${NEXT[2]}</button>
+      ${has(i + 1) ? `<button class="btn" data-exam="${i + 1}">${NEXT[0]}</button>` : ""}
+      ${has(i - 1) ? `<button class="btn ghost" data-exam="${i - 1}">${NEXT[1]}</button>` : ""}
+      <button class="btn ghost" data-act="${TEXTS ? "text" : "exams"}">${NEXT[2]}</button>
     </div>`);
 }
 function toggleModel(b){
@@ -464,6 +538,8 @@ app.addEventListener("click", e => {
   if (b.dataset.qopt != null) return qAnswer(+b.dataset.qopt);
   if (b.dataset.grp != null) return startGroup(+b.dataset.grp);
   if (b.dataset.exam != null) return examView(+b.dataset.exam);
+  if (b.dataset.text != null) return textExams(+b.dataset.text);
+  if (b.dataset.sharh != null) return sharhView(+b.dataset.sharh);
   if (b.dataset.reveal != null) return toggleModel(b);
   const a = b.dataset.act;
   if (a === "tutor") return tutorOpen(b.dataset.tkey);
@@ -476,6 +552,9 @@ app.addEventListener("click", e => {
   else if (a === "dprev") discover(D.i - 1);
   else if (a === "groups") groupsView();
   else if (a === "exams") examsList();
+  else if (a === "texts") textsHome();
+  else if (a === "text") textExams(curText);
+  else if (a === "sharh") sharhList();
   else if (a === "summary") summary();
   else if (a === "reveal") revealOptions();
   else if (a === "qnext") qNext();
