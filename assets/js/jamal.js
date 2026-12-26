@@ -53,10 +53,9 @@ function vSub(vi){
 const vLabel = vi => L.verses[vi].label || vTitle(vi);
 const smooth = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 // بيطلّع العنصر تحت البيت الثابت على طول، عشان السؤال اللي بيتحل يفضل قريب من البيت
-// («النص كله» شطوره كتير، فمش ثابت فوق: .jhead.static)
 function under(el){
   if (!el) return;
-  const head = document.querySelector(".jhead:not(.static)");
+  const head = document.querySelector(".jhead");
   const off = (head ? head.getBoundingClientRect().height : 0) + 10;
   window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? "smooth" : "auto" });
 }
@@ -306,7 +305,15 @@ function baytHTML(v, mark){
   const line = t => `<span class="sh">${highlight(t, marks)}</span>`;
   return `<div class="lines">${v.lines.map(line).join("")}</div><div class="poet">${esc(v.poet)}</div>`;
 }
-const setMark = m => { const b = document.getElementById("bayt"); if (b) b.innerHTML = baytHTML(S.v, m); };
+// «النص كله» شطوره كتير، فبيتحرك جوه مكانه: بعد التعليم بيفضل واقف مكانه، ولو الكلمة المتعلّمة مش باينة بيروح لها
+const setMark = m => {
+  const b = document.getElementById("bayt"); if (!b) return;
+  const at = b.querySelector(".lines")?.scrollTop || 0;
+  b.innerHTML = baytHTML(S.v, m);
+  const box = b.querySelector(".lines"), mk = box.querySelector("mark");
+  box.scrollTop = at;
+  if (mk) { const d = mk.getBoundingClientRect().top - box.getBoundingClientRect().top; if (d < 0 || d > box.clientHeight - 30) box.scrollTop = at + d - 20; }
+};
 const flow = () => document.getElementById("flow");
 const secBody = () => document.getElementById("secb" + S.si);
 const section = () => S.v.sections[S.si];
@@ -321,10 +328,11 @@ function verseView(vi){
   track("group", L.id, v.id);
   const gloss = glossOf(v), meanT = v.whole ? "مضمون النص" : "معنى البيت";
   // البيت وزراير الرجوع ثابتين فوق طول الحل: «→ الأبيات» و«صفحة الدرس» («النص كله» مش ثابت، شطوره كتير)
-  render(`<div class="jhead${v.whole ? " static" : ""}">
+  render(`<div class="jhead">
       ${topbar(vTitle(vi), vSub(vi), GROUPS ? "group" : "drills", `<button class="icon-btn" data-act="home">صفحة الدرس</button>`)}
       <div class="bar" aria-label="التقدم"><i id="jbar" style="width:${v.sections.length ? 0 : 100}%"></i></div>
       <div class="bayt${v.lines.length > 2 ? " many" : ""}" id="bayt" aria-label="${v.whole ? "النص" : "البيت"}">${baytHTML(v, null)}</div>
+      ${v.whole ? `<button class="g-pane-tog jtog" type="button" data-act="full" aria-expanded="true">إخفاء النص</button>` : ""}
     </div>
     ${gloss.length || v.meaning ? `<div class="jmean">
       <button class="jmean-btn" data-act="mean" aria-expanded="false" aria-controls="jmeanBody"><span class="jmean-t">${gg("اعرض", "اعرضي")} ${meanT}</span><span class="jmean-ar" aria-hidden="true">▾</span></button>
@@ -470,6 +478,7 @@ app.addEventListener("click", e => {
     b.setAttribute("aria-expanded", open);
     b.querySelector(".jmean-t").textContent = (open ? gg("أخفِ ", "أخفي ") : gg("اعرض ", "اعرضي ")) + t;
   }
+  else if (a === "full") { const shut = b.closest(".jhead").classList.toggle("shut"); b.textContent = shut ? "إظهار النص" : "إخفاء النص"; b.setAttribute("aria-expanded", String(!shut)); }
   else if (a === "jnext") goNext(b);
   else if (a === "jend") finish(b);
   else if (a === "tutor") tutorOpen(b.dataset.tkey);

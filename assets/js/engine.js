@@ -339,6 +339,17 @@ const plainPrompt = p => [promptOf(p), ...(p.quote || []).map(q => q.join(" ... 
 // اللي المعلم الآلي بيعرفه عن الأبيات: نصها ومعانيها زي ما هي في «شرح النصوص»
 const versesContext = e => `الطالب بيحل سؤال على أبيات من نص «${textOf(e).title}» (${textOf(e).poet}).\nالأبيات اللي قدامه بالترتيب:\n` + versesOf(e).map((v, k) => `البيت ${ORD[k]}: ${v.lines.join(" ... ")}\nمعاني كلماته: ${v.words.map(w => w.join(": ")).join(" | ")}\nمعناه: ${v.meaning}`).join("\n");
 
+// النص (الفقرة أو الأبيات) ثابت قدام الطالب وهو بيحل كل أسئلته (طلب المعلم ٢٦ ديسمبر)، بنفس لوحة النماذج الاسترشادية (guidance.js):
+// على الموبايل فوق الأسئلة وليها زرار «إخفاء النص»، وعلى الحاسوب جنبها
+const paneHTML = (head, body) => `<aside class="card passage g-pane"><div class="g-pane-head"><b>${esc(head)}</b><button class="g-pane-tog" type="button" aria-expanded="true">إخفاء النص</button></div><div class="g-pane-body">${body}</div></aside>`;
+function togglePane(b){
+  const shut = b.closest(".g-pane").classList.toggle("shut");
+  b.textContent = shut ? "إظهار النص" : "إخفاء النص";
+  b.setAttribute("aria-expanded", String(!shut));
+}
+// ارتفاع الشريط اللي فوق، عشان اللوحة تقف تحته بالظبط
+function paneTop(){ const tb = app.querySelector(".top"); if (tb) app.style.setProperty("--g-top", Math.ceil(tb.getBoundingClientRect().height) + "px"); }
+window.addEventListener("resize", paneTop);
 // كل سؤال جنبه زرار «اعرض الإجابة» بيفتح الإجابة النموذجية وشرحها لوحده
 function examView(i){
   const e = EXAMS[i];
@@ -349,7 +360,12 @@ function examView(i){
   const NEXT = TEXTS ? ["السؤال التالي", "السؤال السابق", "كل أسئلة النص"] : ONLY_EXAMS ? ["الامتحان التالي", "الامتحان السابق", "كل الامتحانات"] : ["السؤال التالي", "السؤال السابق", "كل النماذج"];
   render(`${TEXTS ? topbar(textOf(e).title, examNo(i), "text") : topbar(L.title, (ONLY_EXAMS ? "" : "نماذج امتحان · ") + e.title, "exams")}
     <div class="meta"><span>${esc(e.title)}</span>${e.source ? `<span>${esc(e.source)}</span>` : ""}</div>
-    ${TEXTS ? `<div class="card enter passage"><div class="kind">${two ? gg("اقرأ البيتين الآتيين، ثم أجب:", "اقرئي البيتين الآتيين، ثم أجيبي:") : gg("اقرأ الأبيات الآتية، ثم أجب:", "اقرئي الأبيات الآتية، ثم أجيبي:")}</div><p class="nt-poet">قال ${esc(textOf(e).poet)}:</p>${versesOf(e).map(v => verseLine(v.lines, "nt-verse")).join("")}</div>` : `<div class="card enter passage"><div class="kind">${gg("اقرأ الفقرة الآتية، ثم أجب:", "اقرئي الفقرة الآتية، ثم أجيبي:")}</div><div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}</div>`}
+    <div class="g-unit">${paneHTML(TEXTS
+      ? (two ? gg("اقرأ البيتين الآتيين، ثم أجب:", "اقرئي البيتين الآتيين، ثم أجيبي:") : gg("اقرأ الأبيات الآتية، ثم أجب:", "اقرئي الأبيات الآتية، ثم أجيبي:"))
+      : gg("اقرأ الفقرة الآتية، ثم أجب:", "اقرئي الفقرة الآتية، ثم أجيبي:"), TEXTS
+      ? `<p class="nt-poet">قال ${esc(textOf(e).poet)}:</p>${versesOf(e).map(v => verseLine(v.lines, "nt-verse")).join("")}`
+      : `<div class="ptext">«${md(e.passage)}»</div>${e.note ? `<p class="pnote">${md(e.note)}</p>` : ""}`)}
+    <div class="g-qs">
     ${e.parts.map((p, pi) => `<div class="card enter xpart">
       ${stem(p)}
       <textarea class="xinput" rows="2" placeholder="${gg("اكتب إجابتك هنا", "اكتبي إجابتك هنا")}"></textarea>
@@ -364,7 +380,9 @@ function examView(i){
       ${has(i + 1) ? `<button class="btn" data-exam="${i + 1}">${NEXT[0]}</button>` : ""}
       ${has(i - 1) ? `<button class="btn ghost" data-exam="${i - 1}">${NEXT[1]}</button>` : ""}
       <button class="btn ghost" data-act="${TEXTS ? "text" : "exams"}">${NEXT[2]}</button>
-    </div>`);
+    </div>
+    </div></div>`);
+  paneTop();
 }
 function toggleModel(b){
   const m = document.getElementById("xm" + b.dataset.reveal);
@@ -541,6 +559,7 @@ app.addEventListener("click", e => {
   if (b.dataset.text != null) return textExams(+b.dataset.text);
   if (b.dataset.sharh != null) return sharhView(+b.dataset.sharh);
   if (b.dataset.reveal != null) return toggleModel(b);
+  if (b.classList.contains("g-pane-tog")) return togglePane(b);
   const a = b.dataset.act;
   if (a === "tutor") return tutorOpen(b.dataset.tkey);
   if (a === "tsend") return tutorSend(b.dataset.tkey);
