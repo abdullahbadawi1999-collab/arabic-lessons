@@ -14,6 +14,9 @@
   const gg = (m, f) => (window.bayanFem ? f : m);
   const num = n => ar(Math.round(n * 100) / 100).replace(".", "٫");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // نص السؤال: <u>…</u> في guidance.json = «ما تحته خط» (طلب المعلم ٢٨ ديسمبر)، وللمعلم الآلي بتتكتب بالكلام
+  const stem = s => esc(s).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>").replace(/\n/g, "<br>");
+  const stemText = s => String(s ?? "").replace(/<u>(.*?)<\/u>/g, "$1 (تحتها خط)");
   const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
   const SEC = { essay: "التعبير", reading: "القراءة", nusus: "النصوص", nahw: "النحو", khatt: "الخط والإملاء" };
   const marksWord = m => (m === 0.5 ? "نصف درجة" : m === 1 ? "درجة واحدة" : m === 2 ? "درجتان" : num(m) + " درجات");
@@ -186,7 +189,7 @@
   });
 
   function qHead(q){
-    return `<div class="stem"><span class="xlabel">(${ar(q.n)})</span> ${esc(q.prompt).replace(/\n/g, "<br>")} <span class="g-marks">${marksWord(q.marks)}</span></div>`;
+    return `<div class="stem"><span class="xlabel">(${ar(q.n)})</span> ${stem(q.prompt)} <span class="g-marks">${marksWord(q.marks)}</span></div>`;
   }
   function qInput(q, a){
     if (q.type === "mcq") return `<div class="opts">${q.options.map(o => `<button type="button" class="opt ${a === o.l ? "sel" : ""}" data-q="${q.n}" data-l="${o.l}" aria-pressed="${a === o.l}"><span class="n">${esc(o.l)}</span><span class="t">${esc(o.t)}</span></button>`).join("")}</div>`;
@@ -419,7 +422,7 @@
     let ctx = `الطالب بيناقش تصحيح سؤال في «${m.title}» (نموذج استرشادي، حلّه واتصحح خلاص).\n`;
     const p = passageOf(m, q.n);
     if (p && q.type !== "dictation") ctx += `القطعة أو الأبيات:\n${clip(p, 1800)}\n`;
-    ctx += `السؤال (${q.n}): ${q.prompt}\n`;
+    ctx += `السؤال (${q.n}): ${stemText(q.prompt)}\n`;
     if (q.type === "mcq") ctx += `الاختيارات: ${q.options.map(o => o.l + ") " + o.t).join(" / ")}\nاختيار الطالب: ${r.answer || "(ما اختارش)"}\nالإجابة الصحيحة: ${r.key || r.correct}\n`;
     else if (q.type === "dictation") ctx += `نص الإملاء: ${r.key}\nكتابة الطالب: ${clip(r.answer, 1200) || "(فاضي)"}\nالكلمات الغلط اللي اتخصمت: ${(r.wrong || []).map(w => (w.written || "—") + " ← " + w.expected).join("، ") || "مفيش"}\nتنبيهات من غير خصم: ${(r.notes || []).map(w => w.written + " ← " + w.expected).join("، ") || "مفيش"}\nعدد الكلمات ${r.words}، وكل ${r.unit} كلمة غلط بنص درجة. الدرجة ${r.score} من ${r.marks}.\n`;
     else ctx += `إجابة الطالب: ${clip(r.answer, 1200) || "(فاضي)"}\nنموذج الإجابة: ${r.key}\n`;

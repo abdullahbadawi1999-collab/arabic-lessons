@@ -292,6 +292,9 @@ function checkGuidance(L, file, r){
     if (total !== 40) r.error(at, `مجموع الدرجات ${total} مش ٤٠`);
     for (const q of qs) {
       if (!TYPES.has(q.type)) r.error(`${at} س${q.n}`, "نوع السؤال غلط");
+      // «ما تحته خط» من غير خط بيلخبط الطالب (العلامة <u>…</u>). السؤالين دول الكلمة مكتوبة فيهم بالاسم
+      if (/تحته خط|تحتها خط/.test(q.prompt) && !/<u>[^<>]+<\/u>/.test(q.prompt) && !["3:20", "5:22"].includes(`${m.n}:${q.n}`)) r.error(`${at} س${q.n}`, "«ما تحته خط» ومفيش كلمة تحتها خط");
+      if (/[<>]/.test(String(q.prompt).replace(/<u>[^<>]+<\/u>/g, ""))) r.error(`${at} س${q.n}`, "علامة غير <u>…</u> في نص السؤال");
       if (q.type === "mcq" && (!Array.isArray(q.options) || q.options.length !== 4)) r.error(`${at} س${q.n}`, "الاختيار من متعدد لازم ٤ اختيارات");
       for (const k of ["answer", "key", "choice", "correct", "dictation"]) if (k in q) r.error(`${at} س${q.n}`, `فيه «${k}»: الإجابات مكانها السيرفر بس`);
     }

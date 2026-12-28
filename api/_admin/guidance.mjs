@@ -104,7 +104,7 @@ export async function guidanceOneTab({ sql, q, flash, bad }){
       <p><b>كلمات غلط (${AR((r.wrong || []).length)}):</b> ${(r.wrong || []).map(w => `${esc(w.written || "(ناقصة)")} ← ${esc(w.expected)}`).join("، ") || "مفيش"}</p>
       <p><b>تنبيهات:</b> ${(r.notes || []).map(w => `${esc(w.written)} ← ${esc(w.expected)}`).join("، ") || "مفيش"}</p>`;
     else if (q2.type !== "handwriting") ans = `<div class="msg me"><span>إجابة الطالب</span>${esc(r.answer || "—").replace(/\n/g, "<br>")}</div>${r.key ? `<div class="msg bot"><span>نموذج الإجابة</span>${esc(r.key)}</div>` : ""}`;
-    return `<div class="chat"><div class="chat-meta"><b>(${AR(q2.n)})</b> ${esc(q2.prompt).slice(0, 220)} · <span class="tag ${r.verdict === "correct" || r.verdict === "full" ? "" : r.verdict === "partial" ? "new" : "off"}">${VERDICT[r.verdict] || ""} ${num(r.score || 0)} من ${num(q2.marks)}</span></div>
+    return `<div class="chat"><div class="chat-meta"><b>(${AR(q2.n)})</b> ${esc(q2.prompt).slice(0, 220).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>")} · <span class="tag ${r.verdict === "correct" || r.verdict === "full" ? "" : r.verdict === "partial" ? "new" : "off"}">${VERDICT[r.verdict] || ""} ${num(r.score || 0)} من ${num(q2.marks)}</span></div>
       ${ans}${r.feedback ? `<div class="msg fix"><span>ملاحظة المعلم الآلي للطالب</span>${esc(r.feedback).replace(/\n/g, "<br>")}</div>` : ""}</div>`;
   };
   return page(m.title, `${back}${head}

@@ -119,7 +119,7 @@ function examText(m, key){
     out.push(`## ${s.title}`);
     for (const b of s.blocks) {
       if (b.k === "text" || b.k === "verse") out.push(b.t);
-      else if (b.type === "open") out.push(`(سؤال ${ar(b.n)}) ${b.prompt}\n[نموذج الإجابة: ${key.questions[b.n]?.answer || "—"}]`);
+      else if (b.type === "open") out.push(`(سؤال ${ar(b.n)}) ${b.prompt.replace(/<u>(.*?)<\/u>/g, "$1 (تحتها خط)")}\n[نموذج الإجابة: ${key.questions[b.n]?.answer || "—"}]`);
     }
   }
   return out.join("\n");

@@ -21,7 +21,7 @@ function block(b){
     const [a, c] = b.t.split("✦").map(s => s.trim());
     return c ? `<div class="verse"><span>${esc(a)}</span><span>${esc(c)}</span></div>` : `<div class="verse one"><span>${esc(a)}</span></div>`;
   }
-  const head = `<div class="qh"><b class="qn">(${ar(b.n)})</b> <span>${esc(b.prompt).replace(/\n/g, "<br>")}</span> <em>[${marks(b.marks)}]</em></div>`;
+  const head = `<div class="qh"><b class="qn">(${ar(b.n)})</b> <span>${esc(b.prompt).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>").replace(/\n/g, "<br>")}</span> <em>[${marks(b.marks)}]</em></div>`;
   if (b.type === "mcq") return `<div class="q">${head}<ol class="opts">${b.options.map(o => `<li><b>${o.l})</b> ${esc(o.t)}</li>`).join("")}</ol></div>`;
   if (b.type === "essay") return `<div class="q">${head}${lines(b.n === 1 ? 6 : 20)}</div>`;
   if (b.type === "handwriting") return `<div class="q">${head}${lines(2, 44)}</div>`;
@@ -54,6 +54,7 @@ h2{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:17px;margin:14px 0 4p
 .q{margin:6px 0 8px;break-inside:avoid}
 .qh em{font-style:normal;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:11.5px;color:#78685A}
 .qn{color:#8C5629}
+.qh u{text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-skip-ink:none}
 .opts{list-style:none;margin:2px 0 0;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .lines{background:repeating-linear-gradient(to bottom,transparent 0,transparent 33px,#C9B79C 33px,#C9B79C 34px);margin:4px 8px 0}
 .end{text-align:center;color:#78685A;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;margin-top:12px}
