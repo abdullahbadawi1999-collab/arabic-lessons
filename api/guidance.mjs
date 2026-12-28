@@ -17,12 +17,12 @@ const tooMany = limiter(1500, 60 * 60 * 1000);
 const BEAT_GAP = 45; // ثانية: أكبر فرق بين نبضتين بيتحسب وقت
 const LETTERS = ["أ", "ب", "ج", "د"];
 
-const modelNum = v => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 12 ? n : 0; };
+const modelNum = v => { const n = Number(v); return modelOf(n) ? n : 0; };
 
-// الإجابات: { "٣": "ب", "٤": "نص…" } بأرقام عادية. الاختيار من متعدد حرف من الأربعة بس، والباقي نص
+// الإجابات: { "٣": "ب", "٤": "نص…" } بأرقام عادية. الاختيار من متعدد حرف من الأربعة بس، والباقي نص. السؤال الملغي ملوش إجابة
 function cleanAnswers(raw, m){
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const types = new Map(questionsOf(m).map(q => [q.n, q.type]));
+  const types = new Map(questionsOf(m).filter(q => !q.cancelled).map(q => [q.n, q.type]));
   const out = {};
   for (const [k, v] of Object.entries(raw)) {
     const n = Number(k), t = types.get(n);

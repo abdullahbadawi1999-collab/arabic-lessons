@@ -278,23 +278,33 @@ function checkJamal(L, file, r){
 /* ---------- النماذج الاسترشادية (lessons/guidance.json، بيتبني بـ scripts/guidance-build.mjs) ---------- */
 // الملف ده في الريبو المفتوح، فممنوع يبقى فيه أي إجابة أو نص إملاء
 function checkGuidance(L, file, r){
-  if (!Array.isArray(L.models) || L.models.length !== 12) return r.error("models", "لازم ١٢ نموذج");
+  if (!Array.isArray(L.models) || L.models.length !== 17) return r.error("models", "لازم ١٧ نموذج");
+  const lined = t => /<u>[^<>]+<\/u>/.test(t), stray = t => /[<>]/.test(String(t).replace(/<u>[^<>]+<\/u>/g, ""));
   const TYPES = new Set(["essay", "mcq", "open", "handwriting", "dictation"]);
   let nq = 0;
   L.models.forEach((m, mi) => {
     const at = `models[${mi}]`;
-    if (m.n !== mi + 1) r.error(`${at}.n`, "الترقيم لازم من ١ لـ ١٢");
+    if (m.n !== mi + 1) r.error(`${at}.n`, "الترقيم لازم من ١ لـ ١٧");
     const qs = (m.sections || []).flatMap(s => (s.blocks || []).filter(b => b.k === "q"));
     nq += qs.length;
     const ns = qs.map(q => q.n).join(",");
     if (ns !== Array.from({ length: 27 }, (_, i) => i + 1).join(",")) r.error(at, "الأسئلة لازم من ١ لـ ٢٧ بالترتيب");
     const total = qs.reduce((a, q) => a + (q.marks || 0), 0);
     if (total !== 40) r.error(at, `مجموع الدرجات ${total} مش ٤٠`);
+    const linedText = new Set(); // أسئلة القسم اللي قطعته فيها كلمة تحتها خط
+    for (const s of m.sections || []) {
+      const texts = (s.blocks || []).filter(b => b.k !== "q");
+      if (texts.some(b => stray(b.t))) r.error(`${at} ${s.id}`, "علامة غير <u>…</u> في القطعة أو الأبيات");
+      if (texts.some(b => lined(b.t))) s.blocks.forEach(b => b.k === "q" && linedText.add(b.n));
+    }
     for (const q of qs) {
       if (!TYPES.has(q.type)) r.error(`${at} س${q.n}`, "نوع السؤال غلط");
-      // «ما تحته خط» من غير خط بيلخبط الطالب (العلامة <u>…</u>). السؤالين دول الكلمة مكتوبة فيهم بالاسم
-      if (/تحته خط|تحتها خط/.test(q.prompt) && !/<u>[^<>]+<\/u>/.test(q.prompt) && !["3:20", "5:22"].includes(`${m.n}:${q.n}`)) r.error(`${at} س${q.n}`, "«ما تحته خط» ومفيش كلمة تحتها خط");
-      if (/[<>]/.test(String(q.prompt).replace(/<u>[^<>]+<\/u>/g, ""))) r.error(`${at} س${q.n}`, "علامة غير <u>…</u> في نص السؤال");
+      // «ما تحته خط» من غير خط بيلخبط الطالب (العلامة <u>…</u> في السؤال أو في قطعته). السؤالين دول الكلمة مكتوبة فيهم بالاسم
+      if (/تحته خط|تحتها خط/.test(q.prompt) && !lined(q.prompt) && !linedText.has(q.n) && !["3:20", "5:22"].includes(`${m.n}:${q.n}`)) r.error(`${at} س${q.n}`, "«ما تحته خط» ومفيش كلمة تحتها خط");
+      if (stray(q.prompt) || (q.options || []).some(o => /[<>]/.test(o.t))) r.error(`${at} س${q.n}`, "علامة غير <u>…</u> في نص السؤال، أو علامة في الاختيارات");
+      // السؤال الملغي (درجته كاملة لكل طالب): الإملاء والخط بس. والإملاء اللي مش ملغي لازم ليه تسجيل
+      if ("cancelled" in q && (q.cancelled !== true || !["dictation", "handwriting"].includes(q.type))) r.error(`${at} س${q.n}`, "cancelled للإملاء والخط بس");
+      if (q.type === "dictation" && !q.cancelled && !existsSync(join(ROOT, "guidance", "audio", m.n + ".mp3"))) r.error(`${at} س${q.n}`, `مفيش تسجيل للإملاء (guidance/audio/${m.n}.mp3)`);
       if (q.type === "mcq" && (!Array.isArray(q.options) || q.options.length !== 4)) r.error(`${at} س${q.n}`, "الاختيار من متعدد لازم ٤ اختيارات");
       for (const k of ["answer", "key", "choice", "correct", "dictation"]) if (k in q) r.error(`${at} س${q.n}`, `فيه «${k}»: الإجابات مكانها السيرفر بس`);
     }

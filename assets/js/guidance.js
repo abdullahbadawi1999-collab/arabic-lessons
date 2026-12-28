@@ -14,10 +14,9 @@
   const gg = (m, f) => (window.bayanFem ? f : m);
   const num = n => ar(Math.round(n * 100) / 100).replace(".", "٫");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // نص السؤال: <u>…</u> في guidance.json = «ما تحته خط» (طلب المعلم ٢٨ ديسمبر)، وللمعلم الآلي بتتكتب بالكلام
+  // نص السؤال والقطعة والأبيات: <u>…</u> في guidance.json = «ما تحته خط» (طلب المعلم ٢٨ ديسمبر)، وللمعلم الآلي بتتكتب بالكلام
   const stem = s => esc(s).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>").replace(/\n/g, "<br>");
   const stemText = s => String(s ?? "").replace(/<u>(.*?)<\/u>/g, "$1 (تحتها خط)");
-  const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
   const SEC = { essay: "التعبير", reading: "القراءة", nusus: "النصوص", nahw: "النحو", khatt: "الخط والإملاء" };
   const marksWord = m => (m === 0.5 ? "نصف درجة" : m === 1 ? "درجة واحدة" : m === 2 ? "درجتان" : num(m) + " درجات");
   const minutesWord = m => (m === 1 ? "دقيقة واحدة" : m === 2 ? "دقيقتان" : ar(m) + (m >= 3 && m <= 10 ? " دقائق" : " دقيقة"));
@@ -42,12 +41,14 @@
 
   const modelData = n => G.models.find(m => m.n === n);
   const questionsOf = m => m.sections.flatMap(s => s.blocks.filter(b => b.k === "q").map(b => ({ ...b, section: s.id })));
+  // السؤال الملغي (cancelled): مبيتحلش ودرجته كاملة، ونصه بيقول كده. الإملاء ملغي في النماذج من ١٣ لـ ١٧ (قرار المعلم ٢٨ ديسمبر)
+  const hasDictation = m => questionsOf(m).some(q => q.type === "dictation" && !q.cancelled);
   // نص القطعة/الأبيات اللي قبل السؤال في نفس القسم (للمعلم الآلي في مناقشة التصحيح)
   function passageOf(m, n){
     for (const s of m.sections) {
       const i = s.blocks.findIndex(b => b.k === "q" && b.n === n);
       if (i < 0) continue;
-      return s.blocks.slice(0, i).filter(b => b.k !== "q").map(b => b.t).join("\n");
+      return s.blocks.slice(0, i).filter(b => b.k !== "q").map(b => stemText(b.t)).join("\n");
     }
     return "";
   }
@@ -71,7 +72,7 @@
     try { d = await api("list"); } catch (e) { return fail(e.message, "home"); }
     document.getElementById("glist").innerHTML = `
       <div class="hero enter"><div class="unit">الصف الثالث الإعدادي · الفصل الدراسي الأول</div><h1>امتحانات النماذج الاسترشادية</h1></div>
-      <p class="note g-intro">اثنا عشر نموذجًا استرشاديًا في اللغة العربية. ${gg("تحلّ كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لك أخطاءك، ويبقى التصحيح محفوظًا هنا ترجع إليه متى شئت.", "تحلّين كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لكِ أخطاءكِ، ويبقى التصحيح محفوظًا هنا ترجعين إليه متى شئتِ.")}</p>
+      <p class="note g-intro">سبعة عشر نموذجًا استرشاديًا في اللغة العربية. ${gg("تحلّ كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لك أخطاءك، ويبقى التصحيح محفوظًا هنا ترجع إليه متى شئت.", "تحلّين كل نموذج مرة واحدة في ساعتين ونصف، ثم يصحّحه المعلم الآلي ويبيّن لكِ أخطاءكِ، ويبقى التصحيح محفوظًا هنا ترجعين إليه متى شئتِ.")}</p>
       <a class="btn ghost g-pdf" href="guidance/guidance-models.pdf" download="النماذج الاسترشادية - بيان.pdf">${gg("نزّل النماذج (PDF)", "نزّلي النماذج (PDF)")}<small>${gg("الأسئلة فقط، لتحلّها على الورق إن أردت", "الأسئلة فقط، لتحلّيها على الورق إن أردتِ")}</small></a>
       ${d.models.map((x, i) => {
         const st = statusLine(x, d.limitSeconds);
@@ -92,11 +93,11 @@
         <h2 class="title">${esc(m.title)}</h2>
         <ul>
           <li>${gg("استعدّ جيدًا، ولا تبدأ الامتحان إلا وأنت مستعد له.", "استعدّي جيدًا، ولا تبدئي الامتحان إلا وأنتِ مستعدة له.")}</li>
-          <li>مدة الامتحان <b>ساعتان ونصف</b>، منها عشرون دقيقة للإملاء، وسيظهر لك عدّاد بالوقت المتبقي.</li>
+          <li>مدة الامتحان <b>ساعتان ونصف</b>${hasDictation(m) ? "، منها عشرون دقيقة للإملاء" : ""}، وسيظهر لك عدّاد بالوقت المتبقي.</li>
           <li><b>هذه فرصة واحدة:</b> ${gg("لن تستطيع", "لن تستطيعي")} حلّ هذا النموذج مرة أخرى، ولن يصحّحه المعلم الآلي مرة ثانية.</li>
           <li>${gg("إذا خرجت من الصفحة قبل التسليم يتوقف الوقت، وتُحفظ إجاباتك، وتكمل من حيث توقفت.", "إذا خرجتِ من الصفحة قبل التسليم يتوقف الوقت، وتُحفظ إجاباتكِ، وتكملين من حيث توقفتِ.")}</li>
           <li><b>${gg("بعد التسليم لن تستطيع الرجوع إلى الامتحان.", "بعد التسليم لن تستطيعي الرجوع إلى الامتحان.")}</b></li>
-          <li>سؤال الإملاء تسجيل صوتي، ${gg("فاستعدّ", "فاستعدّي")} بسماعة أو مكان هادئ.</li>
+          <li>${hasDictation(m) ? `سؤال الإملاء تسجيل صوتي، ${gg("فاستعدّ", "فاستعدّي")} بسماعة أو مكان هادئ.` : "سؤال الإملاء مُلغى في هذا النموذج، ودرجته محسوبة كاملة."}</li>
           <li>يُفضَّل ${gg("أن تجيب", "أن تجيبي")} عن الامتحان على <b>جهاز حاسوب</b> لا على الهاتف، فالكتابة عليه أسهل والأسئلة أوضح.</li>
         </ul>
         <div class="actions"><button class="btn" type="button" id="gstart">${gg("ابدأ الامتحان", "ابدئي الامتحان")}</button><a class="btn ghost" href="#">ليس الآن</a></div>
@@ -118,9 +119,9 @@
   function blockHTML(b){
     if (b.k === "verse") {
       const [a, c] = b.t.split("✦").map(s => s.trim());
-      return `<div class="g-verse">${c ? `<span>${esc(a)}</span><span>${esc(c)}</span>` : `<span>${esc(a)}</span>`}</div>`;
+      return `<div class="g-verse">${c ? `<span>${stem(a)}</span><span>${stem(c)}</span>` : `<span>${stem(a)}</span>`}</div>`;
     }
-    if (b.k === "text") return b.t.length > 140 ? `<div class="card g-passage"><div class="ptext">${esc(b.t)}</div></div>` : `<p class="g-tx">${esc(b.t)}</p>`;
+    if (b.k === "text") return b.t.length > 140 ? `<div class="card g-passage"><div class="ptext">${stem(b.t)}</div></div>` : `<p class="g-tx">${stem(b.t)}</p>`;
     return "";
   }
   /* القطعة قدام الطالب طول ما بيحل أسئلتها (طلب المعلم ١٩ ديسمبر).
@@ -128,11 +129,12 @@
      القطعة بتتحط في لوحة ثابتة: على الحاسوب جنب الأسئلة، وعلى الموبايل فوقها (وتتصغّر بزرار). اللوحة بتمشي مع أسئلتها بس. */
   const PINNED = new Set(["reading", "nusus", "nahw"]);
   // في النحو القطعة بتظهر عند الأسئلة اللي عليها بس، والأسئلة المستقلة (اللي ليها جملتها) من غيرها.
-  // اتحددت بقراءة أسئلة النحو في الـ١٢ نموذج (١٩ ديسمبر): السؤال على القطعة لو بيطلب منها أو بيسأل عن كلمة أو جملة منها.
-  // أسئلة القطعة دايمًا الأول (النموذجين ٥ و١١ اترتبوا كده في scripts/guidance-build.mjs).
+  // اتحددت بقراءة أسئلة النحو في كل نموذج (١٩ ديسمبر، والنماذج من ١٣ لـ ١٧ يوم ٢٨): السؤال على القطعة لو بيطلب منها أو بيسأل عن كلمة أو جملة منها.
+  // أسئلة القطعة دايمًا الأول (النماذج ٥ و١١ و١٣ اترتبت كده في scripts/guidance-build.mjs).
   const NAHW_ON_TEXT = {
     1: [19, 20, 21, 22], 2: [19, 20], 3: [19, 20, 21, 22, 23], 4: [19, 20, 21], 5: [19, 20, 21, 22], 6: [19, 20, 21, 22],
     7: [19, 20, 21, 22, 23, 24], 8: [19, 20, 21, 22], 9: [19, 20], 10: [19, 20, 21, 22], 11: [19, 20, 21, 22], 12: [19, 20, 21, 22, 23],
+    13: [19, 20, 21, 22], 14: [19, 20, 21, 22], 15: [19, 20, 21], 16: [19, 20, 21, 22], 17: [19, 20, 21, 22],
   };
   // أسئلة الوحدة متقسمة مجموعات متتالية: اللي على القطعة (pin) واللي مستقلة. السطر القصير بيروح مع السؤال اللي بعده.
   function runsOf(m, s, qs){
@@ -165,7 +167,7 @@
   }
   function paneHTML(pre){
     const title = pre[0].k === "text" && pre[0].t.length <= 140 ? pre[0] : null;
-    const body = (title ? pre.slice(1) : pre).map(b => b.k === "verse" ? blockHTML(b) : b.t.length > 140 ? `<div class="ptext">${esc(b.t)}</div>` : `<p class="g-tx">${esc(b.t)}</p>`).join("");
+    const body = (title ? pre.slice(1) : pre).map(b => b.k === "verse" ? blockHTML(b) : b.t.length > 140 ? `<div class="ptext">${stem(b.t)}</div>` : `<p class="g-tx">${stem(b.t)}</p>`).join("");
     return `<aside class="card g-pane"><div class="g-pane-head"><b>${esc(title ? title.t : "النص")}</b><button class="g-pane-tog" type="button" aria-expanded="true">إخفاء النص</button></div><div class="g-pane-body">${body}</div></aside>`;
   }
   function sectionHTML(m, s, qHTML){
@@ -192,6 +194,7 @@
     return `<div class="stem"><span class="xlabel">(${ar(q.n)})</span> ${stem(q.prompt)} <span class="g-marks">${marksWord(q.marks)}</span></div>`;
   }
   function qInput(q, a){
+    if (q.cancelled) return "";
     if (q.type === "mcq") return `<div class="opts">${q.options.map(o => `<button type="button" class="opt ${a === o.l ? "sel" : ""}" data-q="${q.n}" data-l="${o.l}" aria-pressed="${a === o.l}"><span class="n">${esc(o.l)}</span><span class="t">${esc(o.t)}</span></button>`).join("")}</div>`;
     if (q.type === "handwriting") return `<p class="note g-hw">${gg("اكتب", "اكتبي")} ما سبق على ورقة بخط ${q.n === 25 ? "النسخ" : "الرقعة"} ${gg("لتتدرب عليه", "لتتدربي عليه")}. سؤال الخط يأخذ الدرجة كاملة.</p>`;
     if (q.type === "dictation") return `<p class="note">${gg("استمع إلى التسجيل، ثم اكتب ما يُملى عليك. يمكنك تشغيله وإيقافه وإعادته كما تشاء.", "استمعي إلى التسجيل، ثم اكتبي ما يُملى عليكِ. يمكنكِ تشغيله وإيقافه وإعادته كما تشائين.")}</p>
@@ -302,7 +305,7 @@
     else if (act === "do-submit") submit(e.target);
   }
   function askSubmit(){
-    const qs = questionsOf(cur.m).filter(q => q.type !== "handwriting");
+    const qs = questionsOf(cur.m).filter(q => q.type !== "handwriting" && !q.cancelled);
     const empty = qs.filter(q => !String(cur.answers[q.n] || "").trim()).map(q => q.n);
     document.getElementById("gsubmit").innerHTML = `<h3 class="g-h3">${gg("هل تريد تسليم الامتحان الآن؟", "هل تريدين تسليم الامتحان الآن؟")}</h3>
       ${empty.length ? `<p class="body">${gg("لم تُجب عن", "لم تُجيبي عن")} ${empty.length === 1 ? "سؤال واحد" : empty.length === 2 ? "سؤالين" : ar(empty.length) + " أسئلة"}: ${empty.map(n => `<a href="#" data-go="${n}">(${ar(n)})</a>`).join(" ")}</p>` : `<p class="body">أجبت عن كل الأسئلة.</p>`}
@@ -360,12 +363,13 @@
   const VERDICT = { correct: ["إجابة صحيحة", "good"], partial: ["نصف الدرجة", "half"], wrong: ["إجابة خاطئة", "bad"], blank: [gg("لم تُجب", "لم تُجيبي"), "bad"], full: ["الدرجة كاملة", "good"] };
   function verdictChip(r){
     let [t, c] = VERDICT[r.verdict] || ["", ""];
-    if (r.type === "dictation" && r.verdict !== "blank") { t = r.deducted ? `خُصم ${marksWord(r.deducted)}` : "لم يُخصم شيء"; c = r.deducted ? (r.score ? "half" : "bad") : "good"; }
+    if (r.type === "dictation" && r.verdict !== "blank" && r.verdict !== "full") { t = r.deducted ? `خُصم ${marksWord(r.deducted)}` : "لم يُخصم شيء"; c = r.deducted ? (r.score ? "half" : "bad") : "good"; }
     return `<span class="g-verdict ${c}">${t} · ${num(r.score)} من ${num(r.marks)}</span>`;
   }
   function resultQ(m, q, r){
     let body = "";
-    if (q.type === "mcq") {
+    if (q.cancelled) body = ""; // نص السؤال نفسه بيقول إنه ملغي ودرجته كاملة
+    else if (q.type === "mcq") {
       body = `<div class="opts g-ropts">${q.options.map(o => {
         const mine = r.answer === o.l, right = o.l === r.correct;
         return `<div class="opt ${right ? "right" : mine ? "wrong" : "dim"}"><span class="n">${esc(o.l)}</span><span class="t">${esc(o.t)}</span>${mine ? `<span class="g-mine">إجابتك</span>` : ""}</div>`;
@@ -385,7 +389,7 @@
     }
     const fb = r.feedback && q.type !== "mcq" ? `<div class="fb ${r.verdict === "correct" || r.verdict === "full" ? "good" : r.verdict === "partial" ? "half" : "bad"}"><b class="h">ملاحظة المعلم الآلي</b>${T.fmt(r.feedback)}</div>` : "";
     const key = q.type === "open" && r.key ? `<div class="explain"><span class="lbl">الإجابة النموذجية</span>${esc(r.key)}</div>` : q.type === "mcq" && r.verdict !== "correct" && r.key ? `<div class="explain"><span class="lbl">الإجابة الصحيحة</span>${esc(r.key)}</div>` : "";
-    const talk = q.type === "open" || q.type === "mcq" || q.type === "dictation" ? tutorBox(m, q, r) : "";
+    const talk = !q.cancelled && ["open", "mcq", "dictation"].includes(q.type) ? tutorBox(m, q, r) : "";
     return `<div class="card g-q g-r" id="q${q.n}">${qHead(q)}${verdictChip(r)}${body}${fb}${key}${talk}</div>`;
   }
   function result(n, d){

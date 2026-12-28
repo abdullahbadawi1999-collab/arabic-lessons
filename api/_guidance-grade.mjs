@@ -1,6 +1,7 @@
 // تصحيح «النماذج الاسترشادية» (البند ١١، قرارات المعلم ١٨ ديسمبر). الملف بيبدأ بـ _ عشان Vercel ميعملوش دالة لوحده.
 // - الكود بيصحح لوحده: الاختيار من متعدد (بحرف نموذج الإجابة)، والتعبير والخط (الدرجة كاملة + تنبيه ثابت).
 // - المعلم الآلي (Opus 5.5، تفكير high) بيصحح الأسئلة المقالية ويطلّع كلمات الإملاء الغلط، والكود هو اللي بيحسب الدرجات من أحكامه.
+// - السؤال الملغي (cancelled في guidance.json: إملاء النماذج من ١٣ لـ ١٧ وخط ١٦ و١٧، ٢٨ ديسمبر) درجته كاملة لكل طالب.
 // نموذج الإجابة ونص الإملاء في جدول guidance_keys (بيترفعوا من «إدارة منصة بيان»)، مش في الريبو لأنه مفتوح على GitHub.
 import Anthropic from "@anthropic-ai/sdk";
 import { waitUntil } from "@vercel/functions";
@@ -110,6 +111,7 @@ const SCHEMA = {
 
 const blankText = s => !String(s ?? "").replace(/[\s.…،,؟?!ـ-]/g, "");
 const clip = (s, n) => String(s ?? "").slice(0, n);
+const lined = s => s.replace(/<u>(.*?)<\/u>/g, "$1 (تحتها خط)");
 
 // نص الامتحان اللي المعلم الآلي محتاجه: القطع والأبيات والأسئلة المقالية في القراءة والنصوص والنحو
 function examText(m, key){
@@ -118,8 +120,8 @@ function examText(m, key){
     if (!["reading", "nusus", "nahw"].includes(s.id)) continue;
     out.push(`## ${s.title}`);
     for (const b of s.blocks) {
-      if (b.k === "text" || b.k === "verse") out.push(b.t);
-      else if (b.type === "open") out.push(`(سؤال ${ar(b.n)}) ${b.prompt.replace(/<u>(.*?)<\/u>/g, "$1 (تحتها خط)")}\n[نموذج الإجابة: ${key.questions[b.n]?.answer || "—"}]`);
+      if (b.k === "text" || b.k === "verse") out.push(lined(b.t));
+      else if (b.type === "open") out.push(`(سؤال ${ar(b.n)}) ${lined(b.prompt)}\n[نموذج الإجابة: ${key.questions[b.n]?.answer || "—"}]`);
     }
   }
   return out.join("\n");
@@ -133,7 +135,7 @@ export function buildResult({ m, key, answers, usedSeconds, ai, fem = false }){
   for (const q of qs) {
     const ans = answers[q.n];
     const row = { n: q.n, section: q.section, type: q.type, marks: q.marks, answer: typeof ans === "string" ? clip(ans, 6000) : "" };
-    if (q.type === "essay" || q.type === "handwriting") {
+    if (q.type === "essay" || q.type === "handwriting" || q.cancelled) {
       row.verdict = "full"; row.score = q.marks;
     } else if (q.type === "mcq") {
       const k = key.questions[q.n] || {};
@@ -194,7 +196,7 @@ export function buildResult({ m, key, answers, usedSeconds, ai, fem = false }){
 export async function askGrader({ m, key, answers, student }){
   const qs = questionsOf(m);
   const open = qs.filter(q => q.type === "open" && !blankText(answers[q.n]));
-  const dict = qs.find(q => q.type === "dictation");
+  const dict = qs.find(q => q.type === "dictation" && !q.cancelled);
   const dictAns = dict ? answers[dict.n] : "";
   if (!open.length && blankText(dictAns)) return { ai: null, usage: null, model: null };
 
@@ -204,24 +206,24 @@ export async function askGrader({ m, key, answers, student }){
 ${examText(m, key)}
 </exam>
 
-<dictation_text words="${key.dictation?.words || 0}">
+${dict ? `<dictation_text words="${key.dictation?.words || 0}">
 ${key.dictation?.text || ""}
-</dictation_text>`;
+</dictation_text>` : `سؤال الإملاء (رقم ٢٧) ملغي في النموذج ده ودرجته محسوبة كاملة، فمفيش نص إملاء ولا كتابة للطالب: رجّع dictation فاضي (wrong_words وnotes قايمتين فاضيين، وfeedback نص فاضي)، ومتجيبش سيرة الإملاء في الملاحظات ولا في الملخص.`}`;
   const lines = open.map(q => `(سؤال ${ar(q.n)}) ${clip(answers[q.n], 3000)}`);
   // الطالب: اسمه ونوعه (طلب المعلم ٢٠ ديسمبر). بيتحط هنا مش في التعليمات الثابتة، عشان الـ cache يفضل واحد لكل الطلاب
   const fname = firstName(student?.name), fem = isFem(student?.cls, student?.name);
   const who = !fname ? "" : fem
     ? `<student>\nاللي حلّت الامتحان طالبة اسمها «${fname}». هي بنت، فاكتب كل الملاحظات (feedback) والملخص بصيغة المؤنث (إنتِ، كتبتي، ركّزي، خلّي بالك، ذاكري…). وابدأ الملخص باسمها: «يا ${fname}، …».\n</student>\n\n`
     : `<student>\nاللي حلّ الامتحان طالب اسمه «${fname}». هو ولد، فاكتب الملاحظات والملخص بصيغة المذكر. وابدأ الملخص باسمه: «يا ${fname}، …».\n</student>\n\n`;
-  const user = `${who}صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"}) وسؤال الإملاء، وفي الآخر اكتب الملخص (summary) من ٢ لـ ٤ سطور.
+  const user = `${who}صحّح الأسئلة المقالية دي (${open.map(q => ar(q.n)).join("، ") || "مفيش"})${dict ? " وسؤال الإملاء" : ""}، وفي الآخر اكتب الملخص (summary) من ٢ لـ ٤ سطور.
 
 <student_answers>
 ${lines.join("\n") || "(مفيش إجابات مقالية)"}
-</student_answers>
+</student_answers>${dict ? `
 
 <student_dictation>
 ${blankText(dictAns) ? "(فاضي)" : clip(dictAns, 4000)}
-</student_dictation>`;
+</student_dictation>` : ""}`;
 
   const client = new Anthropic();
   const msg = await client.beta.messages.stream({

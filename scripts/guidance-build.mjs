@@ -3,7 +3,8 @@
 // بيطلّع ملفين:
 // - lessons/guidance.json (في الريبو): الأسئلة والقطع ونوع كل سؤال ودرجته. من غير أي إجابة ولا نص إملاء.
 // - ملف المفاتيح (بره الريبو، لأن الريبو مفتوح على GitHub): نموذج الإجابة ونص الإملاء. بيترفع مرة واحدة من «إدارة منصة بيان».
-// «ما تحته خط»: الكلمة بتتكتب في النص المستخرج <u>كده</u>، والموقع والـPDF بيعرضوها بخط تحتها.
+// «ما تحته خط»: الكلمة بتتكتب في النص المستخرج <u>كده</u> (في السؤال أو في القطعة)، والموقع والـPDF بيعرضوها بخط تحتها.
+// السؤال الملغي (cancelled: true): مبيتحلش ودرجته كاملة لكل طالب، والكلام اللي الطالب بيشوفه مكتوب في prompt (NO_DICTATION وNO_KHATT تحت).
 // النص المستخرج: كل فقرة في سطر، والجداول «| خانة | خانة |» بين [جدول] و[/جدول].
 import fs from "node:fs";
 import path from "node:path";
@@ -21,12 +22,12 @@ const LETTERS = ["أ", "ب", "ج", "د"];
 const letterOf = s => (s === "جـ" ? "ج" : s);
 
 const lines = fs.readFileSync(SRC, "utf8").replace(/\r/g, "").split("\n");
-const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
+const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر"];
 
 // حدود كل نموذج: من «النموذج الاسترشادي …» لحد «نموذج إجابة …»، والمفتاح من بعدها لحد النموذج اللي بعده
 const starts = [];
 lines.forEach((l, i) => { if (/^النموذج الاسترشادي /.test(l)) starts.push(i); });
-if (starts.length !== 12) throw new Error("expected 12 models, found " + starts.length);
+if (starts.length !== ORD.length) throw new Error(`expected ${ORD.length} models, found ${starts.length}`);
 
 const SECTION_RE = /^(أولًا|أولاً|ثانيًا|ثانياً|ثالثًا|ثالثاً|رابعًا|رابعاً|خامسًا|خامساً)\s*[:：]?\s*(.*)$/;
 const SECTION_IDS = ["essay", "reading", "nusus", "nahw", "khatt"];
@@ -47,7 +48,10 @@ function splitOptions(l){
 
 // درجات الأسئلة (قرار ١٨ ديسمبر): الاختيار ١، والمقالي في النصوص والنحو ٢، والمقالي في القراءة: س٤ وس١٠ وس٩ = ١، وس٥ وس٦ = ٢
 const READ_OPEN = { 4: 1, 5: 2, 6: 2, 9: 1, 10: 1 };
-function marksOf(n, type){
+// نموذج ١٣: أسئلة النحو الستة كلها مقالية، فالإعراب ونوع المشتق بدرجة (زي ما هما في النماذج اللي بيبقوا فيها اختيار) عشان المجموع يفضل ٤٠
+const MARKS_FIX = { 13: { 19: 1, 21: 1 } };
+function marksOf(m, n, type){
+  if (MARKS_FIX[m]?.[n]) return MARKS_FIX[m][n];
   if (n === 1) return 2;
   if (n === 2) return 5;
   if (n === 25 || n === 26) return 0.5;
@@ -58,7 +62,11 @@ function marksOf(n, type){
 }
 // ترتيب أسئلة النحو (طلب المعلم ١٩ ديسمبر): الأسئلة اللي على قطعة النحو الأول، وبعدها الأسئلة المستقلة.
 // الأرقام القديمة بالترتيب الجديد، والأسئلة بتتعاد أرقامها من ١٩ (ومعاها نموذج إجابتها). في الباقي الترتيب كده أصلًا.
-const NAHW_ORDER = { 5: [19, 20, 23, 24, 21, 22], 11: [19, 20, 21, 23, 22, 24] };
+const NAHW_ORDER = { 5: [19, 20, 23, 24, 21, 22], 11: [19, 20, 21, 23, 22, 24], 13: [19, 20, 21, 23, 22, 24] };
+// قرار المعلم ٢٨ ديسمبر: الإملاء ملغي في النماذج من ١٣ لـ ١٧، والطالب بياخد درجته كاملة دايمًا (من غير نص ولا تسجيل).
+const NO_DICTATION = new Set([13, 14, 15, 16, 17]);
+// نص الخط مش موجود في ملف المعلم للنموذجين دول، فدرجته كاملة. لو المعلم بعت الجملة: تتكتب في النص المستخرج ويتشال الرقم من هنا.
+const NO_KHATT = new Set([16, 17]);
 const sectionOfQ = n => (n <= 2 ? "essay" : n <= 10 ? "reading" : n <= 18 ? "nusus" : n <= 24 ? "nahw" : "khatt");
 
 const models = [], keys = {}, problems = [];
@@ -114,9 +122,12 @@ starts.forEach((s, mi) => {
     kh.blocks = [];
     if (instr) kh.blocks.push({ k: "text", t: clean(instr.replace(/^.*?(?=اكتب)/, "")) });
     verse.forEach(v => kh.blocks.push({ k: "verse", t: clean(v) }));
-    kh.blocks.push({ k: "q", n: 25, prompt: "خط النسخ", options: [] });
-    kh.blocks.push({ k: "q", n: 26, prompt: "خط الرقعة", options: [] });
-    kh.blocks.push({ k: "q", n: 27, prompt: "اكتب ما يُملى عليك.", options: [] }); // من غير عنوان بعده (طلب المعلم ١٨ ديسمبر)
+    if (!verse.length && !NO_KHATT.has(m)) problems.push(`نموذج ${m}: مفيش نص للخط`);
+    const add = (n, prompt, off) => kh.blocks.push({ k: "q", n, prompt: off || prompt, options: [], ...(off ? { cancelled: true } : {}) });
+    const noKhatt = t => NO_KHATT.has(m) && `${t}: نصّ السؤال غير متاح في هذا النموذج، ودرجته محسوبة كاملة.`;
+    add(25, "خط النسخ", noKhatt("خط النسخ"));
+    add(26, "خط الرقعة", noKhatt("خط الرقعة"));
+    add(27, "اكتب ما يُملى عليك.", NO_DICTATION.has(m) && "أُلغي سؤال الإملاء في هذا النموذج، ودرجته محسوبة كاملة."); // من غير عنوان بعده (طلب المعلم ١٨ ديسمبر)
     delete kh.raw;
   }
 
@@ -126,7 +137,7 @@ starts.forEach((s, mi) => {
       if (b.k === "text" && /✦/.test(b.t)) b.k = "verse";
       if (b.k !== "q") continue;
       b.type = b.n <= 2 ? "essay" : b.n === 25 || b.n === 26 ? "handwriting" : b.n === 27 ? "dictation" : b.options.length >= 3 ? "mcq" : "open";
-      b.marks = marksOf(b.n, b.type);
+      b.marks = marksOf(m, b.n, b.type);
       if (b.type !== "mcq") delete b.options;
     }
   }
@@ -165,7 +176,7 @@ starts.forEach((s, mi) => {
   }
   dText = clean(dText);
   const dWords = dText.split(/\s+/).filter(w => /[\u0621-\u064A]/.test(w)).length;
-  if (!dText) problems.push(`نموذج ${m}: مفيش نص إملاء`);
+  if (!dText && !NO_DICTATION.has(m)) problems.push(`نموذج ${m}: مفيش نص إملاء`);
 
   // التأكد من كل نموذج
   const qs = sections.flatMap(x => x.blocks.filter(b => b.k === "q"));
@@ -176,7 +187,8 @@ starts.forEach((s, mi) => {
   if (total !== 40) problems.push(`نموذج ${m}: المجموع ${total}`);
   for (const b of qs) if (sectionOfQ(b.n) !== sections.find(x => x.blocks.includes(b)).id) problems.push(`نموذج ${m}: السؤال ${b.n} في قسم غلط`);
 
-  const key = { title: `النموذج الاسترشادي ${ORD[mi]}`, questions: {}, dictation: { title: dTitle, text: dText, words: dWords } };
+  const key = { title: `النموذج الاسترشادي ${ORD[mi]}`, questions: {} };
+  if (!NO_DICTATION.has(m)) key.dictation = { title: dTitle, text: dText, words: dWords };
   for (const b of qs) {
     if (b.type === "essay" || b.type === "handwriting" || b.type === "dictation") continue;
     const a = answers[b.n];
@@ -232,6 +244,7 @@ fs.writeFileSync(KEYS_OUT, JSON.stringify({ kind: "bayan-guidance-keys", version
 for (const mm of models) {
   const qs = mm.sections.flatMap(x => x.blocks.filter(b => b.k === "q"));
   const t = qs.map(b => (b.type === "mcq" ? "M" : b.type === "open" ? "O" : b.type[0])).join("");
-  console.log(`نموذج ${ar(mm.n)}: ${t} · إملاء ${ar(keys[mm.n].dictation.words)} كلمة${keys[mm.n].dictation.title ? " · «" + keys[mm.n].dictation.title + "»" : ""}`);
+  const d = keys[mm.n].dictation;
+  console.log(`نموذج ${ar(mm.n)}: ${t} · ${d ? `إملاء ${ar(d.words)} كلمة${d.title ? " · «" + d.title + "»" : ""}` : "الإملاء ملغي"}`);
 }
 console.log(problems.length ? "\n" + problems.join("\n") : "\nمفيش مشاكل");

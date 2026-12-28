@@ -30,7 +30,7 @@ export async function guidanceTab({ sql, q, flash, bad }){
     <h1>النماذج الاسترشادية</h1>
     <p class="note">البند ١٢ عند الطلاب. كل طالب بيحل النموذج مرة واحدة، والمعلم الآلي بيصححه بتفكير high. التكلفة بالجنيه تقريبًا (الدولار بـ ${AR(EGP)}).</p>
     <div class="cards">
-      <div class="card"><b>${AR(have.size)} من ١٢</b><span>نماذج إجابتها اترفعت</span></div>
+      <div class="card"><b>${AR(have.size)} من ${AR(guidanceData().models.length)}</b><span>نماذج إجابتها اترفعت</span></div>
       <div class="card"><b>${AR(rows.filter(r => r.status === "started").length)}</b><span>بيحلوا دلوقتي</span></div>
       <div class="card"><b>${AR(graded.length)}</b><span>اتصححوا (من غير التجربة)</span></div>
       <div class="card"><b>${graded.length ? num(avg) : "—"}</b><span>متوسط الدرجة من ٤٠</span></div>
@@ -39,7 +39,7 @@ export async function guidanceTab({ sql, q, flash, bad }){
 
     <h2>نماذج الإجابة ونصوص الإملاء</h2>
     <div class="panel">
-      ${missing.length ? `<p class="flash bad" style="margin-top:0">لسه ناقص: ${missing.map(n => "النموذج " + AR(n)).join("، ")}. النموذج اللي من غير إجابة بيظهر للطالب «سيُتاح قريبًا».</p>` : `<p class="flash" style="margin-top:0">الـ١٢ نموذج إجابتهم مرفوعة. آخر رفع: ${esc(when(keys.reduce((a, k) => (k.updated_at > a ? k.updated_at : a), keys[0].updated_at)))}</p>`}
+      ${missing.length ? `<p class="flash bad" style="margin-top:0">لسه ناقص: ${missing.map(n => "النموذج " + AR(n)).join("، ")}. النموذج اللي من غير إجابة بيظهر للطالب «سيُتاح قريبًا».</p>` : `<p class="flash" style="margin-top:0">الـ${AR(guidanceData().models.length)} نموذج إجابتهم مرفوعة. آخر رفع: ${esc(when(keys.reduce((a, k) => (k.updated_at > a ? k.updated_at : a), keys[0].updated_at)))}</p>`}
       <form method="post" action="/api/admin" id="keysForm">
         <input type="hidden" name="action" value="guidance_keys">
         <label for="keysFile">ملف «مفاتيح النماذج (للرفع).json» (في فولدر «النماذج الاسترشادية» على اللابتوب)</label>
@@ -99,7 +99,8 @@ export async function guidanceOneTab({ sql, q, flash, bad }){
   const qHtml = q2 => {
     const r = byN.get(q2.n) || {};
     let ans = "";
-    if (q2.type === "mcq") ans = `<p><b>اختار:</b> ${esc(r.answer || "—")}${r.answer ? ` (${esc(q2.options.find(o => o.l === r.answer)?.t || "")})` : ""} · <b>الصح:</b> ${esc(r.key || r.correct || "")}</p>`;
+    if (q2.cancelled) ans = ""; // ملغي ودرجته كاملة، فمفيش إجابة تتعرض
+    else if (q2.type === "mcq") ans = `<p><b>اختار:</b> ${esc(r.answer || "—")}${r.answer ? ` (${esc(q2.options.find(o => o.l === r.answer)?.t || "")})` : ""} · <b>الصح:</b> ${esc(r.key || r.correct || "")}</p>`;
     else if (q2.type === "dictation") ans = `<div class="msg me"><span>كتابة الطالب</span>${esc(r.answer || "—").replace(/\n/g, "<br>")}</div><div class="msg bot"><span>نص الإملاء (${AR(r.words || 0)} كلمة)</span>${esc(r.key || "")}</div>
       <p><b>كلمات غلط (${AR((r.wrong || []).length)}):</b> ${(r.wrong || []).map(w => `${esc(w.written || "(ناقصة)")} ← ${esc(w.expected)}`).join("، ") || "مفيش"}</p>
       <p><b>تنبيهات:</b> ${(r.notes || []).map(w => `${esc(w.written)} ← ${esc(w.expected)}`).join("، ") || "مفيش"}</p>`;
@@ -126,8 +127,10 @@ function checkKeys(data){
     if (!k) { problems.push(`النموذج ${AR(m.n)} مش في الملف`); continue; }
     const miss = questionsOf(m).filter(q => (q.type === "mcq" && !k.questions?.[q.n]?.choice) || (q.type === "open" && !k.questions?.[q.n]?.answer)).map(q => AR(q.n));
     if (miss.length) problems.push(`النموذج ${AR(m.n)}: ناقص إجابة ${miss.join("، ")}`);
-    if (!k.dictation?.text || !(k.dictation.words > 0)) problems.push(`النموذج ${AR(m.n)}: مفيش نص إملاء`);
-    if (!miss.length && k.dictation?.text && k.dictation.words > 0) ok[m.n] = { title: k.title, questions: k.questions, dictation: { title: k.dictation.title || "", text: k.dictation.text, words: k.dictation.words } };
+    // الإملاء الملغي (النماذج من ١٣ لـ ١٧) ملوش نص
+    const needs = questionsOf(m).some(q => q.type === "dictation" && !q.cancelled), has = !!k.dictation?.text && k.dictation.words > 0;
+    if (needs && !has) problems.push(`النموذج ${AR(m.n)}: مفيش نص إملاء`);
+    if (!miss.length && (has || !needs)) ok[m.n] = { title: k.title, questions: k.questions, ...(needs ? { dictation: { title: k.dictation.title || "", text: k.dictation.text, words: k.dictation.words } } : {}) };
   }
   return { ok, problems };
 }
@@ -146,7 +149,7 @@ export async function guidanceAction(action, { sql, f }){
   }
   const sid = Number(f("sid")), n = Number(f("m"));
   const to = `/api/admin?tab=guidance_one&sid=${sid}&m=${n}`;
-  if (!Number.isInteger(sid) || !(n >= 1 && n <= 12)) return { to: "/api/admin?tab=guidance", flash: "مش لاقي الحل ده.", bad: true };
+  if (!Number.isInteger(sid) || !modelOf(n)) return { to: "/api/admin?tab=guidance", flash: "مش لاقي الحل ده.", bad: true };
   if (action === "guidance_regrade") {
     const [g] = await sql`UPDATE guidance_attempts SET status = 'grading', grading_started_at = now(), grade_tries = grade_tries + 1, error = NULL
       WHERE student_id = ${sid} AND model = ${n} AND status IN ('failed', 'grading') RETURNING model`;

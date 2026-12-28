@@ -642,7 +642,7 @@ a.grp{color:inherit;text-decoration:none}
 .g-q{margin-top:12px}
 .card.g-q + .card.g-q{margin-top:12px}
 .g-q .stem{font-size:17px;line-height:1.8}
-.g-q .stem u{text-decoration-thickness:2px;text-underline-offset:6px;text-decoration-skip-ink:none}
+.g-q .stem u,.g-tx u,.g-verse u,.ptext u{text-decoration-thickness:2px;text-underline-offset:6px;text-decoration-skip-ink:none}
 .g-marks{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 9px;vertical-align:2px}
 .g-q .opts{margin-top:12px}
 .g-q .opt .t{font-size:18px}

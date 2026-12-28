@@ -13,15 +13,18 @@ const G = JSON.parse(fs.readFileSync(path.join(ROOT, "lessons", "guidance.json")
 const AR = "٠١٢٣٤٥٦٧٨٩", ar = n => String(n).replace(/\d/g, d => AR[d]);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const marks = m => (m === 0.5 ? "نصف درجة" : m === 1 ? "درجة" : m === 2 ? "درجتان" : ar(m) + " درجات");
+// <u>…</u> = «ما تحته خط» (في السؤال أو في القطعة)
+const rich = s => esc(s).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>");
 
 const lines = (n, h = 34) => `<div class="lines" style="height:${n * h}px"></div>`;
 function block(b){
-  if (b.k === "text") return `<p class="tx">${esc(b.t)}</p>`;
+  if (b.k === "text") return `<p class="tx">${rich(b.t)}</p>`;
   if (b.k === "verse") {
     const [a, c] = b.t.split("✦").map(s => s.trim());
-    return c ? `<div class="verse"><span>${esc(a)}</span><span>${esc(c)}</span></div>` : `<div class="verse one"><span>${esc(a)}</span></div>`;
+    return c ? `<div class="verse"><span>${rich(a)}</span><span>${rich(c)}</span></div>` : `<div class="verse one"><span>${rich(a)}</span></div>`;
   }
-  const head = `<div class="qh"><b class="qn">(${ar(b.n)})</b> <span>${esc(b.prompt).replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, "<u>$1</u>").replace(/\n/g, "<br>")}</span> <em>[${marks(b.marks)}]</em></div>`;
+  const head = `<div class="qh"><b class="qn">(${ar(b.n)})</b> <span>${rich(b.prompt).replace(/\n/g, "<br>")}</span> <em>[${marks(b.marks)}]</em></div>`;
+  if (b.cancelled) return `<div class="q">${head}</div>`; // ملغي ودرجته كاملة: من غير سطور للكتابة
   if (b.type === "mcq") return `<div class="q">${head}<ol class="opts">${b.options.map(o => `<li><b>${o.l})</b> ${esc(o.t)}</li>`).join("")}</ol></div>`;
   if (b.type === "essay") return `<div class="q">${head}${lines(b.n === 1 ? 6 : 20)}</div>`;
   if (b.type === "handwriting") return `<div class="q">${head}${lines(2, 44)}</div>`;
@@ -29,9 +32,10 @@ function block(b){
   return `<div class="q">${head}${lines(b.marks >= 2 ? 3 : 2)}</div>`;
 }
 
+const hasDictation = m => m.sections.some(s => s.blocks.some(b => b.type === "dictation" && !b.cancelled));
 const body = G.models.map(m => `
 <section class="model">
-  <header><h1>${esc(m.title)}</h1><div class="meta">اللغة العربية · ${esc(G.grade)} · ${esc(G.term)}<br>الزمن: ساعتان ونصف (منها عشرون دقيقة للإملاء) · الدرجة الكلية: ${ar(G.total)}</div></header>
+  <header><h1>${esc(m.title)}</h1><div class="meta">اللغة العربية · ${esc(G.grade)} · ${esc(G.term)}<br>الزمن: ساعتان ونصف${hasDictation(m) ? " (منها عشرون دقيقة للإملاء)" : ""} · الدرجة الكلية: ${ar(G.total)}</div></header>
   ${m.sections.map(s => `<h2>${esc(s.title)}</h2>${s.blocks.map(block).join("\n")}`).join("\n")}
   <p class="end">انتهت الأسئلة · منصة بيان</p>
 </section>`).join("\n");
@@ -54,7 +58,7 @@ h2{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:17px;margin:14px 0 4p
 .q{margin:6px 0 8px;break-inside:avoid}
 .qh em{font-style:normal;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:11.5px;color:#78685A}
 .qn{color:#8C5629}
-.qh u{text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-skip-ink:none}
+.qh u,.tx u,.verse u{text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-skip-ink:none}
 .opts{list-style:none;margin:2px 0 0;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .lines{background:repeating-linear-gradient(to bottom,transparent 0,transparent 33px,#C9B79C 33px,#C9B79C 34px);margin:4px 8px 0}
 .end{text-align:center;color:#78685A;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;margin-top:12px}
