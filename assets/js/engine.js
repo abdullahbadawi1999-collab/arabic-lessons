@@ -301,7 +301,7 @@ function sharhList(){
         <span class="sc"><em>${ar(t.verses.length)} أبيات</em></span>
       </button>`).join("")}`);
 }
-// نفس كلام ملف الوورد بتاع المعلم بالحرف: البيت، ثم معاني كلماته، ثم معناه
+// نفس كلام ملف الوورد بالحرف: البيت، ثم معاني كلماته، ثم معناه بترتيب كلمات البيت (meaning)، ثم توضيح قصير بعد «أي» (more)
 function sharhView(ti){
   const t = TEXTS[ti];
   render(`${topbar(t.title, "شرح النص", "sharh")}
@@ -312,7 +312,7 @@ function sharhView(ti){
       <h3>معاني الكلمات</h3>
       <ul class="jgloss">${v.words.map(([w, m]) => `<li><b>${esc(w)}</b><span>${md(m)}</span></li>`).join("")}</ul>
       <h3>معنى البيت</h3>
-      <p class="jmean-p">${md(v.meaning)}</p>
+      <p class="jmean-p">${md(v.meaning)}</p>${v.more ? `<p class="jmean-p nt-more"><b>أي:</b> ${md(v.more)}</p>` : ""}
     </div>`).join("")}
     <div class="actions">
       ${ti + 1 < TEXTS.length ? `<button class="btn" data-sharh="${ti + 1}">النص التالي: ${esc(TEXTS[ti + 1].title)}</button>` : ""}
@@ -337,7 +337,7 @@ const promptOf = p => gg(p.prompt, p.prompt_f || p.prompt), askOf = p => p.ask ?
 const stem = p => `<div class="stem"><span class="xlabel">(${esc(p.label)})</span> ${br(promptOf(p))}</div>${p.quote ? `<div class="nt-quote">${p.quote.map(q => verseLine(q, "nt-verse")).join("")}</div>` : ""}${p.ask ? `<div class="stem">${br(askOf(p))}</div>` : ""}${p.note ? `<p class="nt-note">${md(p.note)}</p>` : ""}`;
 const plainPrompt = p => [promptOf(p), ...(p.quote || []).map(q => q.join(" ... ")), askOf(p), p.note ? `(${p.note})` : ""].filter(Boolean).map(plain).join("\n");
 // اللي المعلم الآلي بيعرفه عن الأبيات: نصها ومعانيها زي ما هي في «شرح النصوص»
-const versesContext = e => `الطالب بيحل سؤال على أبيات من نص «${textOf(e).title}» (${textOf(e).poet}).\nالأبيات اللي قدامه بالترتيب:\n` + versesOf(e).map((v, k) => `البيت ${ORD[k]}: ${v.lines.join(" ... ")}\nمعاني كلماته: ${v.words.map(w => w.join(": ")).join(" | ")}\nمعناه: ${v.meaning}`).join("\n");
+const versesContext = e => `الطالب بيحل سؤال على أبيات من نص «${textOf(e).title}» (${textOf(e).poet}).\nالأبيات اللي قدامه بالترتيب:\n` + versesOf(e).map((v, k) => `البيت ${ORD[k]}: ${v.lines.join(" ... ")}\nمعاني كلماته: ${v.words.map(w => w.join(": ")).join(" | ")}\nمعناه: ${v.meaning}${v.more ? ` أي: ${v.more}` : ""}`).join("\n");
 
 // النص (الفقرة أو الأبيات) ثابت قدام الطالب وهو بيحل كل أسئلته (طلب المعلم ٢٦ ديسمبر)، بنفس لوحة النماذج الاسترشادية (guidance.js):
 // على الموبايل فوق الأسئلة وليها زرار «إخفاء النص»، وعلى الحاسوب جنبها

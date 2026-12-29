@@ -59,7 +59,7 @@
   - أكتر من وزن بيتعرضوا بطاقات جنب بعض: `"weights": ["فَعّال", "مِفْعال"]`.
   - لو الحقل مش موجود، مفيش وزن بيظهر.
 - **صفحة امتحانات بس (`"type": "exams"`):** فيها `exams[]`، وكل امتحان ليه `id` و`title` و`passage` و`parts[{label, prompt, answer[], explain[]}]`.
-  - **امتحانات النصوص (`lessons/nusus-exams.json`)** زيادة عليها: `subject` (بيتكتب في صندوق المعلم الآلي)، و`pdf`، و`texts[{id, title, name, poet, verses[{lines, words, meaning}]}]`. `title` من غير تشكيل، و`name` بالتشكيل.
+  - **امتحانات النصوص (`lessons/nusus-exams.json`)** زيادة عليها: `subject` (بيتكتب في صندوق المعلم الآلي)، و`pdf`، و`texts[{id, title, name, poet, verses[{lines, words, meaning, more?}]}]`. `meaning` شرح البيت بنفس ترتيب كلماته تقريبًا، و`more` توضيح قصير (جملة أو اتنين) بيظهر بعد «أي». `title` من غير تشكيل، و`name` بالتشكيل.
   - كل سؤال فيها بدل `passage` ليه `text` (id النص) و`verses` (أرقام الأبيات).
   - في الفرع ممكن يبقى فيه: `prompt_f` و`ask_f` (المؤنث للبنات)، و`quote` (أبيات شاعر تاني، شطرين شطرين)، و`ask` (المطلوب بعد البيت)، و`note` (حاشية الكتاب)، و`suggested: true` (عنوان الإجابة يبقى «إجابة مقترحة» بدل «الإجابة النموذجية»).
 - **`summaryExtra`:** بطاقات قاعدة زيادة بتظهر في الملخص.

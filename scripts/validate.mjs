@@ -164,6 +164,7 @@ function checkExams(L, file, r){
       if (!pair(v.lines)) r.error(`${at}.verses[${vi}].lines`, "لازم شطرين (صدر وعجز)");
       if (!Array.isArray(v.words) || !v.words.length || !v.words.every(pair)) r.error(`${at}.verses[${vi}].words`, "كل كلمة لازم يبقى معاها معناها");
       if (!str(v.meaning)) r.error(`${at}.verses[${vi}].meaning`, "ناقص معنى البيت");
+      if (v.more != null && !str(v.more)) r.error(`${at}.verses[${vi}].more`, "التوضيح بعد «أي» فاضي");
     });
     if (!L.exams.some(e => e.text === t.id)) r.error(at, "النص ملوش أسئلة");
   });
