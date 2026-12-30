@@ -21,9 +21,15 @@ export async function guidanceTab({ sql, q, flash, bad }){
     FROM guidance_attempts a JOIN students s ON s.id = a.student_id
     WHERE (${m}::int = 0 OR a.model = ${m}::int)
     ORDER BY COALESCE(a.submitted_at, a.started_at) DESC LIMIT 400`;
-  const graded = rows.filter(r => r.status === "graded" && r.class !== "TEST");
-  const avg = graded.length ? graded.reduce((a, r) => a + Number(r.score), 0) / graded.length : 0;
-  const cost = rows.reduce((a, r) => a + egp(r), 0);
+  // الكروت من كل الحلول (الجدول تحت بيعرض آخر ٤٠٠ بس)، ومن غير أكواد التجربة (TEST)، زي «تكلفة الذكاء الاصطناعي» في الإحصائيات
+  const agg = await sql`SELECT a.ai_model, a.status, COUNT(*) AS n, SUM(a.score) AS score, SUM(COALESCE(a.input_tokens, 0)) AS input_tokens, SUM(COALESCE(a.output_tokens, 0)) AS output_tokens
+    FROM guidance_attempts a JOIN students s ON s.id = a.student_id
+    WHERE s.class <> 'TEST' AND (${m}::int = 0 OR a.model = ${m}::int)
+    GROUP BY 1, 2`;
+  const sumOf = (st, k) => agg.filter(r => r.status === st).reduce((a, r) => a + Number(r[k] || 0), 0);
+  const graded = { length: sumOf("graded", "n") };
+  const avg = graded.length ? sumOf("graded", "score") / graded.length : 0;
+  const cost = agg.reduce((a, r) => a + egp({ ai_model: r.ai_model, input_tokens: Number(r.input_tokens), output_tokens: Number(r.output_tokens) }), 0);
   const missing = guidanceData().models.map(x => x.n).filter(n => !have.has(n));
 
   return page("النماذج الاسترشادية", `
@@ -31,10 +37,10 @@ export async function guidanceTab({ sql, q, flash, bad }){
     <p class="note">البند ١٢ عند الطلاب. كل طالب بيحل النموذج مرة واحدة، والمعلم الآلي بيصححه بتفكير high. التكلفة بالجنيه تقريبًا (الدولار بـ ${AR(EGP)}).</p>
     <div class="cards">
       <div class="card"><b>${AR(have.size)} من ${AR(guidanceData().models.length)}</b><span>نماذج إجابتها اترفعت</span></div>
-      <div class="card"><b>${AR(rows.filter(r => r.status === "started").length)}</b><span>بيحلوا دلوقتي</span></div>
+      <div class="card"><b>${AR(sumOf("started", "n"))}</b><span>بيحلوا دلوقتي</span></div>
       <div class="card"><b>${AR(graded.length)}</b><span>اتصححوا (من غير التجربة)</span></div>
       <div class="card"><b>${graded.length ? num(avg) : "—"}</b><span>متوسط الدرجة من ٤٠</span></div>
-      <div class="card"><b>${num(cost)}</b><span>جنيه تكلفة التصحيح${m ? " في النموذج ده" : ""}</span></div>
+      <div class="card"><b>${num(cost)}</b><span>جنيه تكلفة التصحيح${m ? " في النموذج ده" : ""} (من غير التجربة)</span></div>
     </div>
 
     <h2>نماذج الإجابة ونصوص الإملاء</h2>
