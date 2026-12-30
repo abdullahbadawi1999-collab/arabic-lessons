@@ -6,37 +6,30 @@ import { money, egp, EGP_RATE, PLACES, testIds } from "./messages.mjs";
 import { chatUnreadTotal } from "./chat.mjs";
 
 // تكلفة الذكاء الاصطناعي في المنصة كلها (طلب المعلم ٣٠ ديسمبر): المعلم الآلي (أسئلة الطلاب في الدروس ومناقشة التصحيح، tutor_log)
-// وتصحيح النماذج الاسترشادية (guidance_attempts: توكنز كل تصحيح، ولو اتعاد بتتجمع على نفس الحل). «من أول الأكواد» = من يوم ما اتعمل
-// أول كود لطالب (المنصة من ساعتها بتتفتح بالكود بس). أكواد التجربة (TEST) وأجهزة claude-test بتتحسب لوحدها ومش داخلة في الأرقام.
-const PERIODS = ["today", "week", "month", "codes"];
+// وتصحيح النماذج الاسترشادية (guidance_attempts: توكنز كل تصحيح، ولو اتعاد بتتجمع على نفس الحل)، للنهارده والشهر ده ومن الأول.
+// أكواد التجربة (TEST) وأجهزة claude-test بتتحسب لوحدها ومش داخلة في الأرقام.
+const PERIODS = ["today", "month", "all"];
 async function costs(sql, T){
-  const [{ start }] = await sql`SELECT MIN(created_at) AS start FROM students WHERE class <> 'TEST'`;
-  const S = start || new Date(0);
   const tutor = await sql`SELECT model,
       (ts AT TIME ZONE 'Africa/Cairo')::date = (now() AT TIME ZONE 'Africa/Cairo')::date AS today,
-      ts > now() - interval '7 days' AS week,
       date_trunc('month', ts AT TIME ZONE 'Africa/Cairo') = date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AS month,
-      ts >= ${S} AS codes,
       (COALESCE(device, '') LIKE 'claude-test%' OR COALESCE(student_id, 0) = ANY(${T}::int[])) AS test,
       COUNT(*) AS n, SUM(input_tokens) AS inp, SUM(output_tokens) AS outp
     FROM tutor_log WHERE output_tokens IS NOT NULL
-    GROUP BY 1, 2, 3, 4, 5, 6`;
+    GROUP BY 1, 2, 3, 4`;
   const grade = await sql`SELECT model,
       (t AT TIME ZONE 'Africa/Cairo')::date = (now() AT TIME ZONE 'Africa/Cairo')::date AS today,
-      t > now() - interval '7 days' AS week,
       date_trunc('month', t AT TIME ZONE 'Africa/Cairo') = date_trunc('month', now() AT TIME ZONE 'Africa/Cairo') AS month,
-      t >= ${S} AS codes, test,
-      COUNT(*) AS n, SUM(inp) AS inp, SUM(outp) AS outp
+      test, COUNT(*) AS n, SUM(inp) AS inp, SUM(outp) AS outp
     FROM (SELECT a.ai_model AS model, COALESCE(a.graded_at, a.grading_started_at, a.submitted_at, a.started_at) AS t, s.class = 'TEST' AS test,
         COALESCE(a.input_tokens, 0) AS inp, COALESCE(a.output_tokens, 0) AS outp
       FROM guidance_attempts a JOIN students s ON s.id = a.student_id
       WHERE COALESCE(a.input_tokens, 0) + COALESCE(a.output_tokens, 0) > 0) g
-    GROUP BY 1, 2, 3, 4, 5, 6`;
+    GROUP BY 1, 2, 3, 4`;
   const sum = (rows, keep) => rows.filter(keep).reduce((a, r) => ({ n: a.n + Number(r.n), usd: a.usd + costUSD(r.model, Number(r.inp), Number(r.outp)) }), { n: 0, usd: 0 });
-  const side = rows => ({ ...Object.fromEntries(PERIODS.map(p => [p, sum(rows, r => !r.test && r[p])])),
-    test: sum(rows, r => r.test && r.codes), before: sum(rows, r => !r.test && !r.codes) });
+  const side = rows => ({ today: sum(rows, r => !r.test && r.today), month: sum(rows, r => !r.test && r.month), all: sum(rows, r => !r.test), test: sum(rows, r => r.test) });
   const t = side(tutor), g = side(grade);
-  return { start, tutor: t, grade: g, total: k => ({ n: t[k].n + g[k].n, usd: t[k].usd + g[k].usd }) };
+  return { tutor: t, grade: g, total: k => ({ n: t[k].n + g[k].n, usd: t[k].usd + g[k].usd }) };
 }
 const card = (n, label, href) => `<${href ? `a href="${href}"` : "div"} class="card"><b>${typeof n === "number" || /^\d+$/.test(String(n)) ? AR(n) : n}</b><span>${label}</span></${href ? "a" : "div"}>`;
 const QS = n => count(n, "سؤال", "سؤال واحد", "سؤالين", "أسئلة"), GS = n => count(n, "نموذج", "نموذج واحد", "نموذجين", "نماذج");
@@ -153,12 +146,12 @@ export async function statsTab({ sql, flash, bad }){
     ${places.length ? `<table style="margin-top:10px"><tr><th>المكان</th><th>عدد الأسئلة</th></tr>${places.map(p => `<tr><td>${esc(PLACES[p.detail] || p.detail || "—")}</td><td>${AR(p.n)}</td></tr>`).join("")}</table>` : ""}
     <h2 id="cost">تكلفة الذكاء الاصطناعي</h2>
     <p class="note">كل اللي المنصة بتصرفه على Claude: المعلم الآلي (أسئلة الطلاب في الدروس ومناقشة التصحيح)، وتصحيح النماذج الاسترشادية. من غير أكواد التجربة (TEST).</p>
-    <div class="cards">${costCard(C.total("codes"), `الإجمالي من أول الأكواد (${esc(C.start ? new Date(C.start).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" }) : "—")})`)}${costCard(C.tutor.codes, "المعلم الآلي", QS)}${costCard(C.grade.codes, "تصحيح النماذج", GS)}</div>
-    <div class="scroll" style="margin-top:10px"><table><tr><th></th><th>النهارده</th><th>آخر ٧ أيام</th><th>الشهر ده</th><th>من أول الأكواد</th></tr>
+    <div class="cards">${costCard(C.total("all"), "الإجمالي من الأول")}${costCard(C.tutor.all, "المعلم الآلي من الأول", QS)}${costCard(C.grade.all, "تصحيح النماذج من الأول", GS)}</div>
+    <div class="scroll" style="margin-top:10px"><table><tr><th></th><th>النهارده</th><th>الشهر ده</th><th>من الأول</th></tr>
       <tr><td>المعلم الآلي</td>${PERIODS.map(p => `<td>${costCell(C.tutor[p], QS)}</td>`).join("")}</tr>
       <tr><td>تصحيح النماذج</td>${PERIODS.map(p => `<td>${costCell(C.grade[p], GS)}</td>`).join("")}</tr>
       <tr><td><b>الإجمالي</b></td>${PERIODS.map(p => `<td>${costCell(C.total(p))}</td>`).join("")}</tr></table></div>
-    <p class="note">${C.tutor.codes.n ? `متوسط السؤال الواحد: ${money(C.tutor.codes.usd / C.tutor.codes.n)} (${egp(C.tutor.codes.usd / C.tutor.codes.n)}). ` : ""}${C.grade.codes.n ? `متوسط تصحيح النموذج: ${money(C.grade.codes.usd / C.grade.codes.n)} (${egp(C.grade.codes.usd / C.grade.codes.n)}). ` : ""}${C.total("test").n ? `التجارب بأكواد TEST من أول الأكواد: ${money(C.total("test").usd)} (${egp(C.total("test").usd)})، ومش داخلة في الأرقام اللي فوق. ` : ""}${C.tutor.before.n ? `وقبل الأكواد (من ١٤ نوفمبر) المعلم الآلي صرف ${money(C.tutor.before.usd)} (${egp(C.tutor.before.usd)}). ` : ""}</p>
+    <p class="note">${C.tutor.all.n ? `متوسط السؤال الواحد: ${money(C.tutor.all.usd / C.tutor.all.n)} (${egp(C.tutor.all.usd / C.tutor.all.n)}). ` : ""}${C.grade.all.n ? `متوسط تصحيح النموذج: ${money(C.grade.all.usd / C.grade.all.n)} (${egp(C.grade.all.usd / C.grade.all.n)}). ` : ""}${C.total("test").n ? `التجارب بأكواد TEST: ${money(C.total("test").usd)} (${egp(C.total("test").usd)})، ومش داخلة في الأرقام اللي فوق.` : ""}</p>
     <p class="note">التكلفة محسوبة من عدد التوكنز اللي بيتسجّل مع كل رد وكل تصحيح، والجنيه تقريبي على أساس ${AR(EGP_RATE)} جنيه للدولار. المصروف الرسمي في صفحة Usage في حساب Anthropic.${Number(noCost) ? ` وفيه ${AR(noCost)} سؤال قبل ١٤ نوفمبر متسجّلش معاهم عدد التوكنز، فمش داخلين في الحساب.` : ""}</p>
     <h2>الدروس من الأول</h2>
     <div class="scroll"><table><tr><th>الدرس</th><th>طلاب فتحوه</th><th>مرات الفتح</th><th>فتحوا الفيديو</th><th>مجموعات اتحلت</th><th>نماذج امتحان</th><th>أسئلة للمعلم الآلي</th></tr>
